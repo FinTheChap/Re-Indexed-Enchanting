@@ -52,6 +52,7 @@ import java.util.Optional;
  * /indexeddebug xp                - XP per level with enable_linear_xp on and off (fake player)
  * /indexeddebug overcharge [n]    - enchanting table / loot generation: Overcharged gear with Mending
  * /indexeddebug lootsim [chests]  - tiered chest loot: gear chance, enchanted share, levels, Overcharged/Mending; non-chest tables untouched
+ * /indexeddebug mechanics        - PASS/FAIL checks: anvil costs and repairs
  * /indexeddebug dnt [rolls]       - Dungeons and Taverns compat: definitions, table/Gilded Book rolls, D&T loot, /enchant, anvil
  * </pre>
  */
@@ -81,6 +82,7 @@ public final class IndexedDebugCommand {
                 .then(Commands.literal("lootsim")
                         .executes(ctx -> IndexedLootDebug.run(ctx, 1000))
                         .then(Commands.argument("chests", IntegerArgumentType.integer(1, 100000)).executes(ctx -> IndexedLootDebug.run(ctx, IntegerArgumentType.getInteger(ctx, "chests")))))
+                .then(Commands.literal("mechanics").executes(IndexedMechanicsDebug::run))
                 .then(Commands.literal("dnt")
                         .executes(ctx -> IndexedDntDebug.run(ctx, 2000))
                         .then(Commands.argument("rolls", IntegerArgumentType.integer(1, 1000000)).executes(ctx -> IndexedDntDebug.run(ctx, IntegerArgumentType.getInteger(ctx, "rolls"))))));

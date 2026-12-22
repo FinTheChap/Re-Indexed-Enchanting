@@ -4,6 +4,7 @@
   "package": "com.astrazoey.indexed.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "AnvilBlockMixin",
     "AnvilScreenHandlerMixin",
     "ChangeItemDamageMixin",
     "ChannelingMixin",

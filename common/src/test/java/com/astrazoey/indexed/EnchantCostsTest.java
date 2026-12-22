@@ -1,0 +1,37 @@
+package com.astrazoey.indexed;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class EnchantCostsTest {
+
+    @Test
+    void costRisesToSevenPlusMaxLevel() {
+        assertArrayEquals(new int[]{1, 2, 5, 8, 12}, IntStream.rangeClosed(1, 5).map(level -> EnchantCosts.cost(level, 5)).toArray());
+        assertEquals(8, EnchantCosts.cost(1, 1)); // Silk Touch
+        for (int max = 1; max <= 10; max++) {
+            assertEquals(7 + max, EnchantCosts.cost(max, max));
+        }
+    }
+
+    @Test
+    void combiningIsClampedAndDiscounted() {
+        assertEquals(1, EnchantCosts.combineLevels(0, 0));
+        assertEquals(26, EnchantCosts.combineLevels(26, 0));
+        assertEquals(30, EnchantCosts.combineLevels(48, 0));
+        assertEquals(20, EnchantCosts.combineLevels(48, 2));
+        assertEquals(1, EnchantCosts.combineLevels(12, 5));
+    }
+
+    @Test
+    void repairingCostsHalfRoundedUp() {
+        assertEquals(1, EnchantCosts.repairLevels(0, 0));
+        assertEquals(13, EnchantCosts.repairLevels(25, 0));
+        assertEquals(30, EnchantCosts.repairLevels(80, 0));
+        assertEquals(8, EnchantCosts.repairLevels(25, 1));
+    }
+}

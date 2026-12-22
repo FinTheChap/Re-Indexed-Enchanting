@@ -1,6 +1,7 @@
 package com.astrazoey.indexed.mixin;
 
 import com.astrazoey.indexed.CommonClass;
+import com.astrazoey.indexed.EnchantCosts;
 import com.astrazoey.indexed.EnchantingType;
 import com.astrazoey.indexed.MaxEnchantingSlots;
 import com.astrazoey.indexed.registry.IndexedEnchantmentComponents;
@@ -23,6 +24,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import org.jetbrains.annotations.Nullable;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -43,6 +45,9 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
 
     @Shadow
     private int repairItemCountCost;
+
+    @Shadow @Final
+    private DataSlot cost;
 
     //minimum amount of materials to repair an unenchanted tool
     @Unique
@@ -76,6 +81,10 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
     //Change the amount of materials required for repair
     @Unique
     public int calculateRepairCost() {
+        //The item's own material repairs it fully with a single item
+        if(!itemStack3.is(IndexedItems.VITALIS)) {
+            return 1;
+        }
         EnchantingType enchantType = MaxEnchantingSlots.getEnchantType(itemStack1);
         if(enchantType != null) {
             float enchantingRatio = (float) MaxEnchantingSlots.getCurrent(itemStack1) / (float) enchantType.getMaxEnchantingSlots();
@@ -167,32 +176,40 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
         return null;
     }
 
-    // Level cost: renames and Vitalis repairs are free; combining is capped at 30 (lower with Forgery).
-    // Ordinal 5 is cost.set(clamp(...)), which runs before vanilla's "cost >= 40 -> Too Expensive" check.
+    // Placeholder that passes vanilla's "cost >= 40 -> Too Expensive" check; indexed$setLevelCost sets the real cost.
+    // Ordinal 5 is cost.set(clamp(...)).
     @Redirect(method = "createResult()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/DataSlot;set(I)V", ordinal = 5))
     public void freeRepairCost(DataSlot property, int value) {
-        if(itemStack3.getItem() != Items.ENCHANTED_BOOK && itemStack3.getItem() != itemStack1.getItem()) {
-            property.set(0);
-        } else {
-            int maxRepairCost = 30 - indexed$forgeryLevel(itemStack1) * 5;
-            property.set(Math.max(0, Math.min(value, maxRepairCost)));
+        property.set(0);
+    }
+
+    // Level cost of the finished output: renames and Vitalis repairs are free, everything else is priced by EnchantCosts
+    @Inject(method = "createResult()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/AnvilMenu;broadcastChanges()V"))
+    private void indexed$setLevelCost(CallbackInfo ci) {
+        ItemStack result = this.resultSlots.getItem(0);
+        if (result.isEmpty() || itemStack3.isEmpty() || itemStack3.is(IndexedItems.VITALIS)) {
+            this.cost.set(0);
+            return;
         }
+        int total = EnchantCosts.total(result);
+        int forgery = indexed$forgeryLevel(itemStack1);
+        this.cost.set(repairItemCountCost > 0 ? EnchantCosts.repairLevels(total, forgery) : EnchantCosts.combineLevels(total, forgery));
     }
 
     @Inject(method="onTake", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/Container;getItem(I)Lnet/minecraft/world/item/ItemStack;"))
     public void grantRepairAdvancement(Player player, ItemStack stack, CallbackInfo ci) {
         if(player instanceof ServerPlayer serverPlayer) {
             // Only grant when taking a repaired item where Vitalis was consumed as the repair material.
-            if (repairItemCountCost > 0) {
+            if (repairItemCountCost > 0 && this.inputSlots.getItem(1).is(IndexedItems.VITALIS)) {
                 CommonClass.REPAIR_ITEM.trigger(serverPlayer);
             }
         }
     }
 
-    //Use universal repair item
+    //Vitalis repairs everything; the item's own repair material works too
     @Redirect(method = "createResult()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;isValidRepairItem(Lnet/minecraft/world/item/ItemStack;)Z"))
     public boolean repairable(ItemStack stack, ItemStack ingredient) {
-        return stack.isDamageableItem() && ingredient.is(IndexedItems.VITALIS);
+        return stack.isDamageableItem() && (ingredient.is(IndexedItems.VITALIS) || stack.isValidRepairItem(ingredient));
     }
 
 }

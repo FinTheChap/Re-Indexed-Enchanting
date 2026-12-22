@@ -66,6 +66,9 @@ public class CommonClass {
         //Particles
         IndexedParticles.init();
 
+        //Anvil repairs
+        AnvilRepair.registerDispenserBehavior();
+
         //Ores Drop Experience
         SetOreExperience.set(Blocks.COPPER_ORE, UniformInt.of(1, 3));
         SetOreExperience.set(Blocks.DEEPSLATE_COPPER_ORE, UniformInt.of(1, 3));

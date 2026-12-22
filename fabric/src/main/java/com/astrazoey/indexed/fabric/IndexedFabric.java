@@ -17,12 +17,15 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantable;
+import net.minecraft.world.item.enchantment.Repairable;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.entries.NestedLootTable;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -50,6 +53,15 @@ public class IndexedFabric implements ModInitializer {
             for (var item : new net.minecraft.world.item.Item[]{Items.ELYTRA, Items.FLINT_AND_STEEL, Items.SHEARS, Items.SHIELD, Items.BRUSH}) {
                 context.modify(item, builder -> builder.set(DataComponents.ENCHANTABLE, new Enchantable(1)));
             }
+        });
+
+        // Repair materials besides Vitalis
+        DefaultItemComponentEvents.MODIFY.register(context -> {
+            setRepairItem(context, Items.NETHERITE_SCRAP, Items.NETHERITE_SWORD, Items.NETHERITE_PICKAXE, Items.NETHERITE_AXE,
+                    Items.NETHERITE_HOE, Items.NETHERITE_SHOVEL, Items.NETHERITE_SPEAR, Items.NETHERITE_HELMET,
+                    Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS);
+            setRepairItem(context, Items.PRISMARINE_SHARD, Items.TRIDENT);
+            setRepairItem(context, Items.STRING, Items.BOW, Items.CROSSBOW, Items.FISHING_ROD);
         });
 
         // Loot table injection
@@ -91,6 +103,12 @@ public class IndexedFabric implements ModInitializer {
                 ServerPlayNetworking.send(player, payload);
             }
         });
+    }
+
+    private static void setRepairItem(DefaultItemComponentEvents.ModifyContext context, Item material, Item... gear) {
+        for (Item item : gear) {
+            context.modify(item, builder -> builder.set(DataComponents.REPAIRABLE, new Repairable(HolderSet.direct(material.builtInRegistryHolder()))));
+        }
     }
 
     private static void initializeConfig() {
