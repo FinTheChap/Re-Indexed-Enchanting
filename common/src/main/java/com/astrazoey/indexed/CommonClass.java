@@ -3,6 +3,7 @@ package com.astrazoey.indexed;
 import com.astrazoey.indexed.blocks.CrystalGlobeBlock;
 import com.astrazoey.indexed.criterion.*;
 import com.astrazoey.indexed.mixin.CriteriaTriggersAccessor;
+import com.astrazoey.indexed.registry.IndexedDataComponents;
 import com.astrazoey.indexed.registry.IndexedEnchantmentComponents;
 import com.astrazoey.indexed.registry.IndexedItems;
 import com.astrazoey.indexed.registry.IndexedParticles;
@@ -51,6 +52,7 @@ public class CommonClass {
 
         IndexedItems.registerItems();
         IndexedEnchantmentComponents.init();
+        IndexedDataComponents.init();
 
         //Blocks
         Registry.register(BuiltInRegistries.BLOCK, ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(Constants.MOD_ID, "crystal_globe")), CRYSTAL_GLOBE);

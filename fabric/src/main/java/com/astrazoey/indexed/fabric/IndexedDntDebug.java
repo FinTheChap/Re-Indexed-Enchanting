@@ -1,6 +1,7 @@
 package com.astrazoey.indexed.fabric;
 
 import com.astrazoey.indexed.Constants;
+import com.astrazoey.indexed.EnchantingTableOffer;
 import com.astrazoey.indexed.MaxEnchantingSlots;
 import com.astrazoey.indexed.Overcharge;
 import com.astrazoey.indexed.compat.DungeonsAndTaverns;
@@ -14,6 +15,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.JsonOps;
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
@@ -29,8 +31,6 @@ import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.inventory.AnvilMenu;
-import net.minecraft.world.inventory.DataSlot;
-import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -52,8 +52,6 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -223,14 +221,14 @@ final class IndexedDntDebug {
         long lootOnly = registry.get(IndexedEnchantmentTags.LOOT_ONLY).map(HolderSet::size).orElse(0);
         say(ctx, "== #minecraft:in_enchanting_table contains " + inTable + " D&T enchantments (expect 0); #indexed:loot_only has " + lootOnly + " entries");
 
-        // The real EnchantmentMenu#getEnchantmentList (dev environment = Mojang names), with a fresh seed per roll
-        FakePlayer player = FakePlayer.get(level);
-        EnchantmentMenu menu = new EnchantmentMenu(0, player.getInventory());
-        Method getList = EnchantmentMenu.class.getDeclaredMethod("getEnchantmentList", net.minecraft.core.RegistryAccess.class, ItemStack.class, int.class, int.class);
-        getList.setAccessible(true);
-        Field seedField = EnchantmentMenu.class.getDeclaredField("enchantmentSeed");
-        seedField.setAccessible(true);
-        DataSlot seed = (DataSlot) seedField.get(menu);
+        // Fifteen bookshelves plus chiseled bookshelves full of D&T books, which must never be copied
+        BlockPos table = new BlockPos(8, 200, 8);
+        List<Holder<Enchantment>> dnt = registry.listElements().filter(IndexedDntDebug::isDnt).<Holder<Enchantment>>map(h -> h).toList();
+        IndexedMechanicsDebug.placeTable(level, table, 15, 5, i -> {
+            ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
+            EnchantmentHelper.updateEnchantments(book, m -> m.set(dnt.get(i % dnt.size()), 1));
+            return book;
+        });
         RandomSource random = RandomSource.create(4242L);
 
         Item[] items = {Items.BOOK, IndexedItems.GOLD_BOUND_BOOK, Items.DIAMOND_SWORD, Items.NETHERITE_AXE, Items.BOW, Items.CROSSBOW, Items.TRIDENT,
@@ -241,10 +239,7 @@ final class IndexedDntDebug {
             int itemDnt = 0;
             int itemPicks = 0;
             for (int i = 0; i < rolls; i++) {
-                seed.set(random.nextInt());
-                int cost = 1 + random.nextInt(30);
-                @SuppressWarnings("unchecked")
-                List<EnchantmentInstance> picked = (List<EnchantmentInstance>) getList.invoke(menu, level.registryAccess(), new ItemStack(item), random.nextInt(3), cost);
+                List<EnchantmentInstance> picked = EnchantingTableOffer.roll(level, table, new ItemStack(item), random).enchantments();
                 for (EnchantmentInstance e : picked) {
                     itemPicks++;
                     if (isDnt(e.enchantment()) || e.enchantment().is(IndexedEnchantmentTags.LOOT_ONLY)) {
@@ -254,9 +249,10 @@ final class IndexedDntDebug {
             }
             dntPicks += itemDnt;
             totalPicks += itemPicks;
-            say(ctx, String.format("table %s x%d (costs 1-30): %d enchantments picked, D&T/loot-only %d", BuiltInRegistries.ITEM.getKey(item), rolls, itemPicks, itemDnt));
+            say(ctx, String.format("table %s x%d: %d enchantments picked, D&T/loot-only %d", BuiltInRegistries.ITEM.getKey(item), rolls, itemPicks, itemDnt));
         }
-        say(ctx, "table + Gilded Book TOTAL: " + totalPicks + " picks, D&T/loot-only " + dntPicks + (dntPicks == 0 ? " (PASS)" : " (FAIL)"));
+        say(ctx, "table + Gilded Book TOTAL: " + totalPicks + " picks, D&T/loot-only " + dntPicks + (dntPicks == 0 && totalPicks > 0 ? " (PASS)" : " (FAIL)"));
+        IndexedMechanicsDebug.clearTable(level, table);
     }
 
     // ---------------------------------------------------------------- 3) D&T loot tables

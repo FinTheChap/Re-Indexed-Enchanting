@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.mixin;
 
+import com.astrazoey.indexed.EnchantingTableOffer;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.MaxEnchantingSlots;
 import com.astrazoey.indexed.Overcharge;
@@ -108,26 +109,9 @@ public class EnchantmentHelperMixin {
         possibleEnchantments.filter(enchantment -> doStuff(enchantment, stack) || bl).forEach(enchantmentx -> {
             Enchantment enchantment = (Enchantment)enchantmentx.value();
 
-            int maxLevel = enchantment.getMaxLevel();
+            // Forgery, Unbreaking and Mending are limited in the enchanting table (the Enchanted effect can still boost them)
+            int maxLevel = EnchantingTableOffer.maxLevel(enchantmentx);
             int minLevel = enchantment.getMinLevel();
-
-            // Get Forgery I only in the enchanting table (the Enchanted effect can still boost it)
-            if(enchantment.effects().has(IndexedEnchantmentComponents.REDUCE_REPAIR_COST)) {
-                maxLevel = 1;
-            }
-
-            // Get Unbreaking III only in the table
-            else if(enchantmentx.is(Enchantments.UNBREAKING)) {
-                maxLevel = 3;
-            }
-
-            // Get Mending II only in the table
-            else if(enchantmentx.is(Enchantments.MENDING)) {
-                maxLevel = 2;
-            }
-
-
-
 
             for (int j = maxLevel; j >= minLevel; j--) {
                 if (level >= enchantment.getMinCost(j) && level <= enchantment.getMaxCost(j)) {

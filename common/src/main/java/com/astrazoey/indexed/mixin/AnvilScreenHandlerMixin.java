@@ -4,12 +4,14 @@ import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.EnchantCosts;
 import com.astrazoey.indexed.EnchantingType;
 import com.astrazoey.indexed.MaxEnchantingSlots;
+import com.astrazoey.indexed.registry.IndexedDataComponents;
 import com.astrazoey.indexed.registry.IndexedEnchantmentComponents;
 import com.astrazoey.indexed.registry.IndexedItems;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Unit;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -118,7 +120,7 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
     // Allow enchantments to add linearly
     @Redirect(method = "createResult()V", at = @At(value="INVOKE", target = "Ljava/lang/Math;max(II)I", ordinal = 0))
     public int linearEnchantment(int a, int b) {
-        return a + b;
+        return indexed$usesTableBook() ? Math.max(a, b) : a + b;
     }
 
     @Redirect(method = "createResult()V", at = @At(value="INVOKE", target = "Lnet/minecraft/world/item/enchantment/ItemEnchantments$Mutable;getLevel(Lnet/minecraft/core/Holder;)I"))
@@ -129,7 +131,13 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
 
     @ModifyConstant(method = "createResult()V", constant = @Constant(intValue = 1, ordinal = 2))
     public int linearEnchantmentSameValue(int q) {
-        return enchantLevel2;
+        return indexed$usesTableBook() ? 0 : enchantLevel2;
+    }
+
+    // Books enchanted from a plain book at the table can't be levelled up: the higher level wins instead of adding
+    @Unique
+    private boolean indexed$usesTableBook() {
+        return itemStack1.has(IndexedDataComponents.TABLE_BOOK) || itemStack3.has(IndexedDataComponents.TABLE_BOOK);
     }
 
     //Allow items to be used in the anvil for free
@@ -190,6 +198,9 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
         if (result.isEmpty() || itemStack3.isEmpty() || itemStack3.is(IndexedItems.VITALIS)) {
             this.cost.set(0);
             return;
+        }
+        if (result.is(Items.ENCHANTED_BOOK) && indexed$usesTableBook()) {
+            result.set(IndexedDataComponents.TABLE_BOOK, Unit.INSTANCE);
         }
         int total = EnchantCosts.total(result);
         int forgery = indexed$forgeryLevel(itemStack1);

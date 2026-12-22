@@ -15,7 +15,7 @@
     "EnchantBookFactoryMixin",
     "EnchantLootMendingMixin",
     "EnchantingTableBlockMixin",
-    "EnchantingTableLootOnlyMixin",
+    "EnchantingTableOfferMixin",
     "EnchantmentBuilderAccessor",
     "EnchantmentHelperMixin",
     "ExperienceOrbMixin",

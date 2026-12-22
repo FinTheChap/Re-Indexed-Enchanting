@@ -25,6 +25,21 @@ import net.minecraft.world.level.block.AnvilBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import com.astrazoey.indexed.EnchantCosts;
+import com.astrazoey.indexed.EnchantingTableOffer;
+import com.astrazoey.indexed.registry.IndexedDataComponents;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.Unit;
+import net.minecraft.world.inventory.EnchantmentMenu;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ChiseledBookShelfBlock;
+import net.minecraft.world.level.block.EnchantingTableBlock;
+import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.IntFunction;
 
 /** Dev-only PASS/FAIL checks behind {@code /indexeddebug mechanics}. */
 final class IndexedMechanicsDebug {
@@ -44,6 +59,8 @@ final class IndexedMechanicsDebug {
         failures = 0;
         section("anvil", IndexedMechanicsDebug::anvil);
         section("anvil block", IndexedMechanicsDebug::anvilBlock);
+        section("enchanting table", IndexedMechanicsDebug::table);
+        section("table books", IndexedMechanicsDebug::tableBooks);
         say("== mechanics done, failures: " + failures);
         return failures == 0 ? 1 : 0;
     }
@@ -144,5 +161,148 @@ final class IndexedMechanicsDebug {
         level.removeBlock(pos, false);
         level.removeBlock(pos.below(), false);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+    }
+
+    // ---------------------------------------------------------------- Enchanting table
+
+    private static final BlockPos TABLE = new BlockPos(8, 200, 8);
+
+    /** An enchanting table with the given number of bookshelves and full chiseled bookshelves around it. */
+    static void placeTable(ServerLevel level, BlockPos table, int bookshelves, int chiseled, IntFunction<ItemStack> books) {
+        level.setBlockAndUpdate(table, Blocks.ENCHANTING_TABLE.defaultBlockState());
+        int placed = 0;
+        for (BlockPos offset : EnchantingTableBlock.BOOKSHELF_OFFSETS) {
+            if (Math.max(Math.abs(offset.getX()), Math.abs(offset.getZ())) != 3 || placed >= bookshelves + chiseled) {
+                continue; // outermost ring only, so the space next to the table stays free
+            }
+            BlockPos pos = table.offset(offset);
+            if (placed < bookshelves) {
+                level.setBlockAndUpdate(pos, Blocks.BOOKSHELF.defaultBlockState());
+            } else {
+                level.setBlockAndUpdate(pos, Blocks.CHISELED_BOOKSHELF.defaultBlockState());
+                ChiseledBookShelfBlockEntity shelf = (ChiseledBookShelfBlockEntity) level.getBlockEntity(pos);
+                for (int slot = 0; slot < 6; slot++) {
+                    shelf.setItem(slot, books.apply((placed - bookshelves) * 6 + slot));
+                }
+            }
+            placed++;
+        }
+    }
+
+    static void clearTable(ServerLevel level, BlockPos table) {
+        for (BlockPos pos : BlockPos.betweenClosed(table.offset(-3, 0, -3), table.offset(3, 2, 3))) {
+            if (level.getBlockEntity(pos) instanceof ChiseledBookShelfBlockEntity shelf) {
+                shelf.clearContent();
+            }
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
+        }
+    }
+
+    private static List<EnchantingTableOffer> rolls(Item item, int count) {
+        RandomSource random = RandomSource.create(99L);
+        List<EnchantingTableOffer> offers = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            offers.add(EnchantingTableOffer.roll(level, TABLE, new ItemStack(item), random));
+        }
+        return offers;
+    }
+
+    private static int level(ItemStack stack, ResourceKey<Enchantment> key) {
+        return EnchantmentHelper.getEnchantmentsForCrafting(stack).getLevel(registry.getOrThrow(key));
+    }
+
+    private static boolean near(double expected, double got, double tolerance) {
+        say(String.format("    measured %.3f, expected about %.3f", got, expected));
+        return Math.abs(expected - got) <= tolerance;
+    }
+
+    private static void table() {
+        placeTable(level, TABLE, 0, 0, i -> ItemStack.EMPTY);
+        check("no shelves: always exactly one level I enchantment", true,
+                rolls(Items.DIAMOND_SWORD, 2000).stream().allMatch(o -> o.enchantments().size() == 1 && o.enchantments().getFirst().level() == 1));
+
+        placeTable(level, TABLE, 15, 0, i -> ItemStack.EMPTY);
+        check("15 shelves: one enchantment, 10% per shelf", true, near(2.5, rolls(Items.BOW, 5000).stream()
+                .filter(o -> EnchantingTableOffer.maxLevel(o.enchantments().getFirst().enchantment()) == 5)
+                .mapToInt(o -> o.enchantments().getFirst().level()).average().orElse(0), 0.1));
+        placeTable(level, TABLE, 30, 0, i -> ItemStack.EMPTY);
+        check("30 shelves count as 15", true, near(2.5, rolls(Items.BOW, 5000).stream()
+                .filter(o -> EnchantingTableOffer.maxLevel(o.enchantments().getFirst().enchantment()) == 5)
+                .mapToInt(o -> o.enchantments().getFirst().level()).average().orElse(0), 0.1));
+        clearTable(level, TABLE);
+
+        // Two books that can be copied to a sword (Mending limited to II), one that can't
+        placeTable(level, TABLE, 15, 5, i -> i % 3 == 0 ? stack(Items.ENCHANTED_BOOK, Enchantments.MENDING, 5)
+                : i % 3 == 1 ? stack(Items.ENCHANTED_BOOK, Enchantments.LOOTING, 5) : stack(Items.ENCHANTED_BOOK, Enchantments.POWER, 5));
+        List<EnchantingTableOffer> offers = rolls(Items.DIAMOND_SWORD, 2000);
+        check("copies Looting V", true, offers.stream().anyMatch(o -> o.enchantments().stream().anyMatch(e -> e.enchantment().is(Enchantments.LOOTING) && e.level() == 5)));
+        check("copied Mending stays II", 2, offers.stream().flatMap(o -> o.enchantments().stream()).filter(e -> e.enchantment().is(Enchantments.MENDING))
+                .mapToInt(EnchantmentInstance::level).max().orElse(0));
+        check("never copies Power to a sword", true, offers.stream().flatMap(o -> o.enchantments().stream()).noneMatch(e -> e.enchantment().is(Enchantments.POWER)));
+        check("no enchantment twice", true, offers.stream().allMatch(o -> o.enchantments().stream().map(EnchantmentInstance::enchantment).distinct().count() == o.enchantments().size()));
+
+        clickButtons();
+        clearTable(level, TABLE);
+
+        // Wear: one copied Looting II book loses a level 35% of the time, then disappears
+        placeTable(level, TABLE, 0, 1, i -> i == 0 ? stack(Items.ENCHANTED_BOOK, Enchantments.LOOTING, 2) : ItemStack.EMPTY);
+        BlockPos shelfPos = BlockPos.betweenClosedStream(TABLE.offset(-3, 0, -3), TABLE.offset(3, 2, 3)).map(BlockPos::immutable)
+                .filter(p -> level.getBlockState(p).is(Blocks.CHISELED_BOOKSHELF)).findFirst().orElseThrow();
+        ChiseledBookShelfBlockEntity shelf = (ChiseledBookShelfBlockEntity) level.getBlockEntity(shelfPos);
+        EnchantingTableOffer copied = new EnchantingTableOffer(List.of(), List.of(new EnchantingTableOffer.Copy(shelfPos, 0, registry.getOrThrow(Enchantments.LOOTING), 2)));
+        RandomSource random = RandomSource.create(7L);
+        int uses = 0;
+        for (int i = 0; i < 1000; i++) {
+            shelf.setItem(0, stack(Items.ENCHANTED_BOOK, Enchantments.LOOTING, 2));
+            while (!shelf.getItem(0).isEmpty()) {
+                copied.wearBooks(level, random);
+                uses++;
+            }
+        }
+        check("a level II book lasts 2 / 35% uses, then disappears", true, near(2 / 0.35, uses / 1000.0, 0.4));
+        check("its slot looks empty", false, level.getBlockState(shelfPos).getValue(ChiseledBookShelfBlock.SLOT_OCCUPIED_PROPERTIES.getFirst()));
+        clearTable(level, TABLE);
+    }
+
+    private static void clickButtons() {
+        FakePlayer player = FakePlayer.get(level);
+        for (Item item : new Item[]{Items.DIAMOND_SWORD, Items.BOOK, IndexedItems.GOLD_BOUND_BOOK}) {
+            boolean paid = true, matches = true, marked = true, refusedWhenPoor = true;
+            for (int i = 0; i < 200; i++) {
+                EnchantmentMenu menu = new EnchantmentMenu(1, player.getInventory(), ContainerLevelAccess.create(level, TABLE));
+                menu.getSlot(1).set(new ItemStack(Items.LAPIS_LAZULI, 64));
+                menu.getSlot(0).set(new ItemStack(item));
+                int button = i % 3;
+                int required = menu.costs[button];
+                int price = Math.ceilDiv(required, 10);
+                int clue = menu.levelClue[button];
+                var clueEnchantment = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).asHolderIdMap().byId(menu.enchantClue[button]);
+
+                player.experienceLevel = required - 1;
+                refusedWhenPoor &= !menu.clickMenuButton(player, button);
+                player.experienceLevel = required;
+                menu.clickMenuButton(player, button);
+                ItemStack result = menu.getSlot(0).getItem();
+                paid &= player.experienceLevel == required - price && menu.getSlot(1).getItem().getCount() == 64 - price;
+                matches &= EnchantmentHelper.getEnchantmentsForCrafting(result).getLevel(clueEnchantment) == clue
+                        && Math.max(1, EnchantCosts.total(result)) == required;
+                marked &= result.has(IndexedDataComponents.TABLE_BOOK) == (item == Items.BOOK);
+                menu.getSlot(0).set(ItemStack.EMPTY);
+                menu.getSlot(1).set(ItemStack.EMPTY);
+            }
+            check(item + " refused below the required levels", true, refusedWhenPoor);
+            check(item + " costs a tenth in levels and lapis", true, paid);
+            check(item + " gets what the button showed, priced by its total", true, matches);
+            check(item + " table book mark only on plain books", true, marked);
+        }
+    }
+
+    private static void tableBooks() {
+        ItemStack weak = stack(Items.ENCHANTED_BOOK, Enchantments.SHARPNESS, 3);
+        weak.set(IndexedDataComponents.TABLE_BOOK, Unit.INSTANCE);
+        check("table III + table III stays III", "5/0/true", anvil(weak.copy(), weak.copy()));
+        check("sword II + table III = III, not V", "5/0/true", anvil(stack(Items.IRON_SWORD, Enchantments.SHARPNESS, 2), weak.copy()));
+        check("sword III + table III stays III", "5/0/true", anvil(stack(Items.IRON_SWORD, Enchantments.SHARPNESS, 3), weak.copy()));
+        check("halved plain book levels stay at III or below", true, rolls(Items.BOOK, 500).stream().flatMap(o -> o.enchantments().stream()).allMatch(e -> e.level() <= 3));
     }
 }

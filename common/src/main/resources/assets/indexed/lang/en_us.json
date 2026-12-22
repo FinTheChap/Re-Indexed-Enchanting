@@ -2,6 +2,7 @@
   "item.indexed.enchantment_tooltip": "%d/%d",
   "item.indexed.gold_bound_book": "Gilded Book",
   "container.indexed.overcharged": "Overcharged!",
+  "item.indexed.table_book": "Table book: can't be levelled up or copied from shelves",
   "item.indexed.mending_inactive": "Mending inactive (Overcharged)",
   "advancements.indexed.story.root.title": "Indexed",
   "advancements.indexed.story.root.description": "Enchanting done differently",

@@ -142,7 +142,7 @@ sword 65, axe 56, pickaxe 37, helmet 65, chestplate 52, boots 78, bow 45, crossb
 - #2 Costs: use the mod's level V maximums (1, 2, 5, 8, 12; Silk Touch 8). Costs set XP prices only, not slots.
 - #15/#17/#18 Repairs: KEEP BOTH. Vitalis stays free and unchanged; normal materials also repair, one item = 100%, costing levels.
 - #3/#7/#8 Table: build the NEW TABLE, each shelf (max 15) has a 10% chance to add a level. Level requirement = total cost, pay a tenth (rounded up) in levels and lapis.
-- #11 Weaker table books: PLAIN BOOKS ONLY. Gilded Books keep full levels, work in chiseled shelves, can be levelled up.
+- #11 Weaker table books: PLAIN BOOKS ONLY (in an anvil the higher level wins instead of adding, on books and tools). Gilded Books keep full levels, work in chiseled shelves, can be levelled up.
 - #13 No combining tools: SKIPPED. Tools and books keep adding levels as now.
 - #14 Anvil cost: new total of enchants on the output, min 1, CAPPED AT 30, Forgery still takes off 5 per level, renames and Vitalis stay free.
 - #20 Traded book levels: villager level 2 = I, level 4 = I-II, level 5 = II-III (user changed it from III-IV).
@@ -150,7 +150,7 @@ sword 65, axe 56, pickaxe 37, helmet 65, chestplate 52, boots 78, bow 45, crossb
 - #19/#20 Trades: 1A, NEW LIBRARIANS ONLY, armorers unchanged. No books at villager levels 1 and 3. Level 5 pool = biome book (II-III) + the two vanilla candle trades. Max uses 3.
 - #32 Structure books: 2A, NEW LISTS, CURRENT DROP RATES, half themed / half random, vanilla books in those chests included. Mansion = its old list + new list merged. Shipwreck = new list + Lure and Luck of the Sea. Ruined Portal, End City, Trial Ruins: 2 tries at 35%. D&T (only when installed): 1 in 4 themed books in these VT structures is a D&T one; D&T's own tables unchanged. Desert Pyramid: Outreach. Jungle Temple: Photosynthesis. Swamp Hut: Antidote, Conductivity curse. Mansion: Illagers Bane. Outpost: Might. End City: Gravity, Aerial's Bane, Wax Wings. Fortress: Wither Coated. Bastion: Swift Soar, Hydro Veil. Ruined Portal: Traveler. Trial Chamber: Spiteful. Ancient City: Ghasted. Stronghold: Tri-Shot, Blowthrough.
 - D&T key trades at librarian level 1: KEEP.
-- #4 Shelf copies: use the book's level but KEEP TABLE LIMITS (Forgery I, Unbreaking III, Mending II, no loot-only/D&T).
+- #4 Shelf copies: each bookshelf picks a random spot that HAS a shelf (normal or chiseled) in range; use the book's level but KEEP TABLE LIMITS (Forgery I, Unbreaking III, Mending II, no loot-only/D&T).
 - #9 Icons: capacity = current slots, purple = Overcharged (still allowed at the table).
 - #10 Preview: SHOW the Enchanted effect's boost, price uses the unboosted enchants.
 - #28 Grindstone: REWORK, Crystal Globe unchanged. Costs a quarter of max durability (never breaks the item, books lose nothing), returns a fifth of the item's total enchant cost as levels of XP.
@@ -180,7 +180,7 @@ Don't bump `config_version`: that regenerates players' config files.
 
 - [x] 1. Costs: #2 (+ unit tests; the project has no test setup yet)
 - [x] 2. Anvil: #14 #15 #16 #17 #18
-- [ ] 3. Table logic: #3 #4 #7 #8 #11 + book wear
+- [x] 3. Table logic: #3 #4 #7 #8 #11 + book wear
 - [ ] 4. Table screen, covers and shelves: #9 #10 #33 #5 #6
 - [ ] 5. Villagers: #19 #20 #21 #22 #23 #24
 - [ ] 6. Loot and structures: #32 #31 #12

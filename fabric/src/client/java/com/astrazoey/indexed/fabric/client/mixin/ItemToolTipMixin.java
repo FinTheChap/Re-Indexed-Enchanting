@@ -30,6 +30,10 @@ public class ItemToolTipMixin {
 
         ItemStack stack = (ItemStack) (Object) this;
 
+        if (stack.has(com.astrazoey.indexed.registry.IndexedDataComponents.TABLE_BOOK)) {
+            list.add(Component.translatable("item.indexed.table_book").withStyle(ChatFormatting.DARK_GRAY));
+        }
+
         //if not an enchanted book
         if(stack.getItem() != Items.ENCHANTED_BOOK) {
             //If enchantable, add text.
