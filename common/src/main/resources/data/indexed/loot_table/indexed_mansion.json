@@ -2,33 +2,33 @@
   "pools": [
     {
       "rolls": 5,
-      "conditions": [
-        {
-          "condition": "random_chance",
-          "chance": 0.5
-        }
-      ],
+      "condition": {
+        "type": "random_chance",
+        "chance": 0.5
+      },
       "entries": [
         {
           "type": "item",
           "weight": 1,
           "name": "minecraft:book",
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_count",
+              "type": "minecraft:set_count",
               "count": {
+                "type": "minecraft:uniform",
                 "min": 2,
                 "max": 6
               }
             },
             {
-              "function": "enchant_randomly",
+              "type": "enchant_randomly",
               "options": [
                 "minecraft:mending",
                 "minecraft:fortune",
                 "minecraft:silk_touch",
                 "minecraft:frost_walker",
                 "minecraft:multishot",
+                "minecraft:sharpness",
                 "minecraft:power"
               ]
             }

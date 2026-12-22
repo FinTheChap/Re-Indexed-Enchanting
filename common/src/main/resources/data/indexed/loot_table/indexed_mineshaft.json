@@ -7,22 +7,18 @@
           "type": "minecraft:item",
           "name": "minecraft:book",
           "weight": 1,
-          "functions": [
-            {
-              "function": "minecraft:enchant_randomly",
-              "options": [
-                "minecraft:silk_touch",
-                "minecraft:efficiency",
-                "minecraft:fortune"
-              ]
-            }
-          ],
-          "conditions": [
-            {
-              "condition": "minecraft:random_chance",
-              "chance": 0.4
-            }
-          ]
+          "modifier": {
+            "type": "minecraft:enchant_randomly",
+            "options": [
+              "minecraft:silk_touch",
+              "minecraft:efficiency",
+              "minecraft:fortune"
+            ]
+          },
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.4
+          }
         }
       ]
     }

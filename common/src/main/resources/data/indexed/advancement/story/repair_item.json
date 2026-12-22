@@ -3,7 +3,7 @@
   "display": {
     "icon": {
       "count": 1,
-      "id": "minecraft:lapis_lazuli"
+      "id": "indexed:vitalis"
     },
     "title": {
       "translate": "advancements.indexed.story.repair_item.title"

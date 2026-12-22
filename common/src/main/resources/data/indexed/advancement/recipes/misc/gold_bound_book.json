@@ -21,7 +21,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "indexed:gold_bound_book"
+        "recipes": "indexed:gold_bound_book"
       }
     }
   },

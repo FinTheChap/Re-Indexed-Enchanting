@@ -1,11 +1,13 @@
 package com.astrazoey.indexed.mixin;
 
 import com.astrazoey.indexed.CommonClass;
+import com.astrazoey.indexed.EnchantingType;
 import com.astrazoey.indexed.MaxEnchantingSlots;
+import com.astrazoey.indexed.registry.IndexedEnchantmentComponents;
+import com.astrazoey.indexed.registry.IndexedItems;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.inventory.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
@@ -16,20 +18,18 @@ import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.ItemCombinerMenu;
 import net.minecraft.world.inventory.ItemCombinerMenuSlotDefinition;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import org.jetbrains.annotations.Nullable;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// targets two names because of fabric and neoforge differences
 @Mixin(value = AnvilMenu.class, priority = 999)
 public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
 
@@ -41,15 +41,8 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
     @Unique
     int enchantLevel2;
 
-    @Unique
-    boolean overcharged = false;
-
     @Shadow
     private int repairItemCountCost;
-
-    @Shadow
-    @Final
-    private DataSlot cost;
 
     //minimum amount of materials to repair an unenchanted tool
     @Unique
@@ -63,31 +56,35 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
     }
 
     //Get the items inside the anvil
-    @Redirect(method = {"createResult()V", "createResultInternal()V"}, at = @At(value="INVOKE", target = "Lnet/minecraft/world/Container;getItem(I)Lnet/minecraft/world/item/ItemStack;", ordinal = 0))
+    @Redirect(method = "createResult()V", at = @At(value="INVOKE", target = "Lnet/minecraft/world/Container;getItem(I)Lnet/minecraft/world/item/ItemStack;", ordinal = 0))
     public ItemStack getItemStack1(Container inventory, int slot) {
         itemStack1 = inventory.getItem(0);
         return itemStack1;
     }
 
-    @Redirect(method = {"createResult()V", "createResultInternal()V"}, at = @At(value="INVOKE", target = "Lnet/minecraft/world/Container;getItem(I)Lnet/minecraft/world/item/ItemStack;", ordinal = 1))
+    @Redirect(method = "createResult()V", at = @At(value="INVOKE", target = "Lnet/minecraft/world/Container;getItem(I)Lnet/minecraft/world/item/ItemStack;", ordinal = 1))
     public ItemStack getItemStack3(Container inventory, int slot) {
         itemStack3 = inventory.getItem(1);
         return itemStack3;
     }
 
-
+    @Unique
+    private int indexed$forgeryLevel(ItemStack stack) {
+        return IndexedEnchantmentComponents.getValue(IndexedEnchantmentComponents.REDUCE_REPAIR_COST, this.player.getRandom(), stack);
+    }
 
     //Change the amount of materials required for repair
     @Unique
     public int calculateRepairCost() {
-        if(MaxEnchantingSlots.getEnchantType(itemStack1) != null) {
-            float enchantingRatio = (float) MaxEnchantingSlots.getCurrent(itemStack1) / (float) MaxEnchantingSlots.getEnchantType(itemStack1).getMaxEnchantingSlots();
+        EnchantingType enchantType = MaxEnchantingSlots.getEnchantType(itemStack1);
+        if(enchantType != null) {
+            float enchantingRatio = (float) MaxEnchantingSlots.getCurrent(itemStack1) / (float) enchantType.getMaxEnchantingSlots();
             float enchantingFactor = enchantingRatio * repairScaling;
             enchantingFactor = Math.round(enchantingFactor);
-            enchantingFactor = enchantingFactor * MaxEnchantingSlots.getEnchantType(itemStack1).getRepairScaling();
+            enchantingFactor = enchantingFactor * enchantType.getRepairScaling();
 
-            //Removes repair cost if forgery is enabled
-            enchantingFactor = enchantingFactor - 3 * MaxEnchantingSlots.getEnchantType(itemStack1).getRepairScaling();
+            //Forgery reduces the material cost
+            enchantingFactor = enchantingFactor - indexed$forgeryLevel(itemStack1) * 3 * enchantType.getRepairScaling();
             if(enchantingFactor < 0) {
                 enchantingFactor = 0;
             }
@@ -98,36 +95,36 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
         }
     }
 
-    @ModifyConstant(method = {"createResult()V", "createResultInternal()V"}, constant = @Constant(intValue = 4, ordinal = 0))
+    @ModifyConstant(method = "createResult()V", constant = @Constant(intValue = 4, ordinal = 0))
     public int increaseRepairCost(int cost) {
         return calculateRepairCost();
     }
 
-    @ModifyConstant(method = {"createResult()V", "createResultInternal()V"}, constant = @Constant(intValue = 4, ordinal = 1))
+    @ModifyConstant(method = "createResult()V", constant = @Constant(intValue = 4, ordinal = 1))
     public int increaseRepairCost2(int cost) {
         return calculateRepairCost();
     }
 
 
     // Allow enchantments to add linearly
-    @Redirect(method = {"createResult()V", "createResultInternal()V"}, at = @At(value="INVOKE", target = "Ljava/lang/Math;max(II)I", ordinal = 0))
+    @Redirect(method = "createResult()V", at = @At(value="INVOKE", target = "Ljava/lang/Math;max(II)I", ordinal = 0))
     public int linearEnchantment(int a, int b) {
         return a + b;
     }
 
-    @Redirect(method = {"createResult()V", "createResultInternal()V"}, at = @At(value="INVOKE", target = "Lnet/minecraft/world/item/enchantment/ItemEnchantments$Mutable;getLevel(Lnet/minecraft/core/Holder;)I"))
+    @Redirect(method = "createResult()V", at = @At(value="INVOKE", target = "Lnet/minecraft/world/item/enchantment/ItemEnchantments$Mutable;getLevel(Lnet/minecraft/core/Holder;)I"))
     public int getQ(ItemEnchantments.Mutable instance, Holder<Enchantment> enchantment) {
         enchantLevel2 = instance.getLevel(enchantment);
         return enchantLevel2;
     }
 
-    @ModifyConstant(method = {"createResult()V", "createResultInternal()V"}, constant = @Constant(intValue = 1, ordinal = 2))
+    @ModifyConstant(method = "createResult()V", constant = @Constant(intValue = 1, ordinal = 2))
     public int linearEnchantmentSameValue(int q) {
         return enchantLevel2;
     }
 
     //Allow items to be used in the anvil for free
-    @ModifyConstant(method = {"createResult()V", "createResultInternal()V"}, constant = @Constant(expandZeroConditions = {Constant.Condition.LESS_THAN_OR_EQUAL_TO_ZERO}, ordinal = 2))
+    @ModifyConstant(method = "createResult()V", constant = @Constant(expandZeroConditions = {Constant.Condition.LESS_THAN_OR_EQUAL_TO_ZERO}, ordinal = 2))
     public int allowAnyCost(int i) {
         if(itemStack3.isEmpty()) {
             return 0;
@@ -136,68 +133,66 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
         }
     }
 
+    // Allow taking results that cost 0 levels (free renames / Vitalis repairs)
     @ModifyConstant(method="mayPickup", constant = @Constant(expandZeroConditions = {Constant.Condition.GREATER_THAN_ZERO}))
     public int allowAnyCostForOutput(int cost) {
-        if(overcharged) {
-            return 50000; //prevent taking out overcharged items
-        }
         return -1;
     }
 
-
-
-    // stop combining items if max enchanting slots are exceeded
-    @Redirect(method = {"createResult()V", "createResultInternal()V"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/ResultContainer;setItem(ILnet/minecraft/world/item/ItemStack;)V", ordinal = 3))
-    public void denyExpensiveTransactions(ResultContainer craftingResultInventory, int slot, ItemStack stack) {
-        //checks if the enchanting hasn't exceeded itself
-        if(MaxEnchantingSlots.getEnchantType(stack) != null) {
-            if (MaxEnchantingSlots.getCurrent(stack) > MaxEnchantingSlots.getEnchantType(stack).getMaxEnchantingSlots()) {
-                overcharged = true;
-                craftingResultInventory.setItem(slot, stack);
-            } else {
-                overcharged = false;
-                craftingResultInventory.setItem(slot, stack);
-            }
-        } else {
-            craftingResultInventory.setItem(slot, stack);
+    /**
+     * Overcharged results (more enchantment levels than the item's cap) can never be taken from the anvil.
+     * The result is still shown so the client can label it "Overcharged!" (AnvilScreenMixin).
+     * Stateless: decided from the actual result stack, so it can't go stale between createResult calls.
+     */
+    @Inject(method = "mayPickup", at = @At("HEAD"), cancellable = true)
+    private void indexed$denyOverchargedResult(Player player, boolean hasItem, CallbackInfoReturnable<Boolean> cir) {
+        if (indexed$isOvercharged(this.resultSlots.getItem(0))) {
+            cir.setReturnValue(false);
         }
     }
 
-    //Remove "Too Expensive!" stuff by keeping the repair cost of the item under 31.
-    //Make lapis enchanting free
-    @Redirect(method = {"createResult()V", "createResultInternal()V"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;set(Lnet/minecraft/core/component/DataComponentType;Ljava/lang/Object;)Ljava/lang/Object;", ordinal = 1))
-    public <T> Object removeTooExpensiveLimit(ItemStack itemStack, DataComponentType<T> type, T repairCost) {
-
-        ItemStack left = this.inputSlots.getItem(0);
-        ItemStack right = this.inputSlots.getItem(1);
-
-        if (right.getItem() != Items.ENCHANTED_BOOK && right.getItem() != left.getItem()) {
-            // Rename or material repair (lapis) -> free
-            this.cost.set(0);
-        } else {
-            // Enchanted book or item combine -> cap at 30
-            this.cost.set(Math.min(this.cost.get(), 30));
+    @Unique
+    private static boolean indexed$isOvercharged(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
         }
+        EnchantingType enchantType = MaxEnchantingSlots.getEnchantType(stack);
+        return enchantType != null && MaxEnchantingSlots.getCurrent(stack) > enchantType.getMaxEnchantingSlots();
+    }
 
-
+    //Remove "Too Expensive!" stuff by keeping the repair cost of the item under 31.
+    @Redirect(method = "createResult()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;set(Lnet/minecraft/core/component/DataComponentType;Ljava/lang/Object;)Ljava/lang/Object;", ordinal = 1))
+    public <T> Object removeTooExpensiveLimit(ItemStack itemStack, DataComponentType<T> type, T repairCost) {
         itemStack.set(DataComponents.REPAIR_COST, Math.min((int)repairCost, 30));
         return null;
     }
 
+    // Level cost: renames and Vitalis repairs are free; combining is capped at 30 (lower with Forgery).
+    // Ordinal 5 is cost.set(clamp(...)), which runs before vanilla's "cost >= 40 -> Too Expensive" check.
+    @Redirect(method = "createResult()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/DataSlot;set(I)V", ordinal = 5))
+    public void freeRepairCost(DataSlot property, int value) {
+        if(itemStack3.getItem() != Items.ENCHANTED_BOOK && itemStack3.getItem() != itemStack1.getItem()) {
+            property.set(0);
+        } else {
+            int maxRepairCost = 30 - indexed$forgeryLevel(itemStack1) * 5;
+            property.set(Math.max(0, Math.min(value, maxRepairCost)));
+        }
+    }
+
     @Inject(method="onTake", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/Container;getItem(I)Lnet/minecraft/world/item/ItemStack;"))
     public void grantRepairAdvancement(Player player, ItemStack stack, CallbackInfo ci) {
-        if(player instanceof ServerPlayer) {
-            // Only grant when taking a repaired item where lapis was consumed as the repair material.
+        if(player instanceof ServerPlayer serverPlayer) {
+            // Only grant when taking a repaired item where Vitalis was consumed as the repair material.
             if (repairItemCountCost > 0) {
-                CommonClass.REPAIR_ITEM.trigger((ServerPlayer) player);
+                CommonClass.REPAIR_ITEM.trigger(serverPlayer);
             }
         }
     }
 
     //Use universal repair item
-    @Redirect(method = {"createResult()V", "createResultInternal()V"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;isValidRepairItem(Lnet/minecraft/world/item/ItemStack;)Z"))
+    @Redirect(method = "createResult()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;isValidRepairItem(Lnet/minecraft/world/item/ItemStack;)Z"))
     public boolean repairable(ItemStack stack, ItemStack ingredient) {
-        return stack.isDamageableItem() && ingredient.is(Items.LAPIS_LAZULI);
+        return stack.isDamageableItem() && ingredient.is(IndexedItems.VITALIS);
     }
 
 }

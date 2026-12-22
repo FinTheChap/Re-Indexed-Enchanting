@@ -1,0 +1,24 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "#nova_structures:all_dnt_enchants", "required": false },
+    { "id": "nova_structures:aerials_bane", "required": false },
+    { "id": "nova_structures:antidote", "required": false },
+    { "id": "nova_structures:conductivity_curse", "required": false },
+    { "id": "nova_structures:function_only", "required": false },
+    { "id": "nova_structures:ghasted", "required": false },
+    { "id": "nova_structures:gravity", "required": false },
+    { "id": "nova_structures:hydro_veil", "required": false },
+    { "id": "nova_structures:illagers_bane", "required": false },
+    { "id": "nova_structures:multishot", "required": false },
+    { "id": "nova_structures:outreach", "required": false },
+    { "id": "nova_structures:photosynthesis", "required": false },
+    { "id": "nova_structures:piercing", "required": false },
+    { "id": "nova_structures:power", "required": false },
+    { "id": "nova_structures:spiteful", "required": false },
+    { "id": "nova_structures:swift_soar", "required": false },
+    { "id": "nova_structures:traveler", "required": false },
+    { "id": "nova_structures:wax_wings", "required": false },
+    { "id": "nova_structures:wither_coated", "required": false }
+  ]
+}

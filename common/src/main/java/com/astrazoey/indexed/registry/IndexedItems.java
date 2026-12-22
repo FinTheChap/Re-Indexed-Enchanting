@@ -14,8 +14,11 @@ public class IndexedItems {
             .enchantable(40)
             .setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("indexed", "gold_bound_book"))));
 
+    public static final Item VITALIS = new Item(new Item.Properties()
+            .setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("indexed", "vitalis"))));
 
     public static void registerItems() {
         Registry.register(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath(Constants.MOD_ID, "gold_bound_book"), GOLD_BOUND_BOOK);
+        Registry.register(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath(Constants.MOD_ID, "vitalis"), VITALIS);
     }
 }

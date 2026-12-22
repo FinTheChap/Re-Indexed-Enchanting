@@ -22,6 +22,11 @@ import net.minecraft.world.item.enchantment.Enchantable;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.entries.NestedLootTable;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.storage.loot.LootTable;
+
 
 public class IndexedFabric implements ModInitializer {
     @Override
@@ -34,10 +39,23 @@ public class IndexedFabric implements ModInitializer {
         });
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
             output.insertAfter(Items.BOOK, new ItemStack(IndexedItems.GOLD_BOUND_BOOK));
+            output.insertAfter(Items.LAPIS_LAZULI, new ItemStack(IndexedItems.VITALIS));
+        });
+
+        // Vanilla enchantment changes (level V, exclusivity, rarity, nerfs)
+        IndexedEnchantmentModifications.register();
+
+        // Make other tools enchantable
+        DefaultItemComponentEvents.MODIFY.register(context -> {
+            for (var item : new net.minecraft.world.item.Item[]{Items.ELYTRA, Items.FLINT_AND_STEEL, Items.SHEARS, Items.SHIELD, Items.BRUSH}) {
+                context.modify(item, builder -> builder.set(DataComponents.ENCHANTABLE, new Enchantable(1)));
+            }
         });
 
         // Loot table injection
         registerLootTableModifications();
+        // Tiered chest gear + enchanted chest gear (config: loot_*)
+        IndexedChestLoot.register();
 
         // Config reload on server events
         Identifier identifier = Identifier.parse(Constants.MOD_ID);
@@ -51,14 +69,27 @@ public class IndexedFabric implements ModInitializer {
             initializeConfig();
         });
 
+        // Dev-only sanity checks (/indexeddebug), never registered in a normal install
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isDevelopmentEnvironment()) {
+            net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register(
+                    (dispatcher, registryAccess, environment) -> IndexedDebugCommand.register(dispatcher));
+        }
+
         // Config sync networking
         PayloadTypeRegistry.clientboundPlay().register(ConfigS2CPayload.ID, ConfigS2CPayload.CODEC);
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayer player = handler.player;
             Constants.LOG.info("Server player join. Sending config to player.");
-            ConfigS2CPayload activePayload = new ConfigS2CPayload(CommonClass.getConfig().getConfigList());
-            ServerPlayNetworking.send(player, activePayload);
+            ServerPlayNetworking.send(player, ConfigS2CPayload.fromConfig(CommonClass.getConfig()));
+        });
+
+        // /reload re-reads config/indexed.json (START_DATA_PACK_RELOAD above); resend it to everyone online
+        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register(identifier, (server, serverResourceManager, success) -> {
+            ConfigS2CPayload payload = ConfigS2CPayload.fromConfig(CommonClass.getConfig());
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                ServerPlayNetworking.send(player, payload);
+            }
         });
     }
 
@@ -66,9 +97,16 @@ public class IndexedFabric implements ModInitializer {
         CommonClass.loadConfig();
     }
 
+    private static void addLootTable(LootTable.Builder tableBuilder, HolderLookup.Provider registries, ResourceKey<LootTable> lootTableKey) {
+        var lootTableHolder = registries.lookupOrThrow(Registries.LOOT_TABLE).getOrThrow(lootTableKey);
+        LootPool.Builder poolBuilder = LootPool.lootPool()
+                .add(NestedLootTable.lootTableReference(lootTableHolder));
+        tableBuilder.pool(poolBuilder.build());
+    }
+
     private static void registerLootTableModifications() {
         LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
-            if(BuiltInLootTables.END_CITY_TREASURE.equals(key) ||
+            if (BuiltInLootTables.END_CITY_TREASURE.equals(key) ||
                     BuiltInLootTables.ABANDONED_MINESHAFT.equals(key) ||
                     BuiltInLootTables.STRONGHOLD_LIBRARY.equals(key) ||
                     BuiltInLootTables.BASTION_TREASURE.equals(key) ||
@@ -77,91 +115,49 @@ public class IndexedFabric implements ModInitializer {
                     BuiltInLootTables.PILLAGER_OUTPOST.equals(key) ||
                     BuiltInLootTables.SIMPLE_DUNGEON.equals(key) ||
                     BuiltInLootTables.RUINED_PORTAL.equals(key)) {
-                LootPool.Builder poolBuilder = LootPool.lootPool()
-                        .add(NestedLootTable.lootTableReference(CommonClass.INDEXED_LOOT));
-                tableBuilder.pool(poolBuilder.build());
+                addLootTable(tableBuilder, registries, CommonClass.INDEXED_LOOT);
             }
-        });
 
-        LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
-            if(BuiltInLootTables.NETHER_BRIDGE.equals(key) || BuiltInLootTables.BASTION_OTHER.equals(key)) {
-                LootPool.Builder poolBuilder = LootPool.lootPool()
-                        .add(NestedLootTable.lootTableReference(CommonClass.INDEXED_NETHER_BRIDGE));
-                tableBuilder.pool(poolBuilder.build());
+            if (BuiltInLootTables.NETHER_BRIDGE.equals(key) || BuiltInLootTables.BASTION_OTHER.equals(key)) {
+                addLootTable(tableBuilder, registries, CommonClass.INDEXED_NETHER_BRIDGE);
             }
-        });
 
-        LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
-            if(BuiltInLootTables.PILLAGER_OUTPOST.equals(key)) {
-                LootPool.Builder poolBuilder = LootPool.lootPool()
-                        .add(NestedLootTable.lootTableReference(CommonClass.INDEXED_OUTPOST));
-                tableBuilder.pool(poolBuilder.build());
+            if (BuiltInLootTables.PILLAGER_OUTPOST.equals(key)) {
+                addLootTable(tableBuilder, registries, CommonClass.INDEXED_OUTPOST);
             }
-        });
 
-        LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
-            if(BuiltInLootTables.IGLOO_CHEST.equals(key)) {
-                LootPool.Builder poolBuilder = LootPool.lootPool()
-                        .add(NestedLootTable.lootTableReference(CommonClass.INDEXED_IGLOO));
-                tableBuilder.pool(poolBuilder.build());
+            if (BuiltInLootTables.IGLOO_CHEST.equals(key)) {
+                addLootTable(tableBuilder, registries, CommonClass.INDEXED_IGLOO);
             }
-        });
 
-        LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
-            if(BuiltInLootTables.WOODLAND_MANSION.equals(key)) {
-                LootPool.Builder poolBuilder = LootPool.lootPool()
-                        .add(NestedLootTable.lootTableReference(CommonClass.INDEXED_MANSION));
-                tableBuilder.pool(poolBuilder.build());
+            if (BuiltInLootTables.WOODLAND_MANSION.equals(key)) {
+                addLootTable(tableBuilder, registries, CommonClass.INDEXED_MANSION);
             }
-        });
 
-        LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
-            if(BuiltInLootTables.ABANDONED_MINESHAFT.equals(key)) {
-                LootPool.Builder poolBuilder = LootPool.lootPool()
-                        .add(NestedLootTable.lootTableReference(CommonClass.INDEXED_MINESHAFT));
-                tableBuilder.pool(poolBuilder.build());
+            if (BuiltInLootTables.ABANDONED_MINESHAFT.equals(key)) {
+                addLootTable(tableBuilder, registries, CommonClass.INDEXED_MINESHAFT);
             }
-        });
 
-        LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
-            if(BuiltInLootTables.SHIPWRECK_TREASURE.equals(key)) {
-                LootPool.Builder poolBuilder = LootPool.lootPool()
-                        .add(NestedLootTable.lootTableReference(CommonClass.INDEXED_SHIPWRECK));
-                tableBuilder.pool(poolBuilder.build());
+            if (BuiltInLootTables.SHIPWRECK_TREASURE.equals(key)) {
+                addLootTable(tableBuilder, registries, CommonClass.INDEXED_SHIPWRECK);
             }
-        });
 
-        LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
-            if(BuiltInLootTables.BURIED_TREASURE.equals(key)) {
-                LootPool.Builder poolBuilder = LootPool.lootPool()
-                        .add(NestedLootTable.lootTableReference(CommonClass.INDEXED_BURIED_TREASURE));
-                tableBuilder.pool(poolBuilder.build());
+            if (BuiltInLootTables.BURIED_TREASURE.equals(key)) {
+                addLootTable(tableBuilder, registries, CommonClass.INDEXED_BURIED_TREASURE);
             }
-        });
 
-        LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
-            if(BuiltInLootTables.UNDERWATER_RUIN_BIG.equals(key) ||
+            if (BuiltInLootTables.UNDERWATER_RUIN_BIG.equals(key) ||
                     BuiltInLootTables.UNDERWATER_RUIN_SMALL.equals(key)) {
-                LootPool.Builder poolBuilder = LootPool.lootPool()
-                        .add(NestedLootTable.lootTableReference(CommonClass.INDEXED_WATER_RUIN));
-                tableBuilder.pool(poolBuilder.build());
+                addLootTable(tableBuilder, registries, CommonClass.INDEXED_WATER_RUIN);
             }
-        });
 
-        LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
-            if(BuiltInLootTables.JUNGLE_TEMPLE.equals(key) ||
+            if (BuiltInLootTables.JUNGLE_TEMPLE.equals(key) ||
                     BuiltInLootTables.DESERT_PYRAMID.equals(key)) {
-                LootPool.Builder poolBuilder = LootPool.lootPool()
-                        .add(NestedLootTable.lootTableReference(CommonClass.INDEXED_TEMPLE));
-                tableBuilder.pool(poolBuilder.build());
+                addLootTable(tableBuilder, registries, CommonClass.INDEXED_TEMPLE);
             }
-        });
 
-        LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
-            if(BuiltInLootTables.SIMPLE_DUNGEON.equals(key)) {
-                LootPool.Builder poolBuilder = LootPool.lootPool()
-                        .add(NestedLootTable.lootTableReference(CommonClass.INDEXED_DUNGEON));
-                tableBuilder.pool(poolBuilder.build());
+            if (BuiltInLootTables.SIMPLE_DUNGEON.equals(key)) {
+                addLootTable(tableBuilder, registries, CommonClass.INDEXED_DUNGEON);
             }
         });
     }

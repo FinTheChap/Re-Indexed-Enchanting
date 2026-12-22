@@ -2,7 +2,13 @@ package com.astrazoey.indexed.mixin;
 
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.MaxEnchantingSlots;
+import com.astrazoey.indexed.Overcharge;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.EnchantmentTags;
+import com.astrazoey.indexed.registry.IndexedEnchantmentComponents;
+import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
 import com.astrazoey.indexed.registry.IndexedItems;
+import net.minecraft.server.level.ServerLevel;
 import com.google.common.collect.Lists;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -42,9 +48,45 @@ public class EnchantmentHelperMixin {
     private static ThreadLocal<ItemStack> generatedItemType = new ThreadLocal<ItemStack>();
 
 
+    // Special Infinity behaviour: Infinity I has a 60% chance to keep the arrow, +10% per level (100% at V)
+    @Inject(method = "processAmmoUse", at = @At(value = "HEAD"), cancellable = true)
+    private static void indexed$replenishProjectile(ServerLevel level, ItemStack weapon, ItemStack projectile, int baseAmmoUse, CallbackInfoReturnable<Integer> cir) {
+        int infinityLevel = IndexedEnchantmentComponents.getListValue(IndexedEnchantmentComponents.REPLENISH_PROJECTILE, level.getRandom(), weapon);
+        double infinityChance = 0.5d + (infinityLevel * 0.1d);
+        if (infinityLevel > 0 && infinityChance > level.getRandom().nextDouble()) {
+            cir.setReturnValue(0);
+        }
+    }
+
     @Inject(method = "selectEnchantment", at = @At(value = "HEAD"))
     private static void getItemStack(RandomSource random, ItemStack stack, int level, Stream<Holder<Enchantment>> possibleEnchantments, CallbackInfoReturnable<List<EnchantmentInstance>> cir) {
         generatedItemType.set(stack);
+    }
+
+    // Candidate pool of the current selectEnchantment call, kept so Mending can be swapped for another candidate
+    @Unique
+    private static final ThreadLocal<List<Holder<Enchantment>>> indexed$selectionPool = new ThreadLocal<>();
+
+    @ModifyVariable(method = "selectEnchantment", at = @At("HEAD"), argsOnly = true)
+    private static Stream<Holder<Enchantment>> indexed$capturePool(Stream<Holder<Enchantment>> possibleEnchantments) {
+        List<Holder<Enchantment>> pool = possibleEnchantments.toList();
+        indexed$selectionPool.set(pool);
+        return pool.stream();
+    }
+
+    // Enchanting table / enchant_with_levels: a selection that would make gear Overcharged never includes Mending.
+    // Mending is replaced by another candidate at the same level, so the slot count stays the same.
+    @Inject(method = "selectEnchantment", at = @At("RETURN"), cancellable = true)
+    private static void indexed$noMendingOnOvercharged(RandomSource random, ItemStack stack, int level, Stream<Holder<Enchantment>> possibleEnchantments, CallbackInfoReturnable<List<EnchantmentInstance>> cir) {
+        List<Holder<Enchantment>> pool = indexed$selectionPool.get();
+        indexed$selectionPool.remove();
+        List<EnchantmentInstance> picked = cir.getReturnValue();
+        if (pool != null) {
+            List<EnchantmentInstance> result = Overcharge.replaceMendingIfOvercharged(stack, picked, pool, random);
+            if (result != picked) {
+                cir.setReturnValue(result);
+            }
+        }
     }
 
     @ModifyConstant(method = "selectEnchantment", constant = @Constant(intValue = 50, ordinal = 0))
@@ -69,8 +111,13 @@ public class EnchantmentHelperMixin {
             int maxLevel = enchantment.getMaxLevel();
             int minLevel = enchantment.getMinLevel();
 
+            // Get Forgery I only in the enchanting table (the Enchanted effect can still boost it)
+            if(enchantment.effects().has(IndexedEnchantmentComponents.REDUCE_REPAIR_COST)) {
+                maxLevel = 1;
+            }
+
             // Get Unbreaking III only in the table
-            if(enchantmentx.is(Enchantments.UNBREAKING)) {
+            else if(enchantmentx.is(Enchantments.UNBREAKING)) {
                 maxLevel = 3;
             }
 
@@ -115,6 +162,9 @@ class TakeEnchantment {
     @Unique
     ThreadLocal<Integer> effectLevel = new ThreadLocal<Integer>();
 
+    @Shadow @org.spongepowered.asm.mixin.Final
+    private RandomSource random;
+
     @Shadow
     private List<EnchantmentInstance> getEnchantmentList(RegistryAccess registryAccess, ItemStack stack, int slot, int cost) {
         throw new AssertionError();
@@ -155,7 +205,10 @@ class TakeEnchantment {
             for (EnchantmentInstance enchantment : enchantments) {
                 boosted.add(new EnchantmentInstance(enchantment.enchantment(), min(enchantment.level() + boost, enchantment.enchantment().value().getMaxLevel())));
             }
-            return boosted;
+            // The boost can push gear over its cap: Overcharged gear never gets Mending
+            List<Holder<Enchantment>> pool = registryAccess.lookupOrThrow(Registries.ENCHANTMENT).get(EnchantmentTags.IN_ENCHANTING_TABLE)
+                    .map(set -> set.stream().filter(e -> !IndexedEnchantmentTags.isLootOnly(e)).toList()).orElse(List.of());
+            return Overcharge.replaceMendingIfOvercharged(stack, boosted, pool, this.random);
         }
         return enchantments;
     }

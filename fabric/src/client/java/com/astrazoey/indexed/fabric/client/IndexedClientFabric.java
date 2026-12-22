@@ -16,7 +16,11 @@ public class IndexedClientFabric implements ClientModInitializer {
     public void onInitializeClient() {
         ClientPlayNetworking.registerGlobalReceiver(ConfigS2CPayload.ID, (payload, context) -> {
             ClientEnchantingConfigHolder.setConfig(payload.configList());
+            com.astrazoey.indexed.SyncedXpSettings.set(payload.linearXp(), payload.linearXpAmount());
         });
+        // Back to the local config once disconnected
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+                com.astrazoey.indexed.SyncedXpSettings.clear());
 
         Identifier identifier = Identifier.parse(com.astrazoey.indexed.Constants.MOD_ID);
         ClientLifecycleEvents.CLIENT_STARTED.register(identifier, callbacks -> {

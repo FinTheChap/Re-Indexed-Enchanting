@@ -1,13 +1,11 @@
 plugins {
     id 'multiloader-common'
-    id 'net.neoforged.moddev'
-}
-
-neoForge {
-    neoFormVersion = neo_form_version
+    id 'net.fabricmc.fabric-loom'
 }
 
 dependencies {
+    minecraft("com.mojang:minecraft:${minecraft_version}")
+    compileOnly("net.fabricmc:fabric-loader:${fabric_loader_version}")
     compileOnly('net.fabricmc:sponge-mixin:0.17.3+mixin.0.8.7')
     compileOnly(annotationProcessor('io.github.llamalad7:mixinextras-common:0.5.3'))
 }

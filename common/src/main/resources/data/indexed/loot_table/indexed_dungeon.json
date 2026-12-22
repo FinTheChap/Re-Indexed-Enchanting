@@ -7,22 +7,18 @@
           "type": "minecraft:item",
           "name": "minecraft:book",
           "weight": 1,
-          "functions": [
-            {
-              "function": "minecraft:enchant_randomly",
-              "options": [
-                "minecraft:power",
-                "minecraft:smite",
-                "minecraft:bane_of_arthropods"
-              ]
-            }
-          ],
-          "conditions": [
-            {
-              "condition": "minecraft:random_chance",
-              "chance": 0.35
-            }
-          ]
+          "modifier": {
+            "type": "minecraft:enchant_randomly",
+            "options": [
+              "minecraft:sharpness",
+              "minecraft:smite",
+              "minecraft:bane_of_arthropods"
+            ]
+          },
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.35
+          }
         }
       ]
     }

@@ -50,6 +50,11 @@ public class ItemToolTipMixin {
                 mutableText = Component.translatable("item.indexed.enchantment_tooltip", MaxEnchantingSlots.getCurrent((ItemStack) (Object) this), config.getMaxEnchantingSlots()).withStyle(formatting);
 
                 list.add(mutableText);
+
+                // Overcharged items never get Mending repairs (ExperienceOrbMixin)
+                if (formatting == ChatFormatting.RED && com.astrazoey.indexed.Overcharge.hasMending(stack)) {
+                    list.add(Component.translatable("item.indexed.mending_inactive").withStyle(ChatFormatting.DARK_GRAY));
+                }
             }
         }
     }

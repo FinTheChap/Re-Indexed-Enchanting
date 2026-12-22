@@ -3,6 +3,7 @@ package com.astrazoey.indexed;
 import com.astrazoey.indexed.blocks.CrystalGlobeBlock;
 import com.astrazoey.indexed.criterion.*;
 import com.astrazoey.indexed.mixin.CriteriaTriggersAccessor;
+import com.astrazoey.indexed.registry.IndexedEnchantmentComponents;
 import com.astrazoey.indexed.registry.IndexedItems;
 import com.astrazoey.indexed.registry.IndexedParticles;
 import com.astrazoey.indexed.status_effects.EnchantedStatusEffect;
@@ -18,7 +19,9 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
+import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -36,8 +39,7 @@ public class CommonClass {
     /**
      * Runs the loader-agnostic initialization.
      * Each loader calls this from its own entrypoint.
-     * Idempotent: NeoForge's RegisterEvent fires once per registry,
-     * but registration must only happen once.
+     * Idempotent: registration must only happen once.
      */
     public static void init() {
         if (initialized) {
@@ -48,6 +50,7 @@ public class CommonClass {
         loadConfig();
 
         IndexedItems.registerItems();
+        IndexedEnchantmentComponents.init();
 
         //Blocks
         Registry.register(BuiltInRegistries.BLOCK, ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(Constants.MOD_ID, "crystal_globe")), CRYSTAL_GLOBE);
@@ -62,6 +65,14 @@ public class CommonClass {
 
         //Particles
         IndexedParticles.init();
+
+        //Ores Drop Experience
+        SetOreExperience.set(Blocks.COPPER_ORE, UniformInt.of(1, 3));
+        SetOreExperience.set(Blocks.DEEPSLATE_COPPER_ORE, UniformInt.of(1, 3));
+        SetOreExperience.set(Blocks.IRON_ORE, UniformInt.of(1, 3));
+        SetOreExperience.set(Blocks.DEEPSLATE_IRON_ORE, UniformInt.of(1, 3));
+        SetOreExperience.set(Blocks.GOLD_ORE, UniformInt.of(2, 4));
+        SetOreExperience.set(Blocks.DEEPSLATE_GOLD_ORE, UniformInt.of(2, 4));
     }
 
     /**
@@ -122,6 +133,9 @@ public class CommonClass {
     public static final RepairItemCriterion REPAIR_ITEM = CriteriaTriggersAccessor.indexed$register("repair_item", new RepairItemCriterion());
     public static final UseCrystalGlobeCriterion USE_CRYSTAL_GLOBE = CriteriaTriggersAccessor.indexed$register("use_crystal_globe", new UseCrystalGlobeCriterion());
     public static EnchantedCriterion ENCHANTED_ADVANCEMENT = CriteriaTriggersAccessor.indexed$register("enchanted_advancement", new EnchantedCriterion());
+    public static final MultishotCrossbowCriterion MULTISHOT_CROSSBOW = CriteriaTriggersAccessor.indexed$register("multishot_crossbow", new MultishotCrossbowCriterion());
+    public static final MaxGoldCriterion MAX_GOLD = CriteriaTriggersAccessor.indexed$register("max_gold", new MaxGoldCriterion());
+    public static final MaxKnockbackCriterion MAX_KNOCKBACK = CriteriaTriggersAccessor.indexed$register("max_knockback", new MaxKnockbackCriterion());
 
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(Constants.MOD_ID, path);

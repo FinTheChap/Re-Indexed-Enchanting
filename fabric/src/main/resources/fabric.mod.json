@@ -30,5 +30,8 @@
 		"minecraft": "~${minecraft_version}",
 		"java": ">=${java_version}",
 		"fabric-api": "*"
+	},
+	"suggests": {
+		"mr_dungeons_andtaverns": "*"
 	}
 }

@@ -7,21 +7,17 @@
           "type": "minecraft:item",
           "name": "minecraft:book",
           "weight": 1,
-          "functions": [
-            {
-              "function": "minecraft:enchant_randomly",
-              "options": [
-                "minecraft:lure",
-                "minecraft:luck_of_the_sea"
-              ]
-            }
-          ],
-          "conditions": [
-            {
-              "condition": "minecraft:random_chance",
-              "chance": 0.35
-            }
-          ]
+          "modifier": {
+            "type": "minecraft:enchant_randomly",
+            "options": [
+              "minecraft:lure",
+              "minecraft:luck_of_the_sea"
+            ]
+          },
+          "condition": {
+            "type": "minecraft:random_chance",
+            "chance": 0.35
+          }
         }
       ]
     }

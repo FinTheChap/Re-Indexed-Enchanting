@@ -1,5 +1,7 @@
 package com.astrazoey.indexed;
 
+import com.astrazoey.indexed.loot.ChestLootTiers;
+import com.astrazoey.indexed.loot.LootTierSettings;
 import com.astrazoey.indexed.platform.Services;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -25,9 +27,27 @@ public class IndexedConfig {
     private int config_version = CURRENT_VERSION;
     private boolean enable_config_updates = true;
     private boolean enable_enchantment_nerfs = true;
+    private boolean enable_villager_nerfs = true;
+    private boolean enable_linear_xp = true;
+    private int linear_xp_amount = 30;
+    /** Dungeons and Taverns compatibility: rescales its enchantments to Indexed's I-V system. No effect without D&T. */
+    private boolean enable_dnt_compat = true;
 
     private LinkedHashMap<String, EnchantabilityConfig> item_enchanting = new LinkedHashMap<>();
     private LinkedHashMap<String, Integer> crystal_globe_fuel = new LinkedHashMap<>();
+
+    // Chest loot: extra tiered gear and enchanted chest gear (see com.astrazoey.indexed.loot.ChestLootTiers)
+    private boolean loot_gear_enabled = true;
+    /** Multiplies every tier's gear_chance (result capped at 1). */
+    private float loot_gear_chance_multiplier = 1.0f;
+    /** Multiplies every tier's gear_enchant_chance and existing_gear_enchant_chance (result capped at 1). */
+    private float loot_enchant_chance_multiplier = 1.0f;
+    /** Lowest tier whose gear can roll Dungeons and Taverns enchantments (0 = never). No effect without D&T. */
+    private int loot_dnt_enchantments_min_tier = 4;
+    /** Tier "1".."5" -> settings. */
+    private LinkedHashMap<String, LootTierSettings> loot_tiers = new LinkedHashMap<>();
+    /** Chest loot table id -> tier 1..5 (0 = leave that table alone). */
+    private LinkedHashMap<String, Integer> loot_table_tiers = new LinkedHashMap<>();
 
     private static Path getConfigPath() {
         return Services.PLATFORM.getConfigDirectory().resolve("indexed.json");
@@ -48,6 +68,12 @@ public class IndexedConfig {
                 if (config.crystal_globe_fuel == null) {
                     config.crystal_globe_fuel = new LinkedHashMap<>();
                 }
+                if (config.loot_tiers == null) {
+                    config.loot_tiers = new LinkedHashMap<>();
+                }
+                if (config.loot_table_tiers == null) {
+                    config.loot_table_tiers = new LinkedHashMap<>();
+                }
                 if (config.config_version < CURRENT_VERSION && config.enable_config_updates) {
                     Constants.LOG.info("Config version {} is outdated (current {}), regenerating with defaults",
                             config.config_version, CURRENT_VERSION);
@@ -56,6 +82,13 @@ public class IndexedConfig {
                 // Fill in any entries added since the config was written
                 buildItemDefaults().forEach(config.item_enchanting::putIfAbsent);
                 buildCrystalGlobeFuelDefaults().forEach(config.crystal_globe_fuel::putIfAbsent);
+                ChestLootTiers.defaultTierSettings().forEach(config.loot_tiers::putIfAbsent);
+                config.loot_tiers.replaceAll((tier, settings) -> settings != null ? settings : ChestLootTiers.defaultTierSettings().get(tier));
+                ChestLootTiers.defaultTableTiers().forEach(config.loot_table_tiers::putIfAbsent);
+                // Options added without a version bump keep their field default; write them out once so they're visible
+                if (!json.contains("\"enable_dnt_compat\"") || !json.contains("\"loot_gear_enabled\"")) {
+                    config.save();
+                }
                 return config;
             } catch (Exception e) {
                 Constants.LOG.error("Failed to load config, using defaults", e);
@@ -70,6 +103,8 @@ public class IndexedConfig {
         IndexedConfig config = new IndexedConfig();
         config.item_enchanting = buildItemDefaults();
         config.crystal_globe_fuel = buildCrystalGlobeFuelDefaults();
+        config.loot_tiers = ChestLootTiers.defaultTierSettings();
+        config.loot_table_tiers = ChestLootTiers.defaultTableTiers();
         config.save();
         return config;
     }
@@ -102,6 +137,30 @@ public class IndexedConfig {
     // Getters for the simple config values (replacing ConfigMain statics)
     public boolean isEnableConfigUpdates() { return enable_config_updates; }
     public boolean isEnableEnchantmentNerfs() { return enable_enchantment_nerfs; }
+    public boolean isEnableVillagerNerfs() { return enable_villager_nerfs; }
+    public boolean isEnableLinearXp() { return enable_linear_xp; }
+    public int getLinearXpAmount() { return linear_xp_amount; }
+    public boolean isEnableDntCompat() { return enable_dnt_compat; }
+    public boolean isLootGearEnabled() { return loot_gear_enabled; }
+    public float getLootGearChanceMultiplier() { return Math.max(0f, loot_gear_chance_multiplier); }
+    public float getLootEnchantChanceMultiplier() { return Math.max(0f, loot_enchant_chance_multiplier); }
+    public int getLootDntEnchantmentsMinTier() { return loot_dnt_enchantments_min_tier; }
+
+    /** Tier 1..5 of a chest loot table id, or 0 if it isn't tiered. */
+    public int getLootTier(String lootTableId) {
+        Integer tier = loot_table_tiers == null ? null : loot_table_tiers.get(lootTableId);
+        return tier == null || tier < ChestLootTiers.MIN_TIER || tier > ChestLootTiers.MAX_TIER ? 0 : tier;
+    }
+
+    /** Settings for tier 1..5 (never null for a valid tier). */
+    public LootTierSettings getLootTierSettings(int tier) {
+        LootTierSettings settings = loot_tiers == null ? null : loot_tiers.get(String.valueOf(tier));
+        return settings != null ? settings : ChestLootTiers.defaultTierSettings().get(String.valueOf(tier));
+    }
+
+    // In-memory overrides for the dev-only /indexeddebug command (not saved)
+    public void setEnableEnchantmentNerfs(boolean value) { enable_enchantment_nerfs = value; }
+    public void setEnableLinearXp(boolean value) { enable_linear_xp = value; }
 
     public LinkedHashMap<String, EnchantabilityConfig> getItemEnchanting() { return item_enchanting; }
 
@@ -125,6 +184,7 @@ public class IndexedConfig {
         map.put("minecraft:ghast_tear", 5);
         map.put("minecraft:phantom_membrane", 5);
         map.put("minecraft:amethyst_shard", 2);
+        map.put("indexed:vitalis", 10);
         return map;
     }
 

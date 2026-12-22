@@ -71,6 +71,36 @@ public class CrystalGlobeBlock extends Block {
     }
 
     @Override
+    public @NotNull InteractionResult useWithoutItem(@NotNull BlockState state, @NotNull Level world, @NotNull BlockPos pos, @NotNull Player player, @NotNull BlockHitResult hit) {
+        if (state.getValue(LEVEL) >= MAX_LEVEL) {
+
+            world.playSound(null, pos, CommonClass.CRYSTAL_HARVEST_SOUND_EVENT, SoundSource.BLOCKS, 1f, getRandomPitch(world));
+
+            if (!world.isClientSide()) {
+                world.setBlock(pos, state.setValue(LEVEL, 0), Block.UPDATE_ALL);
+
+                MobEffectInstance statusEffectInstance =
+                        new MobEffectInstance(CommonClass.ENCHANTED_STATUS_EFFECT, 300 * 20);
+
+                player.addEffect(statusEffectInstance);
+
+                if (world instanceof ServerLevel serverLevel) {
+                    this.popExperience(serverLevel, pos, getCrystalPower(world, pos));
+                }
+
+                if (player instanceof ServerPlayer serverPlayer) {
+                    CommonClass.USE_CRYSTAL_GLOBE.trigger(serverPlayer);
+                }
+            }
+
+            return InteractionResult.SUCCESS;
+        }
+
+        return InteractionResult.PASS;
+    }
+
+
+    @Override
     public @NotNull InteractionResult useItemOn(@NotNull ItemStack stack, @NotNull BlockState state, @NotNull Level world, @NotNull BlockPos pos, Player player, @NotNull InteractionHand hand, @NotNull BlockHitResult hit) {
         if((player.getItemInHand(hand).isEnchanted() || player.getItemInHand(hand).is(Items.ENCHANTED_BOOK))) {
             ItemStack heldItem = player.getItemInHand(hand);
@@ -107,34 +137,15 @@ public class CrystalGlobeBlock extends Block {
             } else {
                 return InteractionResult.FAIL;
             }
-        } else if(player.getMainHandItem().isEmpty() && state.getValue(LEVEL) >= MAX_LEVEL) {
-            world.playSound(null, pos, CommonClass.CRYSTAL_HARVEST_SOUND_EVENT, SoundSource.BLOCKS, 1f, getRandomPitch(world));
+        }
 
-            world.setBlock(pos, state.setValue(LEVEL, 0), Block.UPDATE_ALL);
-
-            if (!player.level().isClientSide()) {
-                MobEffectInstance statusEffectInstance = new MobEffectInstance(CommonClass.ENCHANTED_STATUS_EFFECT, 300*20);
-                player.addEffect(statusEffectInstance);
-            }
-
-
-            if(world instanceof ServerLevel) {
-                this.popExperience((ServerLevel) world, pos, getCrystalPower(world, pos));
-            }
-
-            if(player instanceof ServerPlayer) {
-                CommonClass.USE_CRYSTAL_GLOBE.trigger((ServerPlayer) player);
-            }
-
-
-            return InteractionResult.SUCCESS;
-        } else {
+        else {
             int xp = getCrystalFuelValue(player.getItemInHand(hand));
             if (xp >= 0) {
                 crystalUseEffects(state, world, pos);
 
-                if(world instanceof ServerLevel) {
-                    this.popExperience((ServerLevel) world, pos, xp);
+                if(world instanceof ServerLevel serverLevel) {
+                    this.popExperience(serverLevel, pos, xp);
                 }
 
                 if(!player.isCreative()) {
@@ -142,6 +153,9 @@ public class CrystalGlobeBlock extends Block {
                 }
 
                 return InteractionResult.SUCCESS;
+            } else if (stack.isEmpty()) {
+                return InteractionResult.TRY_WITH_EMPTY_HAND;
+
             } else {
                 return InteractionResult.PASS;
             }
