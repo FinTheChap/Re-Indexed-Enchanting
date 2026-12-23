@@ -5,7 +5,10 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "AnvilScreenMixin",
-    "ItemToolTipMixin"
+    "EnchantingTableParticlesMixin",
+    "EnchantmentScreenMixin",
+    "ItemToolTipMixin",
+    "SelectItemModelPropertiesMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

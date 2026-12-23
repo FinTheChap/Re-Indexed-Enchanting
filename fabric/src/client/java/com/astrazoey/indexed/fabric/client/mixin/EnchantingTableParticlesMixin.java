@@ -1,0 +1,52 @@
+package com.astrazoey.indexed.fabric.client.mixin;
+
+import com.astrazoey.indexed.EnchantingTableOffer;
+import com.astrazoey.indexed.fabric.client.EnchantmentColors;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ParticleStatus;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.EnchantingTableBlock;
+import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.List;
+
+/** Letters from chiseled bookshelves have the colour of an enchantment stored there. */
+@Mixin(EnchantingTableBlock.class)
+public class EnchantingTableParticlesMixin {
+
+    @Inject(method = "animateTick", at = @At("TAIL"))
+    private void indexed$colouredLetters(BlockState state, Level level, BlockPos pos, RandomSource random, CallbackInfo ci) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.options.particles().get() == ParticleStatus.MINIMAL) {
+            return;
+        }
+        for (BlockPos offset : EnchantingTableBlock.BOOKSHELF_OFFSETS) {
+            if (random.nextInt(16) != 0 || !EnchantingTableOffer.isChiseledShelf(level, pos, offset)
+                    || !(level.getBlockEntity(pos.offset(offset)) instanceof ChiseledBookShelfBlockEntity shelf)) {
+                continue;
+            }
+            List<Holder<Enchantment>> stored = shelf.getItems().stream().filter(book -> book.is(Items.ENCHANTED_BOOK))
+                    .flatMap(book -> EnchantmentHelper.getEnchantmentsForCrafting(book).keySet().stream()).toList();
+            if (!stored.isEmpty() && minecraft.particleEngine.createParticle(ParticleTypes.ENCHANT,
+                    pos.getX() + 0.5, pos.getY() + 2.0, pos.getZ() + 0.5,
+                    offset.getX() + random.nextFloat() - 0.5, offset.getY() - random.nextFloat() - 1.0F, offset.getZ() + random.nextFloat() - 0.5) instanceof SingleQuadParticle letter) {
+                int color = EnchantmentColors.get(stored.get(random.nextInt(stored.size())));
+                letter.setColor(ARGB.redFloat(color), ARGB.greenFloat(color), ARGB.blueFloat(color));
+            }
+        }
+    }
+}

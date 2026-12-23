@@ -3,6 +3,7 @@ package com.astrazoey.indexed.fabric;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.Constants;
 import com.astrazoey.indexed.network.ConfigS2CPayload;
+import com.astrazoey.indexed.network.EnchantingPreviewS2CPayload;
 import com.astrazoey.indexed.registry.IndexedItems;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -89,6 +90,7 @@ public class IndexedFabric implements ModInitializer {
 
         // Config sync networking
         PayloadTypeRegistry.clientboundPlay().register(ConfigS2CPayload.ID, ConfigS2CPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(EnchantingPreviewS2CPayload.ID, EnchantingPreviewS2CPayload.CODEC);
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayer player = handler.player;

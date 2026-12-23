@@ -181,7 +181,7 @@ Don't bump `config_version`: that regenerates players' config files.
 - [x] 1. Costs: #2 (+ unit tests; the project has no test setup yet)
 - [x] 2. Anvil: #14 #15 #16 #17 #18
 - [x] 3. Table logic: #3 #4 #7 #8 #11 + book wear
-- [ ] 4. Table screen, covers and shelves: #9 #10 #33 #5 #6
+- [x] 4. Table screen, covers and shelves: #9 #10 #33 #5 #6
 - [ ] 5. Villagers: #19 #20 #21 #22 #23 #24
 - [ ] 6. Loot and structures: #32 #31 #12
 - [ ] 7. XP: #25 #26 #27 #28

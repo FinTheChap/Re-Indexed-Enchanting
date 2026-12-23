@@ -16,6 +16,7 @@
     "EnchantLootMendingMixin",
     "EnchantingTableBlockMixin",
     "EnchantingTableOfferMixin",
+    "ChiseledBookShelfSyncMixin",
     "EnchantmentBuilderAccessor",
     "EnchantmentHelperMixin",
     "ExperienceOrbMixin",

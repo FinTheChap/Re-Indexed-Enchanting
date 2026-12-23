@@ -4,10 +4,7 @@ import com.astrazoey.indexed.EnchantingTableOffer;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.MaxEnchantingSlots;
 import com.astrazoey.indexed.Overcharge;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.tags.EnchantmentTags;
 import com.astrazoey.indexed.registry.IndexedEnchantmentComponents;
-import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
 import com.astrazoey.indexed.registry.IndexedItems;
 import net.minecraft.server.level.ServerLevel;
 import com.google.common.collect.Lists;
@@ -18,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.advancements.triggers.EnchantedItemTrigger;
@@ -37,7 +33,6 @@ import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 
-import static java.lang.Math.min;
 
 @Mixin(EnchantmentHelper.class)
 public class EnchantmentHelperMixin {
@@ -182,19 +177,7 @@ class TakeEnchantment {
     //Take Enchanted Status Effect Into Account
     @Redirect(method = "lambda$clickMenuButton$0(Lnet/minecraft/world/item/ItemStack;ILnet/minecraft/world/entity/player/Player;ILnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/EnchantmentMenu;getEnchantmentList(Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/item/ItemStack;II)Ljava/util/List;"))
     public List<EnchantmentInstance> enchantedStatusEffect(EnchantmentMenu instance, RegistryAccess registryAccess, ItemStack stack, int slot, int cost) {
-        List<EnchantmentInstance> enchantments = getEnchantmentList(registryAccess, stack, slot, cost);
-        Integer boost = effectLevel.get();
-        if (boost != null && boost > 0 && !enchantments.isEmpty()) {
-            List<EnchantmentInstance> boosted = new ArrayList<>(enchantments.size());
-            for (EnchantmentInstance enchantment : enchantments) {
-                boosted.add(new EnchantmentInstance(enchantment.enchantment(), min(enchantment.level() + boost, enchantment.enchantment().value().getMaxLevel())));
-            }
-            // The boost can push gear over its cap: Overcharged gear never gets Mending
-            List<Holder<Enchantment>> pool = registryAccess.lookupOrThrow(Registries.ENCHANTMENT).get(EnchantmentTags.IN_ENCHANTING_TABLE)
-                    .map(set -> set.stream().filter(e -> !IndexedEnchantmentTags.isLootOnly(e)).toList()).orElse(List.of());
-            return Overcharge.replaceMendingIfOvercharged(stack, boosted, pool, this.random);
-        }
-        return enchantments;
+        return EnchantingTableOffer.boost(registryAccess, stack, getEnchantmentList(registryAccess, stack, slot, cost), effectLevel.get(), this.random);
     }
 
     //Grant Overcharged Advancement

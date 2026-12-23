@@ -1,15 +1,21 @@
 package com.astrazoey.indexed.mixin;
 
+import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.EnchantingTableOffer;
+import com.astrazoey.indexed.network.EnchantingPreviewS2CPayload;
 import com.astrazoey.indexed.registry.IndexedDataComponents;
 import com.astrazoey.indexed.registry.IndexedItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Unit;
 import net.minecraft.world.Container;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.DataSlot;
@@ -30,6 +36,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** Replaces vanilla's enchanting table rolls and prices with {@link EnchantingTableOffer}. */
@@ -53,6 +60,30 @@ public abstract class EnchantingTableOfferMixin {
     private final EnchantingTableOffer[] indexed$offers = {EnchantingTableOffer.NONE, EnchantingTableOffer.NONE, EnchantingTableOffer.NONE};
 
     @Unique
+    private Player indexed$player;
+    @Unique
+    private int indexed$shownBoost;
+
+    @Inject(method = "<init>(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/inventory/ContainerLevelAccess;)V", at = @At("TAIL"))
+    private void indexed$capturePlayer(int containerId, Inventory inventory, ContainerLevelAccess access, CallbackInfo ci) {
+        this.indexed$player = inventory.player;
+    }
+
+    @Unique
+    private int indexed$boost() {
+        MobEffectInstance effect = this.indexed$player.getEffect(CommonClass.ENCHANTED_STATUS_EFFECT);
+        return effect == null ? 0 : effect.getAmplifier() + 1;
+    }
+
+    /** Checked every tick: refresh the preview when the Enchanted effect starts or ends. */
+    @Inject(method = "stillValid", at = @At("HEAD"))
+    private void indexed$refreshPreview(Player player, CallbackInfoReturnable<Boolean> cir) {
+        if (player instanceof ServerPlayer && indexed$boost() != this.indexed$shownBoost) {
+            this.slotsChanged(this.enchantSlots);
+        }
+    }
+
+    @Unique
     private static boolean indexed$canEnchant(ItemStack stack) {
         return !stack.isEmpty() && (stack.is(IndexedItems.GOLD_BOUND_BOOK) ? !stack.isEnchanted() : stack.isEnchantable());
     }
@@ -72,6 +103,8 @@ public abstract class EnchantingTableOfferMixin {
         ci.cancel();
         this.access.execute((level, pos) -> {
             var ids = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).asHolderIdMap();
+            this.indexed$shownBoost = indexed$boost();
+            List<ItemStack> results = new ArrayList<>();
             for (int slot = 0; slot < 3; slot++) {
                 EnchantingTableOffer offer = indexed$roll(level, pos, stack, slot);
                 this.indexed$offers[slot] = offer;
@@ -79,6 +112,10 @@ public abstract class EnchantingTableOfferMixin {
                 EnchantmentInstance clue = offer.enchantments().isEmpty() ? null : offer.enchantments().getFirst();
                 this.enchantClue[slot] = clue == null ? -1 : ids.getId(clue.enchantment());
                 this.levelClue[slot] = clue == null ? -1 : clue.level();
+                results.add(EnchantingTableOffer.result(stack, EnchantingTableOffer.boost(level.registryAccess(), stack, offer.enchantments(), this.indexed$shownBoost, this.random)));
+            }
+            if (this.indexed$player instanceof ServerPlayer player) {
+                player.connection.send(new ClientboundCustomPayloadPacket(new EnchantingPreviewS2CPayload(((EnchantmentMenu) (Object) this).containerId, results)));
             }
             ((EnchantmentMenu) (Object) this).broadcastChanges();
         });

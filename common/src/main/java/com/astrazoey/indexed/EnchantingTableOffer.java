@@ -6,10 +6,12 @@ import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
 import com.astrazoey.indexed.registry.IndexedItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.Unit;
 import net.minecraft.util.random.WeightedRandom;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -72,7 +74,6 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
     public static EnchantingTableOffer roll(Level level, BlockPos table, ItemStack stack, RandomSource random) {
         List<BlockPos> chiseled = new ArrayList<>();
         int bookshelves = 0;
-        int shelves = 0;
         for (BlockPos offset : EnchantingTableBlock.BOOKSHELF_OFFSETS) {
             if (EnchantingTableBlock.isValidBookShelf(level, table, offset)) {
                 bookshelves++;
@@ -80,7 +81,7 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
                 chiseled.add(table.offset(offset));
             }
         }
-        shelves = bookshelves + chiseled.size();
+        int shelves = bookshelves + chiseled.size();
         bookshelves = Math.min(bookshelves, MAX_BOOKSHELVES);
 
         List<Holder<Enchantment>> pool = pool(level, stack);
@@ -178,6 +179,32 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
             return false;
         }
         return picked.stream().allMatch(e -> e.enchantment().equals(enchantment) || Enchantment.areCompatible(e.enchantment(), enchantment));
+    }
+
+    /** The Enchanted effect adds its level to every enchantment, for free. */
+    public static List<EnchantmentInstance> boost(RegistryAccess registries, ItemStack stack, List<EnchantmentInstance> enchantments, int boost, RandomSource random) {
+        if (boost <= 0 || enchantments.isEmpty()) {
+            return enchantments;
+        }
+        List<EnchantmentInstance> boosted = new ArrayList<>(enchantments.size());
+        for (EnchantmentInstance e : enchantments) {
+            boosted.add(new EnchantmentInstance(e.enchantment(), Math.min(e.level() + boost, e.enchantment().value().getMaxLevel())));
+        }
+        // The boost can push gear over its cap: Overcharged gear never gets Mending
+        List<Holder<Enchantment>> pool = registries.lookupOrThrow(Registries.ENCHANTMENT).get(EnchantmentTags.IN_ENCHANTING_TABLE)
+                .map(set -> set.stream().filter(e -> !IndexedEnchantmentTags.isLootOnly(e)).toList()).orElse(List.of());
+        return Overcharge.replaceMendingIfOvercharged(stack, boosted, pool, random);
+    }
+
+    /** The item a button gives, for the preview. */
+    public static ItemStack result(ItemStack stack, List<EnchantmentInstance> enchantments) {
+        boolean plain = stack.is(Items.BOOK);
+        ItemStack result = plain || stack.is(IndexedItems.GOLD_BOUND_BOOK) ? stack.transmuteCopy(Items.ENCHANTED_BOOK) : stack.copy();
+        if (plain) {
+            result.set(IndexedDataComponents.TABLE_BOOK, Unit.INSTANCE);
+        }
+        enchantments.forEach(e -> result.enchant(e.enchantment(), e.level()));
+        return result;
     }
 
     /** Each copied book has a chance to lose a level of the copied enchantment, and disappears with its last one. */
