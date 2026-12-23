@@ -144,8 +144,16 @@ public abstract class EnchantingTableOfferMixin {
     @Inject(method = CLICK_LAMBDA, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;onEnchantmentPerformed(Lnet/minecraft/world/item/ItemStack;I)V"))
     private void indexed$markAndWearBooks(ItemStack stack, int slot, Player player, int cost, ItemStack currency, Level level, BlockPos pos, CallbackInfo ci) {
         stack.set(IndexedDataComponents.TABLE_ENCHANTED, cost); // books keep it when they turn into enchanted books
-        if (!player.hasInfiniteMaterials()) {
-            this.indexed$offers[slot].wearBooks(level, level.getRandom());
+        EnchantingTableOffer offer = this.indexed$offers[slot];
+        boolean wornOut = !player.hasInfiniteMaterials() && offer.wearBooks(level, level.getRandom());
+        if (player instanceof ServerPlayer serverPlayer && !offer.copies().isEmpty()) {
+            CommonClass.COPY_SHELF_BOOK.trigger(serverPlayer);
+            if (offer.copies().stream().anyMatch(copy -> copy.level() > EnchantingTableOffer.MAX_LEVEL_WITHOUT_BOOK)) {
+                CommonClass.COPY_LEVEL_FIVE.trigger(serverPlayer);
+            }
+            if (wornOut) {
+                CommonClass.WEAR_OUT_BOOK.trigger(serverPlayer);
+            }
         }
     }
 

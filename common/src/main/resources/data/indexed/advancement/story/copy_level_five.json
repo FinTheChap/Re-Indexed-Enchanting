@@ -1,0 +1,32 @@
+{
+  "parent": "indexed:story/copy_shelf_book",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:enchanting_table"
+    },
+    "title": {
+      "translate": "advancements.indexed.story.copy_level_five.title"
+    },
+    "description": {
+      "translate": "advancements.indexed.story.copy_level_five.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "copy_level_five": {
+      "trigger": "minecraft:copy_level_five"
+    }
+  },
+  "requirements": [
+    [
+      "copy_level_five"
+    ]
+  ],
+  "rewards": {
+    "experience": 200
+  }
+}

@@ -1,8 +1,10 @@
 package com.astrazoey.indexed.mixin;
 
+import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.Fishing;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.item.ItemStack;
@@ -39,6 +41,12 @@ public abstract class FishingHookMixin {
         ObjectArrayList<ItemStack> items = original.call(table, params);
         ItemStack offhand = getPlayerOwner().getOffhandItem();
         if (Fishing.bait(offhand) > 0) {
+            if (getPlayerOwner() instanceof ServerPlayer player) {
+                CommonClass.USE_BAIT.trigger(player);
+                if (Fishing.power((FishingHook) (Object) this) >= Fishing.MAX_POWER) {
+                    CommonClass.FULL_BAIT_POWER.trigger(player);
+                }
+            }
             offhand.consume(1, getPlayerOwner());
         }
         return items;

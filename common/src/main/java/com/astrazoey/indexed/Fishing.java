@@ -54,7 +54,11 @@ public final class Fishing {
 
     public static float power(FishingHook hook) {
         Player player = hook.getPlayerOwner();
-        return player == null ? 0 : power(bait(player.getOffhandItem()), player.getLuck(), isFullMoon(hook.level(), hook.blockPosition()));
+        return player == null ? 0 : power(player, hook.blockPosition());
+    }
+
+    public static float power(Player player, BlockPos pos) {
+        return power(bait(player.getOffhandItem()), player.getLuck(), isFullMoon(player.level(), pos));
     }
 
     public static int seaLuck(FishingHook hook, Player player, int enchantment) {

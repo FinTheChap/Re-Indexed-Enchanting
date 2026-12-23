@@ -2,10 +2,16 @@ package com.astrazoey.indexed.fabric.client.mixin;
 
 import com.astrazoey.indexed.fabric.client.ClientEnchantingConfigHolder;
 import com.astrazoey.indexed.EnchantabilityConfig;
+import com.astrazoey.indexed.EnchantingTableOffer;
 import com.astrazoey.indexed.EnchantingType;
+import com.astrazoey.indexed.Fishing;
 import com.astrazoey.indexed.MaxEnchantingSlots;
+import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -24,6 +30,26 @@ import net.minecraft.world.item.component.TooltipDisplay;
 
 @Mixin(ItemStack.class)
 public class ItemToolTipMixin {
+
+    @Unique
+    private static void indexed$addShelfRules(ItemStack stack, List<Component> list) {
+        if (!Minecraft.getInstance().hasShiftDown()) {
+            list.add(Component.translatable("item.indexed.shelf.hint").withStyle(ChatFormatting.DARK_GRAY));
+            return;
+        }
+        var enchantments = EnchantmentHelper.getEnchantmentsForCrafting(stack);
+        list.add(Component.translatable("item.indexed.shelf.copy").withStyle(ChatFormatting.GRAY));
+        // Dungeons and Taverns enchantments lose a level every time
+        if (enchantments.keySet().stream().anyMatch(e -> !IndexedEnchantmentTags.isLootOnly(e))) {
+            list.add(Component.translatable("item.indexed.shelf.wear", Math.round(EnchantingTableOffer.WEAR_CHANCE * 100)).withStyle(ChatFormatting.GRAY));
+        }
+        if (enchantments.keySet().stream().anyMatch(IndexedEnchantmentTags::isLootOnly)) {
+            list.add(Component.translatable("item.indexed.shelf.wear_always").withStyle(ChatFormatting.GRAY));
+        }
+        if (enchantments.entrySet().stream().anyMatch(e -> Math.min(e.getIntValue(), EnchantingTableOffer.maxLevel(e.getKey())) > EnchantingTableOffer.MAX_LEVEL_WITHOUT_BOOK)) {
+            list.add(Component.translatable("item.indexed.shelf.level_five").withStyle(ChatFormatting.GRAY));
+        }
+    }
 
     @Inject(method="getTooltipLines", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;addDetailsToTooltip(Lnet/minecraft/world/item/Item$TooltipContext;Lnet/minecraft/world/item/component/TooltipDisplay;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/TooltipFlag;Ljava/util/function/Consumer;)V"), locals = LocalCapture.CAPTURE_FAILHARD)
     public void appendTooltip(Item.TooltipContext context, @Nullable Player player, TooltipFlag type, CallbackInfoReturnable<List<Component>> cir, TooltipDisplay tooltipDisplayComponent, List list) {
@@ -44,6 +70,21 @@ public class ItemToolTipMixin {
             }
             if (!biomes.getSiblings().isEmpty()) {
                 list.add(Component.translatable("item.indexed.sold_in", biomes).withStyle(ChatFormatting.DARK_GREEN));
+            }
+            if (!stack.has(com.astrazoey.indexed.registry.IndexedDataComponents.TABLE_BOOK)) {
+                indexed$addShelfRules(stack, list);
+            }
+        }
+
+        int bait = Fishing.bait(stack);
+        if (bait > 0) {
+            list.add(Component.translatable("item.indexed.bait", bait).withStyle(ChatFormatting.DARK_AQUA));
+        }
+        if (stack.is(Items.FISHING_ROD) && player != null) {
+            int power = Math.max(0, (int) Fishing.power(player, player.blockPosition()));
+            list.add(Component.translatable("item.indexed.bait_power", power, Fishing.MAX_POWER).withStyle(ChatFormatting.DARK_AQUA));
+            if (Fishing.bait(player.getOffhandItem()) == 0) {
+                list.add(Component.translatable("item.indexed.bait_hint").withStyle(ChatFormatting.DARK_GRAY));
             }
         }
 

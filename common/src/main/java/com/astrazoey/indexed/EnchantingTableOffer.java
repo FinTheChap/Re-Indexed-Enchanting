@@ -40,9 +40,9 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
 
     private static final int MAX_BOOKSHELVES = 15;
     /** Without a higher level book in a chiseled bookshelf; also limits the Enchanted effect. */
-    private static final int MAX_LEVEL_WITHOUT_BOOK = 4;
+    public static final int MAX_LEVEL_WITHOUT_BOOK = 4;
     private static final float LEVEL_CHANCE = 0.10F;
-    private static final float WEAR_CHANCE = 0.35F;
+    public static final float WEAR_CHANCE = 0.35F;
 
     public record Copy(BlockPos shelf, int slot, Holder<Enchantment> enchantment, int level) {
     }
@@ -202,14 +202,21 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
         return result;
     }
 
-    /** Each copied book has a chance to lose a level of the copied enchantment, and disappears with its last one. D&T enchantments always lose one. */
-    public void wearBooks(Level level, RandomSource random) {
+    /** Each copied book has a chance to lose a level of the copied enchantment, and disappears with its last one. D&T enchantments always lose one.
+     *
+     * @return whether a book disappeared
+     */
+    public boolean wearBooks(Level level, RandomSource random) {
+        boolean wornOut = false;
         for (Copy copy : copies) {
             if ((IndexedEnchantmentTags.isLootOnly(copy.enchantment()) || random.nextFloat() < WEAR_CHANCE) && level.getBlockEntity(copy.shelf()) instanceof ChiseledBookShelfBlockEntity shelf) {
                 ItemStack book = shelf.getItem(copy.slot()).copy();
                 EnchantmentHelper.updateEnchantments(book, m -> m.set(copy.enchantment(), m.getLevel(copy.enchantment()) - 1));
-                shelf.setItem(copy.slot(), EnchantmentHelper.getEnchantmentsForCrafting(book).isEmpty() ? ItemStack.EMPTY : book);
+                boolean empty = EnchantmentHelper.getEnchantmentsForCrafting(book).isEmpty();
+                shelf.setItem(copy.slot(), empty ? ItemStack.EMPTY : book);
+                wornOut |= empty;
             }
         }
+        return wornOut;
     }
 }
