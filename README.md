@@ -1,194 +1,193 @@
-<div align="center">
-
-<img src="common/src/main/resources/assets/indexed/icon.png" width="128" alt="Mod icon">
-
 # Re-Indexed Enchanting
 
-**Build a library, choose your books, and see what you'll get before you pay.**
+Re-Indexed Enchanting is a Fabric mod that makes enchanting in Minecraft less random. You collect enchanted books, put them on shelves around your enchanting table, and the table can copy them onto your gear. Before you pay, you see exactly what you will get.
 
-An enchanting overhaul for Minecraft on Fabric.
+<img src="docs/images/enchanting.gif" width="640" alt="Each button of the enchanting table shows a different finished sword. One is clicked and the sword is enchanted.">
 
-![Minecraft 26.3](https://img.shields.io/badge/Minecraft-26.3-5b8731)
-![Fabric](https://img.shields.io/badge/Loader-Fabric-dbd0b4)
-![Java 25](https://img.shields.io/badge/Java-25-e76f00)
-[![MIT license](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
+**[Download the mod](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/latest)** for Minecraft 26.3. See [how to install it](#how-to-install).
 
-**[Download](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/latest)** · [Features](#features) · [Settings](#settings) · [Credits](#credits)
+> **Back up your world before you add this mod.** It has not been tested on older worlds yet.
 
-<img src="docs/images/library.png" width="800" alt="An enchanting table surrounded by bookshelves and chiseled bookshelves">
+## What changes
 
-</div>
+- **Enchanting table:** shows the finished item before you pay. Normally you only see part of the result.
+- **Bookshelves:** can also hold enchanted books for the table to copy.
+- **Highest level:** V for most enchantments, even ones that normally stop earlier, such as Looting.
+- **Slots:** limit how many enchantments fit on one item, so you choose what matters most.
+- **Anvil:** no longer gets more expensive each time you use the same item.
+- **Librarians:** sell different books in each biome.
+- **Fishing:** depends on your bait, the weather and the biome.
 
-This mod continues [Indexed](https://github.com/Astrazoey/Indexed) by Astrazoey. It reworks the enchanting table, anvil and grindstone, and gives you more ways to find good books: villagers, structures and fishing.
+## How to enchant
 
-> [!WARNING]
-> Back up your world before you install this. It has not been tested on older worlds yet.
+1. **Place an enchanting table with bookshelves around it.** Up to 15 bookshelves count. Each one can raise the level you are offered.
+2. **Add chiseled bookshelves and put enchanted books in them.** Keep the normal bookshelves too, because they are what finds the books.
+3. **Put your item and some lapis lazuli in the table.** You get three offers.
+4. **Move your mouse over each button.** You see the finished item.
+5. **Click the one you want.** If you don't like any of them, change the books on your shelves.
 
-## See it in action
+<img src="docs/images/table.png" width="440" alt="A button in the enchanting table shows a sword with Sharpness II, Bane of Arthropods V and Looting V">
 
-<div align="center">
-<img src="docs/images/enchanting.gif" width="640" alt="Hovering over the three buttons shows three different results, then the sword is enchanted">
-</div>
+**What it costs:** you need the full number of levels, but only pay a tenth of it. For an offer of 20 you need level 20, and pay 2 levels and 2 lapis lazuli.
 
-Hover over a button to see the exact result. If you like it, click it. If not, change the books in your shelves.
+**How to get level V:** the table stops at level IV. To get Sharpness V, you need a Sharpness V book in a chiseled bookshelf.
+
+**Books wear out:** each time a book is copied, it has a 35% chance to lose a level. A level I book that loses its level is gone.
 
 ## Features
 
-### Enchanting table
+### Bookshelves you can read
 
-<img align="right" src="docs/images/table.png" width="360" alt="The enchanting table showing a full preview of the enchanted sword">
+Look at a book in a chiseled bookshelf to see its name and enchantments. Every enchantment also has its own book cover, so you can find the right one quickly.
 
-- Each button offers one random enchantment. Up to 15 bookshelves can each raise its level.
-- Books in nearby **chiseled bookshelves** can be copied onto your gear.
-- The table only gives level V if you have that level V book on a shelf.
-- You need enough levels for the full price, but you only pay a tenth of it in levels and lapis.
+<img src="docs/images/chiseled-shelf.png" width="560" alt="Looking at a book in a chiseled bookshelf shows that it is Sharpness V">
 
-Copied books wear out. Each copy has a 35% chance to lower the book by one level, until it is gone. Dungeons and Taverns books always lose a level.
-
-<br clear="right">
-
-### Chiseled bookshelves
-
-Look at a book in a shelf to see what it is. Letters that fly from the shelf to the table have the colour of its books.
-
-<img src="docs/images/chiseled-shelf.png" width="560" alt="Looking at a Sharpness V book in a chiseled bookshelf">
+<img src="docs/images/book-covers.png" width="480" alt="A chest full of enchanted books, each with a different cover">
 
 ### Enchantment slots
 
-Every item has a limited number of slots, and each enchantment level uses one. Go over the limit and the item is Overcharged: an anvil won't repair it any more.
+Each item has a number of slots, and each enchantment level uses one. For example, Sharpness V and Looting V use 10 of the 12 slots on a diamond sword.
 
-| Material | Slots on a sword |
+| Sword material | Slots |
 |---|---|
 | Gold | 20 |
 | Wood | 18 |
 | Stone | 16 |
-| Iron, copper | 14 |
-| Diamond, netherite | 12 |
+| Iron or copper | 14 |
+| Diamond or netherite | 12 |
 
-Most enchantments go up to level V, so you have to decide what matters most on each item. Curses give one slot back.
+An item with too many enchantments is **Overcharged**. It still works, but you can't repair it and Mending stops working. A curse gives you one slot back.
 
-### Books
+### Gilded Books
 
-- **Plain books** are cheap, but the table only gives them half the level. They can't be levelled up or copied.
-- **Gilded Books** get the full level, up to IV. Craft one with 5 gold ingots and a book.
-- **Every enchantment has its own cover**, so you can find the right book at a glance.
+The table can enchant two kinds of book:
 
-<img src="docs/images/book-covers.png" width="480" alt="Many enchanted books, each with a different cover">
+- **Normal book:** gets only half the level. The table can't copy it from a shelf.
+- **Gilded Book:** gets the full level, up to IV, and can be copied from a shelf. Craft it with 5 gold ingots and a book.
 
 ### Anvil and grindstone
 
-<img align="right" src="docs/images/anvil.png" width="320" alt="Adding a Looting book to a sword in an anvil for 14 levels">
+<img src="docs/images/anvil.png" width="360" alt="Adding a Looting book to a diamond sword in an anvil for 14 levels">
 
-- Anvil prices depend on the enchantments of the result, up to 30 levels. Repeated use doesn't cost extra.
-- One matching material repairs an item fully. **Vitalis** also repairs, without costing levels.
-- Use an iron block on a damaged anvil to repair it.
-- The grindstone gives XP based on the enchantments, but costs some durability.
-
-<br clear="right">
+- **Anvil price:** depends on the enchantments of the finished item, and is never more than 30 levels.
+- **Repairs:** one matching material, such as a diamond, repairs an item fully. This costs levels.
+- **Repairs without levels:** use **Vitalis** instead. Craft 4 of them with an amethyst shard, a copper ingot and lapis lazuli.
+- **Broken anvils:** use an iron block on a chipped or damaged anvil to fix it.
+- **Grindstone:** gives more XP for better enchantments, but takes a quarter of the item's durability. It never breaks the item.
 
 ### Crystal Globe
 
-<img align="right" src="docs/images/crystal-globe.png" width="280" alt="A full Crystal Globe next to amethyst clusters">
+<img src="docs/images/crystal-globe.png" width="360" alt="A glowing Crystal Globe on a stand">
 
-Use enchanted items on the globe to take one level off each enchantment and charge it. Use a full globe with an empty hand to get XP and the **Enchanted** effect, which adds free levels at the enchanting table.
+The Crystal Globe turns enchantments you don't need into a bonus for the enchanting table.
 
-<br clear="right">
+1. Use enchanted items or books on the globe. Each enchantment loses one level and may fill the globe a little.
+2. When the globe is full, use it with an empty hand.
+3. You get XP and the **Enchanted** effect for 5 minutes. While you have it, the table gives you extra levels for free, up to IV.
+
+Craft it with 4 amethyst shards, 3 glass, a diamond and an iron ingot.
 
 ### Fishing
 
-<img src="docs/images/fishing.png" width="560" alt="Fishing under a full moon with bait in the off hand">
+<img src="docs/images/fishing.png" width="640" alt="Fishing at night under a full moon, with bait in the off hand">
 
-- Hold **bait** in your off hand, such as seeds, berries or slimeballs. Better bait gives better catches.
-- The Luck effect and a full moon also add to your bait power, up to 6.
-- Rain and Conduit Power each count as 2 extra levels of Luck of the Sea.
-- Each biome has its own finds and enchanted books.
+Hold bait in your off hand to catch better things. Each catch uses one.
 
-Your fishing rod shows your current bait power:
+| Bait | Power |
+|---|---|
+| Most seeds, rotten flesh | +1 |
+| Spider eyes, sweet berries, glow berries | +2 |
+| Slimeballs, glow ink sacs | +3 |
 
-<img src="docs/images/bait.png" width="400" alt="A fishing rod tooltip showing bait power 6 out of 6">
+The Luck effect adds up to 2 more, and a full moon adds 1. Rain and Conduit Power help as well. Your fishing rod shows your current bait power.
 
-### Books around the world
+Treasure depends on the biome you fish in, and so do the enchanted books.
 
-- **Librarians** sell books that depend on their biome, so it pays to travel.
-- **Structures** have books that match the place. For example, Mineshafts often have Fortune and Efficiency.
-- **Swamp huts** have a chest, and stronghold libraries show an example enchanting setup.
+### Finding enchanted books
+
+- **Librarians** sell different books in each biome, so it's worth visiting other villages.
+- **Structures** have books that fit the place. Mineshafts often have Fortune and Efficiency, for example.
+- **Swamp huts** now have a chest.
+- **Stronghold libraries** have a small example of an enchanting room, with a few books you can take.
 
 ### Mobs and XP
 
-<img src="docs/images/mob-gear.png" width="640" alt="Zombies and skeletons in mixed, trimmed armor">
+<img src="docs/images/mob-gear.png" width="640" alt="Zombies wearing different mixes of armor with colorful trims">
 
-- Mobs wear mixed armor with trims and carry more kinds of weapons.
-- Hostile mobs that spawn under the night sky drop twice as much XP.
-- Bottles o' Enchanting can be crafted or brewed with sculk.
+- Mobs wear mixed armor, sometimes with trims, and use more kinds of weapons.
+- Monsters that spawn outside at night drop twice as much XP.
+- Every level needs the same amount of XP, so high levels are easier to reach.
+- You can craft or brew Bottles o' Enchanting with sculk.
 
 ## Settings
 
-Almost every new feature can be switched off or adjusted, either in the settings screen through [Mod Menu](https://modrinth.com/mod/modmenu) or in `config/indexed.json`. On a server, the server's settings decide the gameplay.
+Don't like a feature? You can turn almost all of them off, or change their numbers. Install [Mod Menu](https://modrinth.com/mod/modmenu) to get a settings screen, or edit `config/indexed.json`. On a server, the server's settings are used.
 
-<img src="docs/images/settings.png" width="560" alt="The settings screen">
+The new book covers are a resource pack. To get the normal covers back, turn off "Re-Indexed book covers" in the resource pack menu.
 
-The book covers are a separate resource pack. Turn them off in the resource pack menu to get the normal look back.
-
-## Installation
+## How to install
 
 1. Install [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer for Minecraft 26.3.
-2. Put [Fabric API](https://modrinth.com/mod/fabric-api) in your `mods` folder.
-3. Download the mod from the [releases page](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/latest) and put it in the same folder.
+2. Download [Fabric API](https://modrinth.com/mod/fabric-api) and [this mod](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/latest).
+3. Put both files in your `mods` folder.
 
-Servers need the mod too. It replaces the original Indexed, so don't install both.
+For multiplayer, the server and every player need the mod. Remove the original Indexed mod first, because this one replaces it.
 
-**Optional:** [Mod Menu](https://modrinth.com/mod/modmenu) for the settings screen, and Dungeons and Taverns, whose enchantments are supported.
+## Using other mods
 
-## World generation mods
+**These work well together**
 
-Villagers and fishing also work with biomes added by other mods and datapacks. A Terralith desert has desert villagers, desert books and desert catches. Villagers already in your world stay as they are.
+- **Dungeons and Taverns:** its enchantments have their own book covers, and you can copy them from shelves.
+- **Terralith and Geophilic:** villagers and fishing fit their biomes.
 
-If a biome ends up in the wrong group, a datapack can fix it with the biome tags `indexed:villager_type/<type>`. The types are `desert`, `jungle`, `plains`, `savanna`, `snow`, `swamp` and `taiga`.
+**Don't use these together with this mod.** They change the same things:
 
-## Incompatible mods
-
-These mods change the same parts of the game, so don't use them together with this one:
-
-| Mod | Conflict |
+| Mod | What clashes |
 |---|---|
 | Easy Magic | Enchanting table |
 | Enchanting Infuser | Enchanting table |
 | Easy Anvils | Anvil |
 | Grind Enchantments | Grindstone |
 | Universal Enchants | Which enchantments can be combined |
-| LevelZ | Anvil, enchanting table, fishing and player XP |
+| LevelZ | Anvil, enchanting table, fishing and XP |
 
-The game still starts with them, but the log shows a warning.
+<details>
+<summary><b>More about other mods and datapacks</b></summary>
 
-## Using it with other mods
+**Mods that do the same as one of our features.** Both will work at once. If that's too much, turn ours off in the settings:
 
-**Mods that do the same thing as one of our features.** Both work at once, so turn ours off in the settings if it's too much:
-
-| Other mod | Turn off |
+| If the other mod changes | Turn this off |
 |---|---|
-| Anvil Restoration, or other anvil repair mods | Repair anvils |
-| Mods that change what mobs wear | Varied mob gear |
-| Mods that change how often mobs drop gear | Gear drop change |
-| Mods that change XP levels | Linear XP |
+| Anvil repairs | Repair anvils |
+| What mobs wear | Varied mob gear |
+| How often mobs drop gear | Gear drop change |
+| XP levels | Linear XP |
 
-**Mods with new enchantments.** The enchanting table only gives them by copying a book from a chiseled shelf, and the book loses a level each time. Level 4 librarians can sell them if the mod allows it.
+**Enchantments from other mods.** The table only gives them by copying a book from a shelf, and the book loses a level every time. This includes Dungeons and Taverns. Expert librarians can sell them if the other mod allows it.
 
-**Mods with new tools and armor.** Their slots are set automatically, based on how enchantable the item is. You can set your own numbers in `config/indexed.json`.
+**Tools and armor from other mods.** They get slots automatically. You can set your own numbers in `config/indexed.json`.
 
-## Building it yourself
+**Biomes from other mods.** Each one is matched to desert, jungle, plains, savanna, snow, swamp or taiga. A datapack can change this with the biome tag `indexed:villager_type/<type>`.
 
-You need Java 25.
+</details>
+
+## Credits
+
+- **finthechap** makes and maintains this version.
+- **Astrazoey** made the original mod, [Indexed](https://github.com/Astrazoey/Indexed).
+- **carl_classic** made [Enchanted Books: Re-covered](https://modrinth.com/resourcepack/enchanted-books-re-covered). Our book covers are based on it and used with permission.
+
+The code is under the [MIT license](LICENSE). The book covers have [their own license](fabric/src/main/resources/resourcepacks/book_covers/CREDITS.txt).
+
+<details>
+<summary><b>Build it from the source code</b></summary>
+
+You need Java 25. Run this in the project folder:
 
 ```
 ./gradlew build
 ```
 
-The mod file is saved in `fabric/build/libs`.
+The mod file will be in `fabric/build/libs`.
 
-## Credits
-
-- **Astrazoey** made the original [Indexed](https://github.com/Astrazoey/Indexed).
-- **finthechap** maintains this version.
-- **carl_classic** made [Enchanted Books: Re-covered](https://modrinth.com/resourcepack/enchanted-books-re-covered), which the book covers are based on. They are used with permission.
-
-The code uses the [MIT license](LICENSE). The book covers have [their own license](fabric/src/main/resources/resourcepacks/book_covers/CREDITS.txt).
+</details>
