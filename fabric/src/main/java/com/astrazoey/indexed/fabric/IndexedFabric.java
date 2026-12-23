@@ -18,7 +18,10 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantable;
 import net.minecraft.world.item.enchantment.Repairable;
@@ -63,6 +66,18 @@ public class IndexedFabric implements ModInitializer {
                     Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS);
             setRepairItem(context, Items.PRISMARINE_SHARD, Items.TRIDENT);
             setRepairItem(context, Items.STRING, Items.BOW, Items.CROSSBOW, Items.FISHING_ROD);
+        });
+
+        // Chainmail: 1 more armor point per piece
+        DefaultItemComponentEvents.MODIFY.register(context -> {
+            for (Item item : new Item[]{Items.CHAINMAIL_HELMET, Items.CHAINMAIL_CHESTPLATE, Items.CHAINMAIL_LEGGINGS, Items.CHAINMAIL_BOOTS}) {
+                context.modify(item, builder -> builder.set(DataComponents.ATTRIBUTE_MODIFIERS, new ItemAttributeModifiers(
+                        builder.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers().stream()
+                                .map(entry -> !entry.attribute().is(Attributes.ARMOR) ? entry : new ItemAttributeModifiers.Entry(entry.attribute(),
+                                        new AttributeModifier(entry.modifier().id(), entry.modifier().amount() + 1, entry.modifier().operation()),
+                                        entry.slot(), entry.display()))
+                                .toList())));
+            }
         });
 
         // Loot table injection

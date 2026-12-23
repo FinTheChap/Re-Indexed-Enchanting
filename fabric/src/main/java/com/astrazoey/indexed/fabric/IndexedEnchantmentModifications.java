@@ -88,6 +88,10 @@ public final class IndexedEnchantmentModifications {
                         new AddValue(LevelBasedValue.perLevel(1.0F, 0.4F)), Optional.empty()));
             }
             clearExclusiveEnchantments(builder);
+        } else if (Enchantments.BLAST_PROTECTION.equals(key)) {
+            // Still protects from explosions, but no longer from their knockback
+            accessor.indexed$getEffectLists().remove(EnchantmentEffectComponents.ATTRIBUTES);
+            accessor.indexed$getEffectMap().set(EnchantmentEffectComponents.ATTRIBUTES, null);
         } else if (Enchantments.FLAME.equals(key)) {
             setMaxLevel(accessor, 5);
             if (nerfs) {

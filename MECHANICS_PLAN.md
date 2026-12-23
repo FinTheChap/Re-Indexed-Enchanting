@@ -184,11 +184,13 @@ Don't bump `config_version`: that regenerates players' config files.
 - [x] 4. Table screen, covers and shelves: #9 #10 #33 #5 #6
 - [x] 5. Villagers: #19 #20 #21 #22 #23 #24
 - [x] 6. Loot and structures: #32 #31 #12
-- [ ] 7. XP: #25 #26 #27 #28
-- [ ] 8. Combat: #29 #30 #34 #35
+- [ ] 7. XP: #25 #26 #27 done; #28 paused (question below)
+- [x] 8. Combat: #29 #30 #34 #35
 
 # RESUME NOTES
 
 - Unit tests: `./gradlew --daemon build`. In-game checks: `/indexeddebug mechanics` (`IndexedMechanicsDebug`), add checks there per group.
 - Never run `runServer` for tests: it uses the user's own dev world in `fabric/runs/server`. Launch the server from a scratch folder instead (java @fabric/build/loom-cache/argFiles/runServer with the DLI properties and .gradle/loom-cache/projects/fabric/launch.cfg).
 - OPEN QUESTION #32 Trial Ruins: no chests there, only brushable blocks that give one item each, so "2 tries at 35%" does not fit. Ask the user. Everything else in #32 is done.
+- OPEN QUESTION #28: enchanting pays total/10 in levels (rounded up), the grindstone would return total/5, so enchant + grind would earn XP. Ask the user.
+- #34: skeletons carry a melee weapon 10% of the time (my number, mention in the final report).

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:brewing",
+  "input": {
+    "item": "minecraft:splash_potion",
+    "potion_contents": {
+      "potions": "minecraft:awkward"
+    }
+  },
+  "output": {
+    "id": "minecraft:experience_bottle"
+  },
+  "reagent": {
+    "item": "minecraft:sculk"
+  }
+}

@@ -56,6 +56,23 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.crafting.BrewingInput;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.phys.AABB;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntFunction;
@@ -83,6 +100,10 @@ final class IndexedMechanicsDebug {
         section("villager books", IndexedMechanicsDebug::villagerBooks);
         section("structure books", IndexedMechanicsDebug::structureBooks);
         section("structures", IndexedMechanicsDebug::structures);
+        section("sculk and XP bottles", IndexedMechanicsDebug::sculk);
+        section("night XP", IndexedMechanicsDebug::nightXp);
+        section("combat", IndexedMechanicsDebug::combat);
+        section("mob gear", IndexedMechanicsDebug::mobGear);
         say("== mechanics done, failures: " + failures);
         return failures == 0 ? 1 : 0;
     }
@@ -475,5 +496,125 @@ final class IndexedMechanicsDebug {
         BlockPos chest = BlockPos.betweenClosedStream(-2, level.getMinY(), -2, 12, level.getMinY() + 40, 12).filter(p -> level.getBlockState(p).is(Blocks.CHEST)).map(BlockPos::immutable).findFirst().orElse(null);
         check("swamp hut has a chest with its own loot", CommonClass.SWAMP_HUT_CHEST, chest != null && level.getBlockEntity(chest) instanceof ChestBlockEntity c ? c.getLootTable() : null);
         check("chest next to the crafting table", true, chest != null && Direction.Plane.HORIZONTAL.stream().anyMatch(d -> level.getBlockState(chest.relative(d)).is(Blocks.CRAFTING_TABLE)));
+    }
+
+    // ---------------------------------------------------------------- XP
+
+    private static int sculkXp(net.minecraft.world.level.block.state.BlockState state, ItemStack tool) {
+        BlockPos pos = new BlockPos(8, 230, 8);
+        var area = new AABB(pos).inflate(3);
+        level.getEntitiesOfClass(ExperienceOrb.class, area).forEach(Entity::discard);
+        state.spawnAfterBreak(level, pos, tool, true);
+        int xp = level.getEntitiesOfClass(ExperienceOrb.class, area).stream().mapToInt(ExperienceOrb::getValue).sum();
+        level.getEntitiesOfClass(ExperienceOrb.class, area).forEach(Entity::discard);
+        return xp;
+    }
+
+    private static void sculk() {
+        ItemStack silk = stack(Items.DIAMOND_HOE, Enchantments.SILK_TOUCH, 1), hoe = new ItemStack(Items.DIAMOND_HOE);
+        var natural = Blocks.SCULK.defaultBlockState();
+        BlockPos pos = new BlockPos(8, 226, 8);
+        level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        ItemStack sculk = new ItemStack(Items.SCULK);
+        sculk.useOn(new UseOnContext(level, FakePlayer.get(level), InteractionHand.MAIN_HAND, sculk, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)));
+        var placed = level.getBlockState(pos.above());
+        check("natural sculk XP without/with Silk Touch", "1/1", sculkXp(natural, hoe) + "/" + sculkXp(natural, silk));
+        check("placed sculk is sculk", true, placed.is(Blocks.SCULK));
+        check("placed sculk XP without/with Silk Touch", "0/0", sculkXp(placed, hoe) + "/" + sculkXp(placed, silk));
+        var saved = new net.minecraft.nbt.CompoundTag();
+        saved.putString("id", "minecraft:sculk");
+        check("sculk saved before this change counts as natural", natural, net.minecraft.world.level.block.state.BlockState.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow());
+        level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+
+        List<ItemStack> grid = new ArrayList<>(java.util.Collections.nCopies(8, new ItemStack(Items.SCULK)));
+        grid.add(new ItemStack(Items.GLASS_BOTTLE));
+        CraftingInput crafting = CraftingInput.of(3, 3, grid);
+        check("8 sculk + glass bottle", "1 minecraft:experience_bottle", level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, crafting, level).map(r -> r.value().assemble(crafting).toString()).orElse("nothing"));
+        for (Item bottle : new Item[]{Items.SPLASH_POTION, Items.POTION}) {
+            BrewingInput brewing = new BrewingInput(PotionContents.createItemStack(bottle, Potions.AWKWARD), new ItemStack(Items.SCULK));
+            check("sculk brewed into awkward " + bottle, bottle == Items.SPLASH_POTION ? "1 minecraft:experience_bottle" : "nothing",
+                    level.recipeAccess().getRecipeFor(RecipeType.BREWING, brewing, level).map(r -> r.value().assemble(brewing).toString()).orElse("nothing"));
+        }
+    }
+
+    private static int spawnXp(net.minecraft.world.entity.EntityType<? extends Mob> type, EntitySpawnReason reason, int y) {
+        Mob mob = type.create(level, reason);
+        mob.snapTo(8.5, y, 8.5, 0, 0);
+        mob.finalizeSpawn(level, new DifficultyInstance(Difficulty.EASY, 0, 0, 0), reason, null);
+        if (mob instanceof net.minecraft.world.entity.monster.zombie.Zombie zombie) zombie.setBaby(false);
+        for (EquipmentSlot slot : EquipmentSlot.values()) mob.setItemSlot(slot, ItemStack.EMPTY);
+        int xp = mob.getExperienceReward(level, null);
+        mob.discard();
+        return xp;
+    }
+
+    /** Uses the world's own time: run it at night, by day and in a daytime thunderstorm. */
+    private static void nightXp() {
+        boolean night = !level.environmentAttributes().getDimensionValue(net.minecraft.world.attribute.EnvironmentAttributes.MONSTERS_BURN) && level.isDarkOutside();
+        say("  night: " + night + ", dark outside: " + level.isDarkOutside() + ", thundering: " + level.isThundering());
+        check("zombie under the sky", night ? 10 : 5, spawnXp(EntityTypes.ZOMBIE, EntitySpawnReason.NATURAL, 250));
+        check("zombie in a cave", 5, spawnXp(EntityTypes.ZOMBIE, EntitySpawnReason.NATURAL, level.getMinY() + 1));
+        check("zombie from a spawner", 5, spawnXp(EntityTypes.ZOMBIE, EntitySpawnReason.SPAWNER, 250));
+    }
+
+    // ---------------------------------------------------------------- Combat
+
+    private static void combat() {
+        var blast = registry.getOrThrow(Enchantments.BLAST_PROTECTION).value();
+        check("Blast Protection: explosion knockback effects", 0, blast.getEffects(EnchantmentEffectComponents.ATTRIBUTES).size());
+        check("Blast Protection: protection effects", 1, blast.getEffects(EnchantmentEffectComponents.DAMAGE_PROTECTION).size());
+        check("Blast Protection max level", 5, blast.getMaxLevel());
+        StringBuilder armor = new StringBuilder();
+        for (Item item : new Item[]{Items.CHAINMAIL_HELMET, Items.CHAINMAIL_CHESTPLATE, Items.CHAINMAIL_LEGGINGS, Items.CHAINMAIL_BOOTS, Items.IRON_HELMET}) {
+            ItemStack stack = new ItemStack(item);
+            armor.append((int) stack.get(DataComponents.ATTRIBUTE_MODIFIERS).compute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 0, stack.get(DataComponents.EQUIPPABLE).slot())).append(' ');
+        }
+        check("chainmail armor points (iron helmet unchanged)", "3 6 5 2 2", armor.toString().trim());
+    }
+
+    private static void mobGear() {
+        check("equipment drop chance", 0.15F, EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND).getDropChances().byEquipment(EquipmentSlot.HEAD));
+        var hard = new DifficultyInstance(Difficulty.HARD, 10_000_000L, 10_000_000L, 1);
+        for (var type : List.of(EntityTypes.ZOMBIE, EntityTypes.SKELETON, EntityTypes.PIGLIN)) {
+            int count = 6000, armored = 0, pieces = 0, trimmed = 0, mixed = 0, several = 0, bows = 0, armed = 0;
+            java.util.Set<Item> weapons = new java.util.HashSet<>();
+            for (int i = 0; i < count; i++) {
+                Mob mob = (Mob) type.create(level, EntitySpawnReason.COMMAND);
+                mob.snapTo(8.5, 250, 8.5, 0, 0);
+                mob.finalizeSpawn(level, hard, EntitySpawnReason.COMMAND, null);
+                java.util.Set<Object> materials = new java.util.HashSet<>();
+                int worn = 0;
+                for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                    ItemStack piece = mob.getItemBySlot(slot);
+                    if (piece.isEmpty() || !piece.isDamageableItem()) continue;
+                    worn++;
+                    if (piece.has(DataComponents.TRIM)) trimmed++;
+                    materials.add(piece.get(DataComponents.EQUIPPABLE).assetId());
+                }
+                pieces += worn;
+                if (worn > 0) armored++;
+                if (worn > 1) several++;
+                if (materials.size() > 1) mixed++;
+                ItemStack weapon = mob.getMainHandItem();
+                if (weapon.is(Items.BOW)) bows++;
+                if (!weapon.isEmpty()) { armed++; weapons.add(weapon.getItem()); }
+                mob.getPassengers().forEach(Entity::discard);
+                if (mob.getVehicle() != null) mob.getVehicle().discard();
+                mob.discard();
+            }
+            say(String.format("  %s: armored %.3f, trimmed pieces %.2f, mixed sets %d of %d, armed %.3f, bows %.2f, weapons %s", type.toShortString(), armored / (double) count,
+                    trimmed / (double) pieces, mixed, several, armed / (double) count, bows / (double) count, weapons));
+            check(type.toShortString() + " trims 1 in 4", true, near(0.25, trimmed / (double) pieces, 0.05));
+            if (type == EntityTypes.PIGLIN) {
+                check("piglin armor stays golden", 0, mixed);
+                continue;
+            }
+            check(type.toShortString() + " armored as often as in vanilla (15%)", true, near(0.15, armored / (double) count, 0.02));
+            check(type.toShortString() + " mixes materials", true, mixed > several / 2);
+            check(type.toShortString() + " weapon kinds", true, weapons.size() >= (type == EntityTypes.ZOMBIE ? 10 : 6));
+            if (type == EntityTypes.SKELETON) check("skeletons with a bow 90%", true, near(0.9, bows / (double) count, 0.02));
+            else check("zombies armed as often as in vanilla", true, near(level.getDifficulty() == Difficulty.HARD ? 0.05 : 0.01, armed / (double) count, 0.01));
+        }
     }
 }
