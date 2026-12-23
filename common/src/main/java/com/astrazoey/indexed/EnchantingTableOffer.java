@@ -203,6 +203,7 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
         if (plain) {
             result.set(IndexedDataComponents.TABLE_BOOK, Unit.INSTANCE);
         }
+        result.set(IndexedDataComponents.TABLE_ENCHANTED, Unit.INSTANCE);
         enchantments.forEach(e -> result.enchant(e.enchantment(), e.level()));
         return result;
     }

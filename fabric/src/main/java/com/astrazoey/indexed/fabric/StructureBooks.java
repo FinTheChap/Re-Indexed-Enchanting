@@ -19,6 +19,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
 
 import java.util.HashMap;
 import java.util.List;
@@ -26,7 +27,7 @@ import java.util.Map;
 
 /**
  * Enchanted books found in structures and by fishing: half have one of the structure's own enchantments
- * (tags indexed:structure_books/...), half a random one. With Dungeons and Taverns, 1 in 4 of a structure's own
+ * (tags indexed:structure_books/...), half a random one; 65% and 35% in Trail Ruins. With Dungeons and Taverns, 1 in 4 of a structure's own
  * books is one of its D&T enchantments (tags indexed:structure_books/dnt/...).
  */
 public final class StructureBooks {
@@ -34,6 +35,7 @@ public final class StructureBooks {
     static final Map<ResourceKey<LootTable>, String> THEMES = new HashMap<>();
 
     private static final float THEMED_CHANCE = 0.5F;
+    private static final float TRAIL_RUINS_THEMED_CHANCE = 0.65F;
     private static final float DNT_CHANCE = 0.25F;
 
     static {
@@ -56,6 +58,7 @@ public final class StructureBooks {
         theme("end_city", BuiltInLootTables.END_CITY_TREASURE);
         theme("swamp_hut", CommonClass.SWAMP_HUT_CHEST);
         theme("fishing", BuiltInLootTables.FISHING_TREASURE);
+        theme("trail_ruins", BuiltInLootTables.TRAIL_RUINS_ARCHAEOLOGY_RARE);
     }
 
     private StructureBooks() {
@@ -72,7 +75,17 @@ public final class StructureBooks {
         return TagKey.create(Registries.ENCHANTMENT, CommonClass.id("structure_books/" + theme));
     }
 
+    static float themedChance(String theme) {
+        return theme.equals("trail_ruins") ? TRAIL_RUINS_THEMED_CHANCE : THEMED_CHANCE;
+    }
+
     public static void register() {
+        // Trail Ruins have no chests: a book joins the rare brushing finds, as likely as each of the others
+        LootTableEvents.MODIFY.register((key, table, source, registries) -> {
+            if (BuiltInLootTables.TRAIL_RUINS_ARCHAEOLOGY_RARE.equals(key)) {
+                table.modifyPools(pool -> pool.add(LootItem.lootTableItem(Items.ENCHANTED_BOOK))); // enchanted below
+            }
+        });
         LootTableEvents.MODIFY_DROPS.register((table, context, drops) -> {
             String theme = table.unwrapKey().map(THEMES::get).orElse(null);
             if (theme != null) {
@@ -87,10 +100,10 @@ public final class StructureBooks {
         if (current.keySet().stream().anyMatch(IndexedEnchantmentTags::isLootOnly)) {
             return; // placed there by Dungeons and Taverns itself
         }
-        if (random.nextFloat() < THEMED_CHANCE) {
+        if (random.nextFloat() < themedChance(theme)) {
             List<Holder<Enchantment>> dnt = options(enchantments, tag("dnt/" + theme));
             set(book, !dnt.isEmpty() && random.nextFloat() < DNT_CHANCE ? dnt : options(enchantments, tag(theme)), random);
-        } else if (current.size() == 1) { // vanilla's random books with several enchantments stay
+        } else if (current.size() <= 1) { // vanilla's random books with several enchantments stay
             set(book, options(enchantments, EnchantmentTags.ON_RANDOM_LOOT).stream().filter(e -> !IndexedEnchantmentTags.isLootOnly(e)).toList(), random);
         }
     }

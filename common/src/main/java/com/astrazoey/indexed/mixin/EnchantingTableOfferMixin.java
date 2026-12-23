@@ -142,7 +142,8 @@ public abstract class EnchantingTableOfferMixin {
     }
 
     @Inject(method = CLICK_LAMBDA, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;onEnchantmentPerformed(Lnet/minecraft/world/item/ItemStack;I)V"))
-    private void indexed$wearBooks(ItemStack stack, int slot, Player player, int cost, ItemStack currency, Level level, BlockPos pos, CallbackInfo ci) {
+    private void indexed$markAndWearBooks(ItemStack stack, int slot, Player player, int cost, ItemStack currency, Level level, BlockPos pos, CallbackInfo ci) {
+        stack.set(IndexedDataComponents.TABLE_ENCHANTED, Unit.INSTANCE); // books keep it when they turn into enchanted books
         if (!player.hasInfiniteMaterials()) {
             this.indexed$offers[slot].wearBooks(level, level.getRandom());
         }

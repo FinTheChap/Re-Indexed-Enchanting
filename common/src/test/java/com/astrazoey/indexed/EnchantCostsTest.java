@@ -34,4 +34,11 @@ class EnchantCostsTest {
         assertEquals(30, EnchantCosts.repairLevels(80, 0));
         assertEquals(8, EnchantCosts.repairLevels(25, 1));
     }
+
+    @Test
+    void grindstoneReturnsAFifthOrATenth() {
+        assertEquals(150, EnchantCosts.grindstoneXp(25, false, 30));
+        assertEquals(75, EnchantCosts.grindstoneXp(25, true, 30));
+        assertEquals(0, EnchantCosts.grindstoneXp(0, false, 30));
+    }
 }

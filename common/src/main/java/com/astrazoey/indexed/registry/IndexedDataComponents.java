@@ -12,6 +12,10 @@ public final class IndexedDataComponents {
     public static final DataComponentType<Unit> TABLE_BOOK = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, CommonClass.id("table_book"),
             DataComponentType.<Unit>builder().persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC).build());
 
+    /** Marks items with enchantments from the table: the grindstone returns less XP for them, so enchanting and grinding never pays off. */
+    public static final DataComponentType<Unit> TABLE_ENCHANTED = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, CommonClass.id("table_enchanted"),
+            DataComponentType.<Unit>builder().persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC).build());
+
     private IndexedDataComponents() {
     }
 

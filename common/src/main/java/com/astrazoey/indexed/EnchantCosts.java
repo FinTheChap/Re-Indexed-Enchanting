@@ -47,6 +47,11 @@ public final class EnchantCosts {
         return Math.max(1, Math.min(total, MAX_ANVIL_COST) - forgeryLevel * FORGERY_DISCOUNT);
     }
 
+    /** Grindstone: a fifth of the total as levels of XP, or a tenth (what the table charges) with enchantments from the table. */
+    public static int grindstoneXp(int total, boolean tableEnchanted, int xpPerLevel) {
+        return total * xpPerLevel / (tableEnchanted ? 10 : 5);
+    }
+
     /** Repairing with the item's own material: half the total, rounded up, with the same limits. */
     public static int repairLevels(int total, int forgeryLevel) {
         return combineLevels(Math.ceilDiv(total, 2), forgeryLevel);

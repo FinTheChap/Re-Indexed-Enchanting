@@ -26,6 +26,8 @@
     "SkeletonGearMixin",
     "PiglinGearMixin",
     "DropChancesMixin",
+    "GrindstoneMenuMixin",
+    "GrindstoneResultSlotMixin",
     "EnchantmentBuilderAccessor",
     "EnchantmentHelperMixin",
     "ExperienceOrbMixin",

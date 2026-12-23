@@ -102,6 +102,7 @@ final class IndexedMechanicsDebug {
         section("structures", IndexedMechanicsDebug::structures);
         section("sculk and XP bottles", IndexedMechanicsDebug::sculk);
         section("night XP", IndexedMechanicsDebug::nightXp);
+        section("grindstone", IndexedMechanicsDebug::grindstone);
         section("combat", IndexedMechanicsDebug::combat);
         section("mob gear", IndexedMechanicsDebug::mobGear);
         say("== mechanics done, failures: " + failures);
@@ -451,7 +452,8 @@ final class IndexedMechanicsDebug {
                 }
             }
             boolean hasDnt = dntLoaded && registry.get(StructureBooks.tag("dnt/" + entry.getValue())).map(t -> t.size() > 0).orElse(false);
-            double expected = (hasDnt ? 0.375 : 0.5) + 0.5 * random / all;
+            double own = StructureBooks.themedChance(entry.getValue());
+            double expected = own * (hasDnt ? 0.75 : 1) + (1 - own) * random / all;
             say(String.format("  %s %s: %d books in %d chests, themed %.2f (expected %.2f), D&T %.2f", entry.getValue(), entry.getKey().identifier().getPath(),
                     books, chests, themed / (double) Math.max(1, books), expected, dnt / (double) Math.max(1, books)));
             if (books >= 300) { // too few books to measure otherwise
@@ -556,6 +558,61 @@ final class IndexedMechanicsDebug {
         check("zombie under the sky", night ? 10 : 5, spawnXp(EntityTypes.ZOMBIE, EntitySpawnReason.NATURAL, 250));
         check("zombie in a cave", 5, spawnXp(EntityTypes.ZOMBIE, EntitySpawnReason.NATURAL, level.getMinY() + 1));
         check("zombie from a spawner", 5, spawnXp(EntityTypes.ZOMBIE, EntitySpawnReason.SPAWNER, 250));
+    }
+
+    /** "damage/XP" after grinding, with the menu a player would use. */
+    private static String grind(ItemStack top, ItemStack bottom) {
+        var player = FakePlayer.get(level);
+        player.setPos(8.5, 230, 8.5);
+        BlockPos pos = new BlockPos(8, 230, 8);
+        var area = new AABB(pos).inflate(3);
+        level.getEntitiesOfClass(ExperienceOrb.class, area).forEach(Entity::discard);
+        var menu = new net.minecraft.world.inventory.GrindstoneMenu(0, player.getInventory(), ContainerLevelAccess.create(level, pos));
+        menu.getSlot(0).set(top);
+        menu.getSlot(1).set(bottom);
+        ItemStack result = menu.getSlot(2).getItem().copy();
+        if (result.isEmpty()) return "none";
+        menu.getSlot(2).onTake(player, result);
+        int xp = level.getEntitiesOfClass(ExperienceOrb.class, area).stream().mapToInt(ExperienceOrb::getValue).sum();
+        level.getEntitiesOfClass(ExperienceOrb.class, area).forEach(Entity::discard);
+        return result.getDamageValue() + "/" + xp + (result.has(IndexedDataComponents.TABLE_ENCHANTED) ? "/still marked" : "");
+    }
+
+    private static ItemStack fromTable(ItemStack stack) {
+        stack.set(IndexedDataComponents.TABLE_ENCHANTED, Unit.INSTANCE);
+        return stack;
+    }
+
+    private static void grindstone() {
+        int perLevel = FakePlayer.get(level).getXpNeededForNextLevel();
+        say("  XP per level: " + perLevel);
+        ItemStack sword = stack(Items.DIAMOND_SWORD, Enchantments.SHARPNESS, 5, Enchantments.LOOTING, 5); // total 24, durability 1561
+        check("a fifth of 24 as levels, a quarter of durability", "391/" + 24 * perLevel / 5, grind(sword.copy(), ItemStack.EMPTY));
+        check("a tenth when enchanted at the table", "391/" + 24 * perLevel / 10, grind(fromTable(sword.copy()), ItemStack.EMPTY));
+        ItemStack worn = sword.copy();
+        worn.setDamageValue(1500);
+        check("never breaks", "1560/" + 24 * perLevel / 5, grind(worn, ItemStack.EMPTY));
+        check("books lose nothing", "0/" + 12 * perLevel / 5, grind(stack(Items.ENCHANTED_BOOK, Enchantments.SHARPNESS, 5), ItemStack.EMPTY));
+        check("combining plain tools costs nothing extra", "0/0", grind(stack(Items.IRON_SWORD), stack(Items.IRON_SWORD)));
+        check("curses stay and give nothing", "0/0", grind(stack(Items.IRON_SWORD, Enchantments.VANISHING_CURSE, 1), ItemStack.EMPTY));
+
+        AnvilMenu menu = new AnvilMenu(0, FakePlayer.get(level).getInventory(), ContainerLevelAccess.create(level, new BlockPos(8, 230, 8)));
+        menu.getSlot(0).set(stack(Items.IRON_SWORD));
+        menu.getSlot(1).set(fromTable(stack(Items.ENCHANTED_BOOK, Enchantments.SHARPNESS, 3)));
+        menu.createResult();
+        check("the mark follows table books in the anvil", true, menu.getSlot(2).getItem().has(IndexedDataComponents.TABLE_ENCHANTED));
+
+        boolean profit = false, marked = true;
+        for (Item item : new Item[]{Items.BOOK, Items.DIAMOND_SWORD, IndexedItems.GOLD_BOUND_BOOK}) {
+            for (EnchantingTableOffer offer : rolls(item, 300)) {
+                ItemStack result = EnchantingTableOffer.result(new ItemStack(item), offer.enchantments());
+                int total = EnchantCosts.total(result);
+                marked &= result.has(IndexedDataComponents.TABLE_ENCHANTED);
+                profit |= EnchantCosts.grindstoneXp(total, true, perLevel) > Math.ceilDiv(total, 10) * perLevel;
+            }
+        }
+        check("table items are marked", true, marked);
+        check("enchanting and grinding never earns XP", false, profit);
     }
 
     // ---------------------------------------------------------------- Combat

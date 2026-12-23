@@ -202,6 +202,9 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
         if (result.is(Items.ENCHANTED_BOOK) && indexed$usesTableBook()) {
             result.set(IndexedDataComponents.TABLE_BOOK, Unit.INSTANCE);
         }
+        if (itemStack3.has(IndexedDataComponents.TABLE_ENCHANTED)) {
+            result.set(IndexedDataComponents.TABLE_ENCHANTED, Unit.INSTANCE);
+        }
         int total = EnchantCosts.total(result);
         int forgery = indexed$forgeryLevel(itemStack1);
         this.cost.set(repairItemCountCost > 0 ? EnchantCosts.repairLevels(total, forgery) : EnchantCosts.combineLevels(total, forgery));
