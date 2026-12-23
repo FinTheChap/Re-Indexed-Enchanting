@@ -195,3 +195,4 @@ Don't bump `config_version`: that regenerates players' config files.
 - #28 ANSWERED: a fifth, but items enchanted at the table (hidden mark `indexed:table_enchanted`, follows them through the anvil) return a tenth. DONE.
 - #34: skeletons carry a melee weapon 10% of the time (my number, mention in the final report).
 - #28 follow-up (user): the grindstone never returns more than the levels paid at the table, also with the Enchanted effect. `indexed:table_enchanted` stores the levels paid. DONE.
+- Extra (user): the table never gives level V without a level V book in a chiseled shelf (rolls and the Enchanted effect stop at IV). DONE.

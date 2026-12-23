@@ -251,6 +251,22 @@ final class IndexedMechanicsDebug {
         return offers;
     }
 
+    /** Everything the table gives for gear and both kinds of books, with the Enchanted effect's boost. */
+    private static List<EnchantmentInstance> offered(int boost) {
+        RandomSource random = RandomSource.create(5L);
+        List<EnchantmentInstance> all = new ArrayList<>();
+        for (Item item : new Item[]{Items.DIAMOND_SWORD, Items.BOOK, IndexedItems.GOLD_BOUND_BOOK}) {
+            for (EnchantingTableOffer offer : rolls(item, 3000)) {
+                all.addAll(EnchantingTableOffer.boost(level.registryAccess(), new ItemStack(item), offer.enchantments(), boost, random));
+            }
+        }
+        return all;
+    }
+
+    private static int highestLevel(int boost) {
+        return offered(boost).stream().mapToInt(EnchantmentInstance::level).max().orElse(0);
+    }
+
     private static int level(ItemStack stack, ResourceKey<Enchantment> key) {
         return EnchantmentHelper.getEnchantmentsForCrafting(stack).getLevel(registry.getOrThrow(key));
     }
@@ -266,13 +282,23 @@ final class IndexedMechanicsDebug {
                 rolls(Items.DIAMOND_SWORD, 2000).stream().allMatch(o -> o.enchantments().size() == 1 && o.enchantments().getFirst().level() == 1));
 
         placeTable(level, TABLE, 15, 0, i -> ItemStack.EMPTY);
-        check("15 shelves: one enchantment, 10% per shelf", true, near(2.5, rolls(Items.BOW, 5000).stream()
+        check("15 shelves: one enchantment, 10% per shelf", true, near(2.43, rolls(Items.BOW, 5000).stream()
                 .filter(o -> EnchantingTableOffer.maxLevel(o.enchantments().getFirst().enchantment()) == 5)
                 .mapToInt(o -> o.enchantments().getFirst().level()).average().orElse(0), 0.1));
         placeTable(level, TABLE, 30, 0, i -> ItemStack.EMPTY);
-        check("30 shelves count as 15", true, near(2.5, rolls(Items.BOW, 5000).stream()
+        check("30 shelves count as 15", true, near(2.43, rolls(Items.BOW, 5000).stream()
                 .filter(o -> EnchantingTableOffer.maxLevel(o.enchantments().getFirst().enchantment()) == 5)
                 .mapToInt(o -> o.enchantments().getFirst().level()).average().orElse(0), 0.1));
+        clearTable(level, TABLE);
+
+        // Level V needs a level V book, with and without the Enchanted effect
+        placeTable(level, TABLE, 15, 0, i -> ItemStack.EMPTY);
+        check("no books: highest level without/with the Enchanted effect", "4/4", highestLevel(0) + "/" + highestLevel(4));
+        placeTable(level, TABLE, 15, 5, i -> stack(Items.ENCHANTED_BOOK, Enchantments.LOOTING, 4));
+        check("level IV books: highest level without/with the Enchanted effect", "4/4", highestLevel(0) + "/" + highestLevel(4));
+        placeTable(level, TABLE, 15, 5, i -> stack(Items.ENCHANTED_BOOK, Enchantments.LOOTING, 5));
+        check("level V book: highest level without/with the Enchanted effect", "5/5", highestLevel(0) + "/" + highestLevel(4));
+        check("a Looting V book only gives V for Looting", true, offered(4).stream().filter(e -> e.level() > 4).allMatch(e -> e.enchantment().is(Enchantments.LOOTING)));
         clearTable(level, TABLE);
 
         // Two books that can be copied to a sword (Mending limited to II), one that can't

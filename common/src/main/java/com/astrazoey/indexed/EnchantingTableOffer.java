@@ -39,6 +39,8 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
     public static final EnchantingTableOffer NONE = new EnchantingTableOffer(List.of(), List.of());
 
     private static final int MAX_BOOKSHELVES = 15;
+    /** Without a higher level book in a chiseled bookshelf; also limits the Enchanted effect. */
+    private static final int MAX_LEVEL_WITHOUT_BOOK = 4;
     private static final float LEVEL_CHANCE = 0.10F;
     private static final float WEAR_CHANCE = 0.35F;
 
@@ -96,7 +98,7 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
             }
         }
         List<EnchantmentInstance> picked = new ArrayList<>();
-        picked.add(new EnchantmentInstance(first, Math.min(firstLevel, maxLevel(first))));
+        picked.add(new EnchantmentInstance(first, Math.min(Math.min(firstLevel, MAX_LEVEL_WITHOUT_BOOK), maxLevel(first))));
 
         List<Copy> copies = new ArrayList<>();
         for (int i = 0; i < bookshelves; i++) {
@@ -181,14 +183,15 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
         return picked.stream().allMatch(e -> e.enchantment().equals(enchantment) || Enchantment.areCompatible(e.enchantment(), enchantment));
     }
 
-    /** The Enchanted effect adds its level to every enchantment, for free. */
+    /** The Enchanted effect adds its level to every enchantment, for free. Only copied level V enchantments are above IV. */
     public static List<EnchantmentInstance> boost(RegistryAccess registries, ItemStack stack, List<EnchantmentInstance> enchantments, int boost, RandomSource random) {
         if (boost <= 0 || enchantments.isEmpty()) {
             return enchantments;
         }
         List<EnchantmentInstance> boosted = new ArrayList<>(enchantments.size());
         for (EnchantmentInstance e : enchantments) {
-            boosted.add(new EnchantmentInstance(e.enchantment(), Math.min(e.level() + boost, e.enchantment().value().getMaxLevel())));
+            int limit = Math.min(Math.max(e.level(), MAX_LEVEL_WITHOUT_BOOK), e.enchantment().value().getMaxLevel());
+            boosted.add(new EnchantmentInstance(e.enchantment(), Math.min(e.level() + boost, limit)));
         }
         // The boost can push gear over its cap: Overcharged gear never gets Mending
         List<Holder<Enchantment>> pool = registries.lookupOrThrow(Registries.ENCHANTMENT).get(EnchantmentTags.IN_ENCHANTING_TABLE)
