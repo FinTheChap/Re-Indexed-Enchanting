@@ -222,12 +222,12 @@ final class IndexedDntDebug {
         long lootOnly = registry.get(IndexedEnchantmentTags.LOOT_ONLY).map(HolderSet::size).orElse(0);
         say(ctx, "== #minecraft:in_enchanting_table contains " + inTable + " D&T enchantments (expect 0); #indexed:loot_only has " + lootOnly + " entries");
 
-        // Fifteen bookshelves plus chiseled bookshelves full of D&T books, which must never be copied
+        // Without D&T books in the shelves there must be no D&T enchantments (copying them: IndexedMechanicsDebug#dntCopies)
         BlockPos table = new BlockPos(8, 200, 8);
-        List<Holder<Enchantment>> dnt = registry.listElements().filter(IndexedDntDebug::isDnt).<Holder<Enchantment>>map(h -> h).toList();
+        List<Holder<Enchantment>> books = registry.listElements().filter(e -> !e.is(IndexedEnchantmentTags.LOOT_ONLY)).<Holder<Enchantment>>map(h -> h).toList();
         IndexedMechanicsDebug.placeTable(level, table, 15, 5, i -> {
             ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
-            EnchantmentHelper.updateEnchantments(book, m -> m.set(dnt.get(i % dnt.size()), 1));
+            EnchantmentHelper.updateEnchantments(book, m -> m.set(books.get(i % books.size()), 1));
             return book;
         });
         RandomSource random = RandomSource.create(4242L);

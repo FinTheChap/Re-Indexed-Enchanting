@@ -9,8 +9,8 @@ import net.minecraft.world.item.enchantment.Enchantment;
  * Optional compatibility with Dungeons and Taverns (mod id {@code mr_dungeons_andtaverns}, also shipped as a datapack).
  * <p>
  * D&T is never a compile or runtime dependency: its enchantments are only referred to by registry key, so everything
- * here is inert when D&T isn't installed. All D&T enchantments are loot-only; they are kept out of the enchanting
- * table / Gilded Books by the {@code indexed:loot_only} enchantment tag.
+ * here is inert when D&T isn't installed. All D&T enchantments are loot-only (tag {@code indexed:loot_only}): the enchanting
+ * table never rolls them, it can only copy them from books in chiseled bookshelves.
  */
 public final class DungeonsAndTaverns {
 

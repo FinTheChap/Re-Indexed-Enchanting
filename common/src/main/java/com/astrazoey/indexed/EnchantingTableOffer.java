@@ -1,5 +1,6 @@
 package com.astrazoey.indexed;
 
+import com.astrazoey.indexed.compat.DungeonsAndTaverns;
 import com.astrazoey.indexed.registry.IndexedDataComponents;
 import com.astrazoey.indexed.registry.IndexedEnchantmentComponents;
 import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
@@ -170,7 +171,8 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
     }
 
     private static boolean isValidCopy(Holder<Enchantment> enchantment, ItemStack stack, List<EnchantmentInstance> picked) {
-        if (IndexedEnchantmentTags.isLootOnly(enchantment)) {
+        // Loot-only (D&T) enchantments are never rolled, but can be copied; not D&T's internal marker though
+        if (enchantment.is(DungeonsAndTaverns.FUNCTION_ONLY)) {
             return false;
         }
         if (stack.is(IndexedItems.GOLD_BOUND_BOOK)) {
@@ -210,10 +212,10 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
         return result;
     }
 
-    /** Each copied book has a chance to lose a level of the copied enchantment, and disappears with its last one. */
+    /** Each copied book has a chance to lose a level of the copied enchantment, and disappears with its last one. D&T enchantments always lose one. */
     public void wearBooks(Level level, RandomSource random) {
         for (Copy copy : copies) {
-            if (random.nextFloat() < WEAR_CHANCE && level.getBlockEntity(copy.shelf()) instanceof ChiseledBookShelfBlockEntity shelf) {
+            if ((IndexedEnchantmentTags.isLootOnly(copy.enchantment()) || random.nextFloat() < WEAR_CHANCE) && level.getBlockEntity(copy.shelf()) instanceof ChiseledBookShelfBlockEntity shelf) {
                 ItemStack book = shelf.getItem(copy.slot()).copy();
                 EnchantmentHelper.updateEnchantments(book, m -> m.set(copy.enchantment(), m.getLevel(copy.enchantment()) - 1));
                 shelf.setItem(copy.slot(), EnchantmentHelper.getEnchantmentsForCrafting(book).isEmpty() ? ItemStack.EMPTY : book);

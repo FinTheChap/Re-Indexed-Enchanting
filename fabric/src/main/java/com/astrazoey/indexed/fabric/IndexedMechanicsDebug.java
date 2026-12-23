@@ -97,6 +97,7 @@ final class IndexedMechanicsDebug {
         section("anvil block", IndexedMechanicsDebug::anvilBlock);
         section("enchanting table", IndexedMechanicsDebug::table);
         section("table books", IndexedMechanicsDebug::tableBooks);
+        section("D&T books in shelves", IndexedMechanicsDebug::dntCopies);
         section("villager books", IndexedMechanicsDebug::villagerBooks);
         section("structure books", IndexedMechanicsDebug::structureBooks);
         section("structures", IndexedMechanicsDebug::structures);
@@ -365,6 +366,40 @@ final class IndexedMechanicsDebug {
             check(item + " gets what the button showed, priced by its total", true, matches);
             check(item + " table book mark only on plain books", true, marked);
         }
+    }
+
+    private static void dntCopies() {
+        var enchantments = registry.listElements().filter(IndexedDntDebug::isDnt).toList();
+        say("  D&T enchantments: " + enchantments.size());
+        for (var enchantment : enchantments) {
+            String name = enchantment.key().identifier().getPath();
+            int max = enchantment.value().getMaxLevel();
+            ItemStack source = new ItemStack(Items.ENCHANTED_BOOK);
+            source.enchant(enchantment, max);
+            Item gear = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
+                    .filter(item -> new ItemStack(item).isEnchantable() && enchantment.value().canEnchant(new ItemStack(item))).findFirst().orElse(null);
+            StringBuilder got = new StringBuilder();
+            for (Item item : new Item[]{gear, Items.BOOK, IndexedItems.GOLD_BOUND_BOOK}) {
+                placeTable(level, TABLE, 15, 5, i -> source.copy());
+                got.append(item == null ? "no gear" : rolls(item, 300).stream().flatMap(o -> o.enchantments().stream())
+                        .filter(e -> e.enchantment().equals(enchantment)).mapToInt(EnchantmentInstance::level).max().orElse(0)).append(' ');
+            }
+            boolean internal = name.equals("function_only");
+            // Elytra can only roll Unbreaking, which D&T doesn't allow together with Wax Wings
+            int onGear = name.equals("wax_wings") ? 0 : max;
+            check(name + " copied to " + gear + "/book/Gilded Book", internal ? "no gear 0 0" : (gear == null ? "no gear" : onGear) + " " + Math.ceilDiv(max, 2) + " " + max, got.toString().trim());
+
+            // Every use costs a level, until the book is gone
+            BlockPos shelfPos = BlockPos.betweenClosedStream(TABLE.offset(-3, 0, -3), TABLE.offset(3, 2, 3)).map(BlockPos::immutable)
+                    .filter(p -> level.getBlockState(p).is(Blocks.CHISELED_BOOKSHELF)).findFirst().orElseThrow();
+            var shelf = (ChiseledBookShelfBlockEntity) level.getBlockEntity(shelfPos);
+            shelf.setItem(0, source.copy());
+            var offer = new EnchantingTableOffer(List.of(), List.of(new EnchantingTableOffer.Copy(shelfPos, 0, enchantment, max)));
+            int uses = 0;
+            for (; !shelf.getItem(0).isEmpty() && uses < 50; uses++) offer.wearBooks(level, RandomSource.create(uses));
+            check(name + " book uses", max, uses);
+        }
+        clearTable(level, TABLE);
     }
 
     private static void tableBooks() {
