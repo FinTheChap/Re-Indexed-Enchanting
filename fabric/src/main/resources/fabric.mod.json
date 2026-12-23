@@ -7,6 +7,9 @@
 	"authors": [
 		"${mod_author}"
 	],
+	"contributors": [
+		"Astrazoey (original creator)"
+	],
 	"license": [
 		"${license}",
 		"CC-BY-NC-ND-4.0 (book covers, by carl_classic)"
