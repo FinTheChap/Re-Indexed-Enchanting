@@ -139,6 +139,12 @@ Servers need the mod too. It replaces the original Indexed, so don't install bot
 
 **Optional:** [Mod Menu](https://modrinth.com/mod/modmenu) for the settings screen, and Dungeons and Taverns, whose enchantments are supported.
 
+## World generation mods
+
+Villagers and fishing also work with biomes added by other mods and datapacks. A Terralith desert has desert villagers, desert books and desert catches. Villagers already in your world stay as they are.
+
+If a biome ends up in the wrong group, a datapack can fix it with the biome tags `indexed:villager_type/<type>`. The types are `desert`, `jungle`, `plains`, `savanna`, `snow`, `swamp` and `taiga`.
+
 ## Building it yourself
 
 You need Java 25.

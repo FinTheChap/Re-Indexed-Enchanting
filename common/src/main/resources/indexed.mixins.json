@@ -48,6 +48,7 @@
     "RiptideChannelingMixin",
     "RiptideMixin",
     "TagGroupLoaderMixin",
+    "VillagerTypeMixin",
     "TakeEnchantment"
   ],
   "injectors": { "defaultRequire": 1 },

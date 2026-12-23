@@ -84,6 +84,7 @@ public final class IndexedDebugCommand {
                         .then(Commands.argument("chests", IntegerArgumentType.integer(1, 100000)).executes(ctx -> IndexedLootDebug.run(ctx, IntegerArgumentType.getInteger(ctx, "chests")))))
                 .then(Commands.literal("mechanics").executes(IndexedMechanicsDebug::run))
                 .then(Commands.literal("switches").executes(IndexedMechanicsDebug::runSwitches))
+                .then(Commands.literal("biomes").executes(IndexedMechanicsDebug::runBiomes))
                 .then(Commands.literal("dnt")
                         .executes(ctx -> IndexedDntDebug.run(ctx, 2000))
                         .then(Commands.argument("rolls", IntegerArgumentType.integer(1, 1000000)).executes(ctx -> IndexedDntDebug.run(ctx, IntegerArgumentType.getInteger(ctx, "rolls"))))));

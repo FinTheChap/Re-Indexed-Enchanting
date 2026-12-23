@@ -107,6 +107,7 @@ final class IndexedMechanicsDebug {
         section("villager books", IndexedMechanicsDebug::villagerBooks);
         section("structure books", IndexedMechanicsDebug::structureBooks);
         section("fishing", IndexedMechanicsDebug::fishing);
+        section("biomes", IndexedMechanicsDebug::biomes);
         section("structures", IndexedMechanicsDebug::structures);
         section("sculk and XP bottles", IndexedMechanicsDebug::sculk);
         section("night XP", IndexedMechanicsDebug::nightXp);
@@ -120,11 +121,19 @@ final class IndexedMechanicsDebug {
 
     /** Whether every switch in the config does what it says. Also right with other settings, unlike the checks above. */
     static int runSwitches(CommandContext<CommandSourceStack> context) {
+        return runOne(context, "switches", IndexedMechanicsDebug::switches);
+    }
+
+    static int runBiomes(CommandContext<CommandSourceStack> context) {
+        return runOne(context, "biomes", IndexedMechanicsDebug::biomes);
+    }
+
+    private static int runOne(CommandContext<CommandSourceStack> context, String name, Runnable checks) {
         ctx = context;
         level = context.getSource().getLevel();
         registry = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         failures = 0;
-        section("switches", IndexedMechanicsDebug::switches);
+        section(name, checks);
         say("== mechanics done, failures: " + failures);
         return failures == 0 ? 1 : 0;
     }
@@ -817,6 +826,54 @@ final class IndexedMechanicsDebug {
             player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
             player.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
         }
+    }
+
+    /** Vanilla's biomes keep vanilla's villagers; with Terralith (or others) installed, its biomes get fitting villagers, trades and catches. */
+    private static void biomes() {
+        java.util.Map<?, ?> vanilla;
+        try {
+            var field = VillagerType.class.getDeclaredField("BY_BIOME");
+            field.setAccessible(true);
+            vanilla = (java.util.Map<?, ?>) field.get(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        int changed = 0;
+        java.util.Map<String, List<String>> modded = new java.util.TreeMap<>();
+        for (var biome : level.registryAccess().lookupOrThrow(Registries.BIOME).listElements().toList()) {
+            var type = VillagerType.byBiome(biome);
+            if (biome.key().identifier().getNamespace().equals("minecraft")) {
+                Object before = vanilla.get(biome.key());
+                if (type != (before == null ? VillagerType.PLAINS : before)) changed++;
+            } else {
+                modded.computeIfAbsent(Fishing.biome(biome), k -> new ArrayList<>()).add(biome.key().identifier().getPath() + (Fishing.biome(biome).equals("sea") ? "=" + type.identifier().getPath() : ""));
+            }
+        }
+        check("vanilla biomes with another villager than before", 0, changed);
+        modded.forEach((group, names) -> say("  modded " + group + " " + names.size() + ": " + names));
+        if (modded.values().stream().noneMatch(names -> names.contains("desert_canyon"))) {
+            return;
+        }
+        BlockPos pos = new BlockPos(8, 200, 8);
+        for (String[] expected : new String[][]{{"desert_canyon", "desert"}, {"amethyst_rainforest", "jungle"}, {"orchid_swamp", "swamp"}, {"alpine_grove", "snow"}, {"lavender_valley", "plains"}}) {
+            setBiome(pos, "terralith:" + expected[0]);
+            Villager villager = new Villager(EntityTypes.VILLAGER, level);
+            villager.setPos(8.5, 200, 8.5);
+            villager.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.NATURAL, null);
+            check("villager spawned in " + expected[0], expected[1], villager.getVillagerData().type().unwrapKey().orElseThrow().identifier().getPath());
+            check("fishing in " + expected[0], expected[1], Fishing.biome(level.getBiome(pos)));
+            var sold = registry.getOrThrow(com.astrazoey.indexed.registry.IndexedEnchantmentTags.biomeTrades(expected[1]));
+            int books = 0, fitting = 0;
+            for (int i = 0; i < 40; i++) {
+                Villager librarian = villager(villager.getVillagerData().type().unwrapKey().orElseThrow(), VillagerProfession.LIBRARIAN);
+                for (ItemStack book : books(librarian).get(1)) {
+                    books++;
+                    if (EnchantmentHelper.getEnchantmentsForCrafting(book).keySet().stream().allMatch(e -> e.is(sold.key()))) fitting++;
+                }
+            }
+            check("its librarians sell " + expected[1] + " books", true, books > 0 && fitting == books);
+        }
+        setBiome(pos, "minecraft:plains");
     }
 
     private static void setBiome(BlockPos pos, String id) {
