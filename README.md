@@ -188,7 +188,7 @@ The mod file is saved in `fabric/build/libs`.
 ## Credits
 
 - **Astrazoey** made the original [Indexed](https://github.com/Astrazoey/Indexed).
-- **finw8** maintains this version.
+- **finthechap** maintains this version.
 - **carl_classic** made [Enchanted Books: Re-covered](https://modrinth.com/resourcepack/enchanted-books-re-covered), which the book covers are based on. They are used with permission.
 
 The code uses the [MIT license](LICENSE). The book covers have [their own license](fabric/src/main/resources/resourcepacks/book_covers/CREDITS.txt).
