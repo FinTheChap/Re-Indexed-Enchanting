@@ -108,6 +108,7 @@ final class IndexedMechanicsDebug {
         section("structure books", IndexedMechanicsDebug::structureBooks);
         section("fishing", IndexedMechanicsDebug::fishing);
         section("biomes", IndexedMechanicsDebug::biomes);
+        section("other mods", IndexedMechanicsDebug::otherMods);
         section("structures", IndexedMechanicsDebug::structures);
         section("sculk and XP bottles", IndexedMechanicsDebug::sculk);
         section("night XP", IndexedMechanicsDebug::nightXp);
@@ -125,7 +126,10 @@ final class IndexedMechanicsDebug {
     }
 
     static int runBiomes(CommandContext<CommandSourceStack> context) {
-        return runOne(context, "biomes", IndexedMechanicsDebug::biomes);
+        return runOne(context, "biomes", () -> {
+            biomes();
+            otherMods();
+        });
     }
 
     private static int runOne(CommandContext<CommandSourceStack> context, String name, Runnable checks) {
@@ -527,8 +531,8 @@ final class IndexedMechanicsDebug {
     }
 
     private static void dntCopies() {
-        var enchantments = registry.listElements().filter(IndexedDntDebug::isDnt).toList();
-        say("  D&T enchantments: " + enchantments.size());
+        var enchantments = registry.listElements().filter(IndexedEnchantmentTags::isShelfOnly).toList();
+        say("  D&T and other modded enchantments: " + enchantments.size());
         for (var enchantment : enchantments) {
             String name = enchantment.key().identifier().getPath();
             int max = enchantment.value().getMaxLevel();
@@ -903,6 +907,49 @@ final class IndexedMechanicsDebug {
             check("its librarians sell " + expected[1] + " books", true, books > 0 && fitting == books);
         }
         setBiome(pos, "minecraft:plains");
+    }
+
+    /** Modded enchantments come from shelf books and librarians, modded gear has slots. */
+    private static void otherMods() {
+        dntCopies();
+        placeTable(level, TABLE, 15, 0, i -> ItemStack.EMPTY);
+        int modded = 0;
+        for (Item item : new Item[]{Items.DIAMOND_SWORD, Items.DIAMOND_PICKAXE, Items.DIAMOND_BOOTS, Items.BOW, Items.BOOK, IndexedItems.GOLD_BOUND_BOOK}) {
+            modded += (int) rolls(item, 500).stream().flatMap(o -> o.enchantments().stream()).filter(e -> IndexedEnchantmentTags.isShelfOnly(e.enchantment())).count();
+        }
+        clearTable(level, TABLE);
+        check("modded enchantments the table rolls without a book", 0, modded);
+
+        var tradeable = registry.listElements().filter(e -> IndexedEnchantmentTags.isShelfOnly(e) && !IndexedEnchantmentTags.isLootOnly(e)
+                && (e.is(EnchantmentTags.TRADEABLE) || e.is(EnchantmentTags.NON_TREASURE))).map(e -> e.key().identifier().getPath()).collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new));
+        var unsold = new java.util.TreeSet<>(tradeable);
+        boolean lootOnly = false;
+        for (int i = 0; i < 3000 && (i < 300 || !unsold.isEmpty()); i++) {
+            for (ItemStack book : books(villager(VillagerType.PLAINS, VillagerProfession.LIBRARIAN)).get(3)) {
+                for (var e : EnchantmentHelper.getEnchantmentsForCrafting(book).keySet()) {
+                    unsold.remove(e.unwrapKey().orElseThrow().identifier().getPath());
+                    lootOnly |= IndexedEnchantmentTags.isLootOnly(e);
+                }
+            }
+        }
+        check(tradeable.size() + " tradeable modded enchantments, never sold", "[]", unsold.toString());
+        check("librarians sell loot-only books", false, lootOnly);
+
+        StringBuilder slots = new StringBuilder();
+        boolean capped = true;
+        for (Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            ItemStack stack = new ItemStack(item);
+            String mod = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getNamespace();
+            var type = com.astrazoey.indexed.MaxEnchantingSlots.getEnchantType(stack);
+            if (mod.equals("minecraft") || mod.equals("indexed")) {
+                if (!stack.isDamageableItem()) capped &= type == null;
+            } else if (stack.isDamageableItem()) {
+                capped &= type != null && type.getMaxEnchantingSlots() >= 5;
+                slots.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath()).append(' ').append(type == null ? "none" : type.getMaxEnchantingSlots()).append(", ");
+            }
+        }
+        say("  slots of modded gear: " + slots);
+        check("all modded gear has slots, other vanilla items none", true, capped);
     }
 
     private static void setBiome(BlockPos pos, String id) {

@@ -65,7 +65,7 @@ public record VillagerBookFunction(Optional<HolderSet<Enchantment>> options, int
         if (!(context.getOptional(LootContextParams.THIS_ENTITY) instanceof Villager villager)) {
             return ItemStack.EMPTY;
         }
-        List<Holder<Enchantment>> pool = new ArrayList<>(options.or(() -> biomeBooks(villager)).map(set -> set.stream().toList()).orElse(List.of()));
+        List<Holder<Enchantment>> pool = new ArrayList<>(options.or(() -> biomeBooks(villager)).map(set -> set.stream().filter(e -> !IndexedEnchantmentTags.isLootOnly(e)).toList()).orElse(List.of()));
         if (avoidNearbyMasters) {
             Set<Holder<Enchantment>> taken = nearbyMasterBooks(villager);
             if (!taken.containsAll(pool)) {

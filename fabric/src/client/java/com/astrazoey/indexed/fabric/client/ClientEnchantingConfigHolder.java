@@ -1,8 +1,11 @@
 package com.astrazoey.indexed.fabric.client;
 
 import com.astrazoey.indexed.EnchantabilityConfig;
+import com.astrazoey.indexed.EnchantingType;
+import com.astrazoey.indexed.EnchantingTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.Collections;
 import java.util.Map;
@@ -16,6 +19,11 @@ public final class ClientEnchantingConfigHolder {
 
     public static EnchantabilityConfig get(Item item) {
         String id = String.valueOf(BuiltInRegistries.ITEM.getKey(item));
-        return CONFIG.getOrDefault(id, new EnchantabilityConfig(0, 0));
+        EnchantabilityConfig config = CONFIG.get(id);
+        if (config != null) {
+            return config;
+        }
+        EnchantingType automatic = EnchantingTypes.automatic(new ItemStack(item));
+        return automatic == null ? new EnchantabilityConfig(0, 0) : automatic.getEnchantabilityConfig();
     }
 }

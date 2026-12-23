@@ -1,6 +1,7 @@
 {
   "values": [
     "#minecraft:non_treasure",
+    "#minecraft:tradeable",
     "minecraft:mending",
     "minecraft:frost_walker",
     "minecraft:binding_curse",

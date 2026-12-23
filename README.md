@@ -156,8 +156,24 @@ These mods change the same parts of the game, so don't use them together with th
 | Easy Anvils | Anvil |
 | Grind Enchantments | Grindstone |
 | Universal Enchants | Which enchantments can be combined |
+| LevelZ | Anvil, enchanting table, fishing and player XP |
 
 The game still starts with them, but the log shows a warning.
+
+## Using it with other mods
+
+**Mods that do the same thing as one of our features.** Both work at once, so turn ours off in the settings if it's too much:
+
+| Other mod | Turn off |
+|---|---|
+| Anvil Restoration, or other anvil repair mods | Repair anvils |
+| Mods that change what mobs wear | Varied mob gear |
+| Mods that change how often mobs drop gear | Gear drop change |
+| Mods that change XP levels | Linear XP |
+
+**Mods with new enchantments.** The enchanting table only gives them by copying a book from a chiseled shelf, and the book loses a level each time. Level 4 librarians can sell them if the mod allows it.
+
+**Mods with new tools and armor.** Their slots are set automatically, based on how enchantable the item is. You can set your own numbers in `config/indexed.json`.
 
 ## Building it yourself
 

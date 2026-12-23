@@ -41,10 +41,10 @@ public class ItemToolTipMixin {
         var enchantments = EnchantmentHelper.getEnchantmentsForCrafting(stack);
         list.add(Component.translatable("item.indexed.shelf.copy").withStyle(ChatFormatting.GRAY));
         MechanicSettings settings = MechanicSettings.forSide(true);
-        if (settings.book_wear_chance > 0 && enchantments.keySet().stream().anyMatch(e -> !IndexedEnchantmentTags.isLootOnly(e))) {
+        if (settings.book_wear_chance > 0 && enchantments.keySet().stream().anyMatch(e -> !IndexedEnchantmentTags.isShelfOnly(e))) {
             list.add(Component.translatable("item.indexed.shelf.wear", settings.book_wear_chance).withStyle(ChatFormatting.GRAY));
         }
-        if (settings.dnt_book_wear_chance > 0 && enchantments.keySet().stream().anyMatch(IndexedEnchantmentTags::isLootOnly)) {
+        if (settings.dnt_book_wear_chance > 0 && enchantments.keySet().stream().anyMatch(IndexedEnchantmentTags::isShelfOnly)) {
             list.add(Component.translatable("item.indexed.shelf.wear_dnt", settings.dnt_book_wear_chance).withStyle(ChatFormatting.GRAY));
         }
         if (settings.level_five_needs_book && enchantments.entrySet().stream().anyMatch(e -> Math.min(e.getIntValue(), EnchantingTableOffer.maxLevel(e.getKey())) > EnchantingTableOffer.MAX_LEVEL_WITHOUT_BOOK)) {

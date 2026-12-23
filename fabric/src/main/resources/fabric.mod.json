@@ -45,7 +45,8 @@
 		"enchantinginfuser": "*",
 		"easyanvils": "*",
 		"grindenchantments": "*",
-		"universalenchants": "*"
+		"universalenchants": "*",
+		"levelz": "*"
 	},
 	"suggests": {
 		"mr_dungeons_andtaverns": "*",

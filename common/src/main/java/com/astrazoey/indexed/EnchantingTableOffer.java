@@ -137,7 +137,7 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
         boolean book = gilded || stack.is(Items.BOOK);
         List<Holder<Enchantment>> pool = new ArrayList<>();
         level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(EnchantmentTags.IN_ENCHANTING_TABLE).ifPresent(tag -> tag.forEach(e -> {
-            if (!IndexedEnchantmentTags.isLootOnly(e) && (book || e.value().isPrimaryItem(stack)) && !(gilded && e.is(Enchantments.UNBREAKING))) {
+            if (!IndexedEnchantmentTags.isShelfOnly(e) && (book || e.value().isPrimaryItem(stack)) && !(gilded && e.is(Enchantments.UNBREAKING))) {
                 pool.add(e);
             }
         }));
@@ -190,7 +190,7 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
         }
         // The boost can push gear over its cap: Overcharged gear never gets Mending
         List<Holder<Enchantment>> pool = registries.lookupOrThrow(Registries.ENCHANTMENT).get(EnchantmentTags.IN_ENCHANTING_TABLE)
-                .map(set -> set.stream().filter(e -> !IndexedEnchantmentTags.isLootOnly(e)).toList()).orElse(List.of());
+                .map(set -> set.stream().filter(e -> !IndexedEnchantmentTags.isShelfOnly(e)).toList()).orElse(List.of());
         return Overcharge.replaceMendingIfOvercharged(stack, boosted, pool, random);
     }
 
@@ -206,7 +206,7 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
     }
 
     public static int wearChance(MechanicSettings settings, Holder<Enchantment> enchantment) {
-        return IndexedEnchantmentTags.isLootOnly(enchantment) ? settings.dnt_book_wear_chance : settings.book_wear_chance;
+        return IndexedEnchantmentTags.isShelfOnly(enchantment) ? settings.dnt_book_wear_chance : settings.book_wear_chance;
     }
 
     /** Each copied book has a chance to lose a level of the copied enchantment, and disappears with its last one. With D&T enchantments the chance is higher.

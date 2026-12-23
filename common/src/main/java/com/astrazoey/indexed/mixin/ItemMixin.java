@@ -1,6 +1,7 @@
 package com.astrazoey.indexed.mixin;
 
 import com.astrazoey.indexed.EnchantingType;
+import com.astrazoey.indexed.EnchantingTypes;
 import com.astrazoey.indexed.MaxEnchantingSlots;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.item.Item;
@@ -20,7 +21,7 @@ public abstract class ItemMixin implements MaxEnchantingSlots {
 
     @Override
     public EnchantingType getEnchantingType(ItemStack stack) {
-        return enchantingType;
+        return enchantingType != null ? enchantingType : EnchantingTypes.automatic(stack);
     }
 
     @Override

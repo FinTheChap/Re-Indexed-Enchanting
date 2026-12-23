@@ -1,5 +1,10 @@
 package com.astrazoey.indexed;
 
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantable;
+
 public class EnchantingTypes {
     public static final EnchantingType GENERIC;
 
@@ -45,6 +50,21 @@ public class EnchantingTypes {
 
     //Conjuring Types
     public static final EnchantingType SOUL_ALLOY;
+
+    /** For gear of other mods that isn't in the config, null for anything else. */
+    public static EnchantingType automatic(ItemStack stack) {
+        String mod = BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace();
+        if (mod.equals("minecraft") || mod.equals(Constants.MOD_ID) || !stack.has(DataComponents.MAX_DAMAGE)) {
+            return null;
+        }
+        Enchantable enchantable = stack.get(DataComponents.ENCHANTABLE);
+        return new EnchantingType(new EnchantingType.Settings().maxEnchantingSlots(automaticSlots(enchantable == null ? 0 : enchantable.value())).repairScaling(0.5f));
+    }
+
+    /** Close to the vanilla tiers: diamond (10) 13, iron (14) 15, gold (22 and 25) 19 and 20. */
+    static int automaticSlots(int enchantability) {
+        return Math.min(8 + enchantability / 2, 20);
+    }
 
     static {
         GENERIC = new EnchantingType(new EnchantingType.Settings().maxEnchantingSlots(5).repairScaling(0.2f));

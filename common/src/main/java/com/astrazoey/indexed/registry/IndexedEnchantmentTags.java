@@ -25,6 +25,12 @@ public final class IndexedEnchantmentTags {
         return enchantment.is(LOOT_ONLY);
     }
 
+    /** Enchantments the table only copies from shelf books, which always wear out: {@link #LOOT_ONLY} and those of other mods. */
+    public static boolean isShelfOnly(Holder<Enchantment> enchantment) {
+        return isLootOnly(enchantment) || enchantment.unwrapKey().map(key -> key.identifier().getNamespace())
+                .filter(mod -> !mod.equals(Identifier.DEFAULT_NAMESPACE) && !mod.equals(Constants.MOD_ID)).isPresent();
+    }
+
     /** Villager types with their own librarian books (tags indexed:trades/...). */
     public static final java.util.List<String> VILLAGER_BIOMES = java.util.List.of("desert", "jungle", "plains", "savanna", "snow", "swamp", "taiga");
 
