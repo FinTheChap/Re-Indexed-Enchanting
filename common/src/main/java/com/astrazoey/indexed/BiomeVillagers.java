@@ -1,5 +1,6 @@
 package com.astrazoey.indexed;
 
+import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -59,6 +60,12 @@ public final class BiomeVillagers {
             return VillagerType.TAIGA;
         }
         return byTemperature(biome.value().getBaseTemperature());
+    }
+
+    /** The name of a villager type with books and catches. Types added by other mods have none, so they use the type that fits the biome. */
+    public static String knownType(ResourceKey<VillagerType> type, Holder<Biome> biome) {
+        String name = type.identifier().getPath();
+        return IndexedEnchantmentTags.VILLAGER_BIOMES.contains(name) ? name : typeOf(biome).identifier().getPath();
     }
 
     /** Vanilla: snowy biomes 0 and below, taigas 0.2 to 0.3, plains 0.8, jungles 0.95, savannas and deserts 2. */

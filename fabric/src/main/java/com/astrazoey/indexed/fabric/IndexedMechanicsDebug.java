@@ -851,6 +851,35 @@ final class IndexedMechanicsDebug {
         }
         check("vanilla biomes with another villager than before", 0, changed);
         modded.forEach((group, names) -> say("  modded " + group + " " + names.size() + ": " + names));
+        // Everything other mods put into vanilla's lists can be fished
+        BlockPos water = new BlockPos(8, 250, 8);
+        FakePlayer angler = FakePlayer.get(level);
+        angler.setPos(Vec3.atCenterOf(water));
+        angler.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.FISHING_ROD));
+        FishingHook hook = hook(angler, water, 0);
+        var seeds = net.minecraft.util.RandomSource.create(27);
+        for (String group : new String[]{"junk", "treasure"}) {
+            var missing = new java.util.HashSet<Item>();
+            for (int i = 0; i < 3000; i++) lootTable("minecraft:gameplay/fishing/" + group).getRandomItems(hookParams(hook, 0), seeds.nextLong()).forEach(s -> missing.add(s.getItem()));
+            say("  vanilla " + group + " list: " + missing.size() + " items, added by the test pack: " + missing.contains(Items.SPONGE));
+            for (int i = 0; i < 60000; i++) lootTable("indexed:gameplay/fishing").getRandomItems(hookParams(hook, 0), seeds.nextLong()).forEach(s -> missing.remove(s.getItem()));
+            check("vanilla " + group + " that can't be fished", "[]", missing.toString());
+        }
+        hook.discard();
+        // A villager type of another mod, in a taiga
+        setBiome(new BlockPos(8, 200, 8), "minecraft:taiga");
+        var taiga = registry.getOrThrow(com.astrazoey.indexed.registry.IndexedEnchantmentTags.biomeTrades("taiga"));
+        int unknownBooks = 0, unknownFitting = 0;
+        for (int i = 0; i < 40; i++) {
+            Villager unknown = villager(VillagerType.PLAINS, VillagerProfession.LIBRARIAN);
+            unknown.setVillagerData(unknown.getVillagerData().withType(net.minecraft.core.Holder.direct(new VillagerType())));
+            for (ItemStack book : books(unknown).get(1)) {
+                unknownBooks++;
+                if (EnchantmentHelper.getEnchantmentsForCrafting(book).keySet().stream().allMatch(e -> e.is(taiga.key()))) unknownFitting++;
+            }
+        }
+        check("unknown villager type in a taiga sells taiga books", true, unknownBooks > 0 && unknownFitting == unknownBooks);
+        setBiome(new BlockPos(8, 200, 8), "minecraft:plains");
         if (modded.values().stream().noneMatch(names -> names.contains("desert_canyon"))) {
             return;
         }

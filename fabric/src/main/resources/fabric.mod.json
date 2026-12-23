@@ -40,6 +40,13 @@
 		"java": ">=${java_version}",
 		"fabric-api": "*"
 	},
+	"conflicts": {
+		"easymagic": "*",
+		"enchantinginfuser": "*",
+		"easyanvils": "*",
+		"grindenchantments": "*",
+		"universalenchants": "*"
+	},
 	"suggests": {
 		"mr_dungeons_andtaverns": "*",
 		"modmenu": "*"

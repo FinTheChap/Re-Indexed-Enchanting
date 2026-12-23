@@ -84,7 +84,7 @@ public final class Fishing {
     /** "sea" for oceans, beaches and rivers, otherwise the type of villager living there. */
     public static String biome(Holder<Biome> biome) {
         return biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_BEACH) || biome.is(BiomeTags.IS_RIVER)
-                ? "sea" : VillagerType.byBiome(biome).identifier().getPath();
+                ? "sea" : BiomeVillagers.knownType(VillagerType.byBiome(biome), biome);
     }
 
     /** The best book level goes from II to V with the power, the lowest from I to III. */

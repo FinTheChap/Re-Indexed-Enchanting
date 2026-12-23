@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.loot;
 
+import com.astrazoey.indexed.BiomeVillagers;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
 import com.mojang.serialization.Codec;
@@ -85,8 +86,12 @@ public record VillagerBookFunction(Optional<HolderSet<Enchantment>> options, int
     }
 
     private static Optional<HolderSet<Enchantment>> biomeBooks(Villager villager) {
+        var enchantments = villager.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         return villager.getVillagerData().type().unwrapKey()
-                .flatMap(type -> villager.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(IndexedEnchantmentTags.biomeTrades(type.identifier().getPath())))
+                .flatMap(type -> enchantments.get(IndexedEnchantmentTags.biomeTrades(type.identifier().getPath())))
+                // Types added by other mods have no list
+                .or(() -> enchantments.get(IndexedEnchantmentTags.biomeTrades(
+                        BiomeVillagers.typeOf(villager.level().getBiome(villager.blockPosition())).identifier().getPath())))
                 .map(set -> set);
     }
 

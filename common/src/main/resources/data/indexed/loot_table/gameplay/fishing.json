@@ -11,7 +11,7 @@
         },
         {
           "type": "minecraft:loot_table",
-          "value": "indexed:gameplay/fishing/junk",
+          "value": "minecraft:gameplay/fishing/junk",
           "weight": 15,
           "quality": -1
         },

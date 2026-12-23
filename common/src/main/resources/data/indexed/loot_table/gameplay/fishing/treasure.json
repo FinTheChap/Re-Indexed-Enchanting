@@ -6,7 +6,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:book",
-          "weight": 25,
+          "weight": 17,
           "modifier": {
             "type": "indexed:fishing_book",
             "max_level": 5
@@ -85,59 +85,19 @@
           }
         },
         {
-          "type": "minecraft:item",
-          "name": "minecraft:name_tag",
-          "weight": 8
-        },
-        {
-          "type": "minecraft:item",
-          "name": "minecraft:saddle",
-          "weight": 8
-        },
-        {
-          "type": "minecraft:item",
-          "name": "minecraft:bow",
-          "weight": 8,
-          "modifier": [
-            {
-              "type": "minecraft:set_damage",
-              "damage": {
-                "type": "minecraft:uniform",
-                "min": 0.0,
-                "max": 0.25
-              }
+          "type": "minecraft:loot_table",
+          "value": "minecraft:gameplay/fishing/treasure",
+          "weight": 48,
+          "modifier": {
+            "type": "minecraft:filtered",
+            "item_filter": {
+              "items": "minecraft:enchanted_book"
             },
-            {
-              "type": "minecraft:enchant_with_levels",
-              "levels": 30,
-              "options": "#minecraft:on_random_loot"
+            "on_pass": {
+              "type": "indexed:fishing_book",
+              "max_level": 5
             }
-          ]
-        },
-        {
-          "type": "minecraft:item",
-          "name": "minecraft:fishing_rod",
-          "weight": 8,
-          "modifier": [
-            {
-              "type": "minecraft:set_damage",
-              "damage": {
-                "type": "minecraft:uniform",
-                "min": 0.0,
-                "max": 0.25
-              }
-            },
-            {
-              "type": "minecraft:enchant_with_levels",
-              "levels": 30,
-              "options": "#minecraft:on_random_loot"
-            }
-          ]
-        },
-        {
-          "type": "minecraft:item",
-          "name": "minecraft:nautilus_shell",
-          "weight": 8
+          }
         }
       ],
       "rolls": 1

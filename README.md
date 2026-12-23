@@ -145,6 +145,20 @@ Villagers and fishing also work with biomes added by other mods and datapacks. A
 
 If a biome ends up in the wrong group, a datapack can fix it with the biome tags `indexed:villager_type/<type>`. The types are `desert`, `jungle`, `plains`, `savanna`, `snow`, `swamp` and `taiga`.
 
+## Incompatible mods
+
+These mods change the same parts of the game, so don't use them together with this one:
+
+| Mod | Conflict |
+|---|---|
+| Easy Magic | Enchanting table |
+| Enchanting Infuser | Enchanting table |
+| Easy Anvils | Anvil |
+| Grind Enchantments | Grindstone |
+| Universal Enchants | Which enchantments can be combined |
+
+The game still starts with them, but the log shows a warning.
+
 ## Building it yourself
 
 You need Java 25.
