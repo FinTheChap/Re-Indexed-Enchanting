@@ -113,8 +113,144 @@ final class IndexedMechanicsDebug {
         section("grindstone", IndexedMechanicsDebug::grindstone);
         section("combat", IndexedMechanicsDebug::combat);
         section("mob gear", IndexedMechanicsDebug::mobGear);
+        section("switches", IndexedMechanicsDebug::switches);
         say("== mechanics done, failures: " + failures);
         return failures == 0 ? 1 : 0;
+    }
+
+    /** Whether every switch in the config does what it says. Also right with other settings, unlike the checks above. */
+    static int runSwitches(CommandContext<CommandSourceStack> context) {
+        ctx = context;
+        level = context.getSource().getLevel();
+        registry = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        failures = 0;
+        section("switches", IndexedMechanicsDebug::switches);
+        say("== mechanics done, failures: " + failures);
+        return failures == 0 ? 1 : 0;
+    }
+
+    private static void switches() {
+        var settings = com.astrazoey.indexed.MechanicSettings.get();
+        var startup = com.astrazoey.indexed.MechanicSettings.startup();
+        FakePlayer player = FakePlayer.get(level);
+
+        placeTable(level, TABLE, 15, 5, i -> stack(Items.ENCHANTED_BOOK, Enchantments.LOOTING, 5));
+        boolean marked = true, unmarked = true, vanillaPrice = true;
+        for (int i = 0; i < 60; i++) {
+            EnchantmentMenu menu = new EnchantmentMenu(1, player.getInventory(), ContainerLevelAccess.create(level, TABLE));
+            menu.getSlot(1).set(new ItemStack(Items.LAPIS_LAZULI, 64));
+            menu.getSlot(0).set(new ItemStack(Items.DIAMOND_SWORD));
+            player.experienceLevel = 100;
+            if (!menu.clickMenuButton(player, i % 3)) continue;
+            boolean mark = menu.getSlot(0).getItem().has(IndexedDataComponents.TABLE_ENCHANTED);
+            marked &= mark;
+            unmarked &= !mark;
+            vanillaPrice &= player.experienceLevel == 99 - i % 3 && menu.getSlot(1).getItem().getCount() == 63 - i % 3;
+            menu.getSlot(0).set(ItemStack.EMPTY);
+            menu.getSlot(1).set(ItemStack.EMPTY);
+        }
+        check("new_enchanting_table", true, settings.new_enchanting_table ? marked : unmarked && vanillaPrice);
+        int copies = 0;
+        for (EnchantingTableOffer offer : rolls(Items.DIAMOND_SWORD, 100)) copies += offer.copies().size();
+        check("shelf_copies", settings.shelf_copies, copies > 0);
+        clearTable(level, TABLE);
+
+        check("material_repairs", settings.material_repairs, !anvil(damaged(stack(Items.DIAMOND_SWORD)), new ItemStack(Items.DIAMOND)).equals("none"));
+        check("Vitalis always repairs", true, !anvil(damaged(stack(Items.DIAMOND_SWORD, Enchantments.SHARPNESS, 1)), new ItemStack(IndexedItems.VITALIS, 64)).equals("none"));
+        String combined = anvil(stack(Items.DIAMOND_SWORD, Enchantments.SHARPNESS, 2), stack(Items.ENCHANTED_BOOK, Enchantments.SHARPNESS, 1));
+        check("new_anvil_costs", settings.new_anvil_costs, combined.equals("5/0/true"));
+        check("the anvil still combines: " + combined, true, combined.endsWith("/0/true"));
+        BlockPos pos = new BlockPos(0, 200, 0);
+        level.setBlockAndUpdate(pos, Blocks.DAMAGED_ANVIL.defaultBlockState());
+        ItemStack iron = new ItemStack(Items.IRON_BLOCK, 3);
+        player.setItemInHand(InteractionHand.MAIN_HAND, iron);
+        level.getBlockState(pos).useItemOn(iron, level, player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+        check("anvil_block_repair", settings.anvil_block_repair, level.getBlockState(pos).is(Blocks.CHIPPED_ANVIL));
+        level.removeBlock(pos, false);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        String ground = grind(stack(Items.DIAMOND_SWORD, Enchantments.SHARPNESS, 5), ItemStack.EMPTY);
+        check("new_grindstone (" + ground + ")", settings.new_grindstone, !ground.startsWith("0/"));
+
+        int books = 0;
+        var brush = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).withParameter(LootContextParams.TOOL, new ItemStack(Items.BRUSH))
+                .withParameter(LootContextParams.THIS_ENTITY, player).create(LootContextParamSets.ARCHAEOLOGY);
+        for (int i = 0; i < 400; i++) {
+            for (ItemStack stack : lootTable("minecraft:archaeology/trail_ruins_rare").getRandomItems(brush, level.getRandom().nextLong())) if (stack.is(Items.ENCHANTED_BOOK)) books++;
+        }
+        check("structure_books, Trail Ruins", settings.structure_books, books > 0);
+        books = 0;
+        var chest = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST);
+        for (int i = 0; i < 300; i++) {
+            for (ItemStack stack : lootTable("minecraft:chests/ruined_portal").getRandomItems(chest, level.getRandom().nextLong())) if (stack.is(Items.ENCHANTED_BOOK)) books++;
+        }
+        check("structure_books, Ruined Portal", settings.structure_books, books > 0);
+        BoundingBox box = BoundingBox.orientBox(8, 220, 8, -4, -1, 0, 14, 11, 15, Direction.NORTH);
+        var generator = level.getChunkSource().getGenerator();
+        new StrongholdPieces.Library(0, RandomSource.create(5L), box, Direction.NORTH).postProcess(level, level.structureManager(), generator, RandomSource.create(5L), BoundingBox.infinite(), new ChunkPos(0, 0), BlockPos.ZERO);
+        check("stronghold_display", settings.stronghold_display, BlockPos.betweenClosedStream(box).anyMatch(p -> level.getBlockState(p).is(Blocks.OBSIDIAN)));
+        for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+            if (level.getBlockEntity(p) instanceof net.minecraft.world.Clearable clearable) clearable.clearContent();
+            level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
+        }
+        Runnable clearChests = () -> BlockPos.betweenClosedStream(-2, level.getMinY(), -2, 12, level.getMaxY(), 12).filter(p -> level.getBlockState(p).is(Blocks.CHEST)).map(BlockPos::immutable).toList().forEach(p -> level.removeBlock(p, false));
+        clearChests.run();
+        new SwampHutPiece(RandomSource.create(3L), 0, 0).postProcess(level, level.structureManager(), generator, RandomSource.create(3L), BoundingBox.infinite(), new ChunkPos(0, 0), BlockPos.ZERO);
+        check("a swamp hut was placed", true, BlockPos.betweenClosedStream(-2, level.getMinY(), -2, 12, level.getMaxY(), 12).anyMatch(p -> level.getBlockState(p).is(Blocks.CRAFTING_TABLE)));
+        check("swamp_hut_chest", settings.swamp_hut_chest, BlockPos.betweenClosedStream(-2, level.getMinY(), -2, 12, level.getMaxY(), 12).anyMatch(p -> level.getBlockState(p).is(Blocks.CHEST)));
+        clearChests.run();
+
+        // Real catches: vanilla fishing never gives these
+        BlockPos water = new BlockPos(8, 240, 8);
+        for (BlockPos p : BlockPos.betweenClosed(water.offset(-3, -2, -3), water.offset(3, 0, 3))) level.setBlock(p, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+        player.setPos(8.5, 242, 8.5);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.GLOW_INK_SAC, 64));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.FISHING_ROD));
+        var modern = java.util.Set.of(Items.EXPERIENCE_BOTTLE, Items.PRISMARINE_SHARD, Items.CLAY_BALL, Items.IRON_NUGGET, Items.IRON_INGOT, Items.GOLD_NUGGET, Items.GOLD_INGOT);
+        int found = 0, caught = 0;
+        try {
+            var nibble = FishingHook.class.getDeclaredField("nibble");
+            nibble.setAccessible(true);
+            var openWater = FishingHook.class.getDeclaredField("openWater");
+            openWater.setAccessible(true);
+            for (int i = 0; i < 300; i++) {
+                FishingHook hook = hook(player, water, 0);
+                nibble.setInt(hook, 40);
+                openWater.setBoolean(hook, true);
+                hook.retrieve(new ItemStack(Items.FISHING_ROD));
+                for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(water).inflate(8))) {
+                    caught++;
+                    if (modern.contains(item.getItem().getItem())) found++;
+                    item.discard();
+                }
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        check("something is caught every time", 300, caught);
+        check("new_fishing (" + found + " of 300)", settings.new_fishing, found > 0);
+        check("bait_power", settings.new_fishing && settings.bait_power, player.getOffhandItem().getCount() < 64);
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        for (BlockPos p : BlockPos.betweenClosed(water.offset(-3, -2, -3), water.offset(3, 0, 3))) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        collectXp(new AABB(water).inflate(8));
+
+        boolean night = level.isDarkOutside() && !level.environmentAttributes().getDimensionValue(net.minecraft.world.attribute.EnvironmentAttributes.MONSTERS_BURN);
+        check("night_xp" + (night ? "" : " (day)"), settings.night_xp && night ? 5 * settings.night_xp_multiplier : 5, spawnXp(EntityTypes.ZOMBIE, EntitySpawnReason.NATURAL, 250));
+        check("natural_sculk_xp", settings.natural_sculk_xp ? 1 : 0, sculkXp(Blocks.SCULK.defaultBlockState(), stack(Items.DIAMOND_HOE, Enchantments.SILK_TOUCH, 1)));
+        for (String recipe : new String[]{"experience_bottle", "experience_bottle_brewing", "netherite_scrap"}) {
+            check("recipe " + recipe, settings.isRecipeOn(recipe.startsWith("exp") ? "xp_bottle_recipes" : "netherite_scrap_recipe"),
+                    level.recipeAccess().byKey(ResourceKey.create(Registries.RECIPE, CommonClass.id(recipe))).isPresent());
+        }
+
+        int trims = 0;
+        for (int i = 0; i < 400; i++) {
+            if (com.astrazoey.indexed.MobGear.maybeTrim(new ItemStack(Items.IRON_HELMET), level.registryAccess(), level.getRandom()).has(DataComponents.TRIM)) trims++;
+        }
+        check("varied_mob_gear", settings.varied_mob_gear && settings.armor_trim_chance > 0, trims > 0);
+        check("higher_drop_chance", startup.higher_drop_chance ? startup.mob_drop_chance / 100F : 0.085F, EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND).getDropChances().byEquipment(EquipmentSlot.HEAD));
+        ItemStack helmet = new ItemStack(Items.CHAINMAIL_HELMET);
+        check("chainmail_bonus", startup.chainmail_bonus ? 3 : 2, (int) helmet.get(DataComponents.ATTRIBUTE_MODIFIERS).compute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 0, EquipmentSlot.HEAD));
+        check("blast_protection_change", settings.blast_protection_change, registry.getOrThrow(Enchantments.BLAST_PROTECTION).value().getEffects(EnchantmentEffectComponents.ATTRIBUTES).isEmpty());
     }
 
     private static void section(String name, Runnable checks) {
@@ -568,7 +704,7 @@ final class IndexedMechanicsDebug {
         }
 
         new SwampHutPiece(RandomSource.create(3L), 0, 0).postProcess(level, level.structureManager(), generator, RandomSource.create(3L), everywhere, new ChunkPos(0, 0), BlockPos.ZERO);
-        BlockPos chest = BlockPos.betweenClosedStream(-2, level.getMinY(), -2, 12, level.getMinY() + 40, 12).filter(p -> level.getBlockState(p).is(Blocks.CHEST)).map(BlockPos::immutable).findFirst().orElse(null);
+        BlockPos chest = BlockPos.betweenClosedStream(-2, level.getMinY(), -2, 12, level.getMaxY(), 12).filter(p -> level.getBlockState(p).is(Blocks.CHEST)).map(BlockPos::immutable).findFirst().orElse(null);
         check("swamp hut has a chest with its own loot", CommonClass.SWAMP_HUT_CHEST, chest != null && level.getBlockEntity(chest) instanceof ChestBlockEntity c ? c.getLootTable() : null);
         check("chest next to the crafting table", true, chest != null && Direction.Plane.HORIZONTAL.stream().anyMatch(d -> level.getBlockState(chest.relative(d)).is(Blocks.CRAFTING_TABLE)));
     }
@@ -601,7 +737,7 @@ final class IndexedMechanicsDebug {
                 var findItems = new java.util.HashSet<Item>();
                 for (int i = 0; i < 400; i++) findTable.getRandomItems(hookParams(hook, 0), seeds.nextLong()).forEach(s -> findItems.add(s.getItem()));
                 findItems.remove(Items.NAUTILUS_SHELL); // also normal treasure
-                var treasure = lootTable("minecraft:gameplay/fishing/treasure");
+                var treasure = lootTable("indexed:gameplay/fishing/treasure");
                 for (int i = 0; i < n; i++) {
                     for (ItemStack stack : treasure.getRandomItems(hookParams(hook, 0), seeds.nextLong())) {
                         if (findItems.contains(stack.getItem())) finds++;
@@ -639,7 +775,7 @@ final class IndexedMechanicsDebug {
 
             int highest = 0;
             for (int i = 0; i < 2000; i++) {
-                for (ItemStack stack : lootTable("minecraft:gameplay/fishing/treasure").getRandomItems(hookParams(hook, 0), seeds.nextLong())) {
+                for (ItemStack stack : lootTable("indexed:gameplay/fishing/treasure").getRandomItems(hookParams(hook, 0), seeds.nextLong())) {
                     if (stack.is(Items.ENCHANTED_BOOK)) highest = Math.max(highest, EnchantmentHelper.getEnchantmentsForCrafting(stack).entrySet().iterator().next().getIntValue());
                 }
             }
@@ -708,7 +844,7 @@ final class IndexedMechanicsDebug {
         int n = 10000, fishes = 0, mids = 0;
         var seeds = net.minecraft.util.RandomSource.create(26);
         for (int i = 0; i < n; i++) {
-            for (ItemStack stack : lootTable("minecraft:gameplay/fishing").getRandomItems(hookParams(hook, luck), seeds.nextLong())) {
+            for (ItemStack stack : lootTable("indexed:gameplay/fishing").getRandomItems(hookParams(hook, luck), seeds.nextLong())) {
                 if (stack.is(net.minecraft.tags.ItemTags.FISHES)) fishes++;
                 if (stack.is(Items.CLAY_BALL) || stack.is(Items.INK_SAC) || stack.is(Items.EXPERIENCE_BOTTLE)) mids++; // 47 of 100 mid-tier catches
             }

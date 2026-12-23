@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.mixin;
 
+import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.AnvilRepair;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
@@ -24,7 +25,7 @@ public abstract class AnvilBlockMixin extends FallingBlock {
 
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if (!stack.is(Items.IRON_BLOCK) || AnvilRepair.repaired(state) == null) {
+        if (!MechanicSettings.forSide(level.isClientSide()).anvil_block_repair || !stack.is(Items.IRON_BLOCK) || AnvilRepair.repaired(state) == null) {
             return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
         }
         if (!level.isClientSide()) {

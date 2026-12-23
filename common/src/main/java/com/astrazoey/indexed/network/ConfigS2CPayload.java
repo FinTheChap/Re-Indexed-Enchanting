@@ -16,7 +16,7 @@ import net.minecraft.resources.Identifier;
  * Server config the client needs: per-item enchanting caps, and the linear XP settings
  * (so the client XP bar matches the server, e.g. on servers with enable_linear_xp=false).
  */
-public record ConfigS2CPayload(Map<String, EnchantabilityConfig> configList, boolean linearXp, int linearXpAmount) implements CustomPacketPayload {
+public record ConfigS2CPayload(Map<String, EnchantabilityConfig> configList, boolean linearXp, int linearXpAmount, String mechanics) implements CustomPacketPayload {
     public static final Identifier CONFIG_PAYLOAD_ID = Identifier.fromNamespaceAndPath(Constants.MOD_ID, "config");
     public static final Type<ConfigS2CPayload> ID = new Type<>(CONFIG_PAYLOAD_ID);
 
@@ -61,10 +61,11 @@ public record ConfigS2CPayload(Map<String, EnchantabilityConfig> configList, boo
                     MAP_CODEC, ConfigS2CPayload::configList,
                     ByteBufCodecs.BOOL, ConfigS2CPayload::linearXp,
                     ByteBufCodecs.VAR_INT, ConfigS2CPayload::linearXpAmount,
+                    ByteBufCodecs.STRING_UTF8, ConfigS2CPayload::mechanics,
                     ConfigS2CPayload::new);
 
     public static ConfigS2CPayload fromConfig(com.astrazoey.indexed.IndexedConfig config) {
-        return new ConfigS2CPayload(config.getConfigList(), config.isEnableLinearXp(), config.getLinearXpAmount());
+        return new ConfigS2CPayload(config.getConfigList(), config.isEnableLinearXp(), config.getLinearXpAmount(), config.getMechanics().toJson());
     }
 
 

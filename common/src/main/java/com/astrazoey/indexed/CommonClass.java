@@ -91,8 +91,11 @@ public class CommonClass {
     public static void loadConfig() {
         Constants.LOG.info("Loading Indexed configuration...");
         config = IndexedConfig.load();
+        MechanicSettings.setLocal(config.getMechanics());
         config.registerConfigListItems();
     }
+
+    public static final ResourceKey<net.minecraft.world.level.storage.loot.LootTable> FISHING = ResourceKey.create(Registries.LOOT_TABLE, id("gameplay/fishing"));
 
     public static IndexedConfig getConfig() {
         return config;

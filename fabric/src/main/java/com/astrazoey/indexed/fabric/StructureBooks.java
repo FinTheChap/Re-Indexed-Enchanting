@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.fabric;
 
+import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
@@ -26,7 +27,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Enchanted books found in structures: half have one of the structure's own enchantments
+ * Enchanted books found in structures: half (configurable) have one of the structure's own enchantments
  * (tags indexed:structure_books/...), half a random one; 65% and 35% in Trail Ruins. With Dungeons and Taverns, 1 in 4 of a structure's own
  * books is one of its D&T enchantments (tags indexed:structure_books/dnt/...).
  */
@@ -34,7 +35,6 @@ public final class StructureBooks {
 
     static final Map<ResourceKey<LootTable>, String> THEMES = new HashMap<>();
 
-    private static final float THEMED_CHANCE = 0.5F;
     private static final float TRAIL_RUINS_THEMED_CHANCE = 0.65F;
     private static final float DNT_CHANCE = 0.25F;
 
@@ -75,13 +75,13 @@ public final class StructureBooks {
     }
 
     static float themedChance(String theme) {
-        return theme.equals("trail_ruins") ? TRAIL_RUINS_THEMED_CHANCE : THEMED_CHANCE;
+        return theme.equals("trail_ruins") ? TRAIL_RUINS_THEMED_CHANCE : MechanicSettings.get().structure_book_chance / 100F;
     }
 
     public static void register() {
         // Trail Ruins have no chests: a book joins the rare brushing finds, as likely as each of the others
         LootTableEvents.MODIFY.register((key, table, source, registries) -> {
-            if (BuiltInLootTables.TRAIL_RUINS_ARCHAEOLOGY_RARE.equals(key)) {
+            if (MechanicSettings.get().structure_books && BuiltInLootTables.TRAIL_RUINS_ARCHAEOLOGY_RARE.equals(key)) {
                 table.modifyPools(pool -> pool.add(LootItem.lootTableItem(Items.ENCHANTED_BOOK))); // enchanted below
             }
         });
@@ -96,6 +96,9 @@ public final class StructureBooks {
 
     private static void reroll(ItemStack book, String theme, HolderLookup.RegistryLookup<Enchantment> enchantments, RandomSource random) {
         ItemEnchantments current = EnchantmentHelper.getEnchantmentsForCrafting(book);
+        if (!MechanicSettings.get().structure_books && !current.isEmpty()) {
+            return; // Trail Ruins books are still blank until the next /reload
+        }
         if (current.keySet().stream().anyMatch(IndexedEnchantmentTags::isLootOnly)) {
             return; // placed there by Dungeons and Taverns itself
         }

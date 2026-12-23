@@ -1,0 +1,7 @@
+Based on "Enchanted Books: Re-covered" by carl_classic
+https://modrinth.com/resourcepack/enchanted-books-re-covered
+
+The original pack is licensed CC-BY-NC-ND-4.0. It is included here in an edited form with permission.
+It is not covered by Indexed's MIT license.
+
+Changes: covers for the Dungeons and Taverns enchantments and Forgery were added, and covers now show at every level.

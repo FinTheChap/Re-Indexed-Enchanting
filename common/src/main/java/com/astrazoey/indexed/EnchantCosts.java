@@ -14,10 +14,6 @@ import org.jspecify.annotations.Nullable;
  */
 public final class EnchantCosts {
 
-    /** Highest level price of a single anvil use. */
-    public static final int MAX_ANVIL_COST = 30;
-    private static final int FORGERY_DISCOUNT = 5;
-
     private EnchantCosts() {
     }
 
@@ -44,14 +40,14 @@ public final class EnchantCosts {
         return total(EnchantmentHelper.getEnchantmentsForCrafting(stack));
     }
 
-    /** Combining: the output's total, 1 to 30, minus 5 per Forgery level (never below 1). */
-    public static int combineLevels(int total, int forgeryLevel) {
-        return Math.max(1, Math.min(total, MAX_ANVIL_COST) - forgeryLevel * FORGERY_DISCOUNT);
+    /** Combining: the output's total, 1 to 30, minus 5 per Forgery level (both configurable) (never below 1). */
+    public static int combineLevels(int total, int forgeryLevel, MechanicSettings settings) {
+        return Math.max(1, Math.min(total, settings.anvil_max_cost) - forgeryLevel * settings.forgery_discount);
     }
 
     /** Grindstone: a fifth of the total as levels of XP. With enchantments from the table a tenth, and never more than was paid. */
-    public static int grindstoneXp(int total, @Nullable Integer tableLevelsPaid, int xpPerLevel) {
-        return tableLevelsPaid == null ? total * xpPerLevel / 5 : Math.min(total * xpPerLevel / 10, tableLevelsPaid * xpPerLevel);
+    public static int grindstoneXp(int total, @Nullable Integer tableLevelsPaid, int xpPerLevel, MechanicSettings settings) {
+        return tableLevelsPaid == null ? total * xpPerLevel * settings.grindstone_xp / 100 : Math.min(total * xpPerLevel * settings.grindstone_table_xp / 100, tableLevelsPaid * xpPerLevel);
     }
 
     /** The table levels paid for a combined item. Enchantments from elsewhere count for a tenth of their price. */
@@ -60,7 +56,7 @@ public final class EnchantCosts {
     }
 
     /** Repairing with the item's own material: half the total, rounded up, with the same limits. */
-    public static int repairLevels(int total, int forgeryLevel) {
-        return combineLevels(Math.ceilDiv(total, 2), forgeryLevel);
+    public static int repairLevels(int total, int forgeryLevel, MechanicSettings settings) {
+        return combineLevels(Math.ceilDiv(total, 2), forgeryLevel, settings);
     }
 }

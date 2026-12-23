@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.mixin;
 
+import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.CommonClass;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
@@ -27,6 +28,9 @@ public abstract class SwampHutChestMixin extends StructurePiece {
     @Inject(method = "postProcess", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/structure/structures/SwampHutPiece;spawnCat(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;)V"))
     private void indexed$addChest(WorldGenLevel level, StructureManager structureManager, ChunkGenerator generator, RandomSource random,
                                   BoundingBox chunkBB, ChunkPos chunkPos, BlockPos referencePos, CallbackInfo ci) {
+        if (!MechanicSettings.get().swamp_hut_chest) {
+            return;
+        }
         this.createChest(level, chunkBB, random, 2, 2, 6, CommonClass.SWAMP_HUT_CHEST);
     }
 }

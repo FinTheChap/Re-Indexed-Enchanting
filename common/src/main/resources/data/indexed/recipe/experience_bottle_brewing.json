@@ -1,4 +1,10 @@
 {
+  "fabric:load_conditions": [
+    {
+      "condition": "indexed:setting",
+      "setting": "xp_bottle_recipes"
+    }
+  ],
   "type": "minecraft:brewing",
   "input": {
     "item": "minecraft:splash_potion",

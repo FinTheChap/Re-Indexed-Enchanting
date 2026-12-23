@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.fabric.client.mixin;
 
+import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.fabric.client.ClientEnchantingPreview;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -29,12 +30,12 @@ public abstract class EnchantmentScreenMixin extends AbstractContainerScreen<Enc
 
     @Unique
     private int indexed$price(int button) {
-        return Math.ceilDiv(this.menu.costs[button], 10);
+        return MechanicSettings.forSide(true).new_enchanting_table ? Math.ceilDiv(this.menu.costs[button], 10) : button + 1;
     }
 
     @ModifyArg(method = "extractBackground", index = 1, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
     private Identifier indexed$slotIcon(Identifier sprite, @Local(name = "i") int button) {
-        if (!sprite.getPath().startsWith("container/enchanting_table/level_")) {
+        if (!MechanicSettings.forSide(true).new_enchanting_table || !sprite.getPath().startsWith("container/enchanting_table/level_")) {
             return sprite;
         }
         String icon = ClientEnchantingPreview.icon(ClientEnchantingPreview.get(this.menu.containerId, button));

@@ -58,10 +58,22 @@ public final class Fishing {
     }
 
     public static float power(Player player, BlockPos pos) {
+        if (!isBaitOn(player.level())) {
+            return 0;
+        }
         return power(bait(player.getOffhandItem()), player.getLuck(), isFullMoon(player.level(), pos));
     }
 
+    /** Whether bait does anything: part of the new fishing, with its own switch. */
+    public static boolean isBaitOn(Level level) {
+        MechanicSettings settings = MechanicSettings.forSide(level.isClientSide());
+        return settings.new_fishing && settings.bait_power;
+    }
+
     public static int seaLuck(FishingHook hook, Player player, int enchantment) {
+        if (!MechanicSettings.get().fishing_weather_boost) {
+            return enchantment;
+        }
         return seaLuck(enchantment, hook.level().isRainingAt(hook.blockPosition().above()), player.hasEffect(MobEffects.CONDUIT_POWER));
     }
 

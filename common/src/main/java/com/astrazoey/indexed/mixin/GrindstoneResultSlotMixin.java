@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.mixin;
 
+import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.EnchantCosts;
 import com.astrazoey.indexed.registry.IndexedDataComponents;
 import net.minecraft.world.entity.player.Player;
@@ -33,11 +34,14 @@ public class GrindstoneResultSlotMixin {
 
     @Inject(method = "getExperienceAmount", at = @At("HEAD"), cancellable = true)
     private void indexed$xpFromPrice(Level level, CallbackInfoReturnable<Integer> cir) {
+        if (!MechanicSettings.get().new_grindstone) {
+            return;
+        }
         cir.setReturnValue(indexed$xp(this.this$0.getSlot(0).getItem()) + indexed$xp(this.this$0.getSlot(1).getItem()));
     }
 
     @Unique
     private int indexed$xp(ItemStack stack) {
-        return EnchantCosts.grindstoneXp(EnchantCosts.total(stack), stack.get(IndexedDataComponents.TABLE_ENCHANTED), this.indexed$xpPerLevel);
+        return EnchantCosts.grindstoneXp(EnchantCosts.total(stack), stack.get(IndexedDataComponents.TABLE_ENCHANTED), this.indexed$xpPerLevel, MechanicSettings.get());
     }
 }

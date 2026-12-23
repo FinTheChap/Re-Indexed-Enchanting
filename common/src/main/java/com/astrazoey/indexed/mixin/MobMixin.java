@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.mixin;
 
+import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.MobGear;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -39,7 +40,7 @@ public class MobMixin {
     @ModifyArg(method = "populateDefaultEquipmentSlots", index = 1, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/Mob;getEquipmentForSlot(Lnet/minecraft/world/entity/EquipmentSlot;I)Lnet/minecraft/world/item/Item;"))
     private int indexed$mixMaterials(int armorType, @Local(argsOnly = true) RandomSource random) {
-        return MobGear.randomArmorType(random);
+        return MechanicSettings.get().varied_mob_gear ? MobGear.randomArmorType(random) : armorType;
     }
 
     @ModifyArg(method = "populateDefaultEquipmentSlots", index = 1, at = @At(value = "INVOKE",

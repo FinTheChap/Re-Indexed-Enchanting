@@ -7,7 +7,10 @@
 	"authors": [
 		"${mod_author}"
 	],
-	"license": "${license}",
+	"license": [
+		"${license}",
+		"CC-BY-NC-ND-4.0 (book covers, by carl_classic)"
+	],
 	"icon": "assets/indexed/icon.png",
 	"environment": "*",
 	"entrypoints": {
@@ -16,6 +19,9 @@
 		],
 		"client": [
 			"com.astrazoey.indexed.fabric.client.IndexedClientFabric"
+		],
+		"modmenu": [
+			"com.astrazoey.indexed.fabric.client.ModMenuIntegration"
 		]
 	},
 	"mixins": [
@@ -32,6 +38,7 @@
 		"fabric-api": "*"
 	},
 	"suggests": {
-		"mr_dungeons_andtaverns": "*"
+		"mr_dungeons_andtaverns": "*",
+		"modmenu": "*"
 	}
 }

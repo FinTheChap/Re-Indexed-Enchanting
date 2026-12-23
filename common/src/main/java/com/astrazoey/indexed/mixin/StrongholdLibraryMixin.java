@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.mixin;
 
+import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -44,6 +45,9 @@ public abstract class StrongholdLibraryMixin extends StructurePiece {
     @Inject(method = "postProcess", at = @At("TAIL"))
     private void indexed$addDisplay(WorldGenLevel level, StructureManager structureManager, ChunkGenerator generator, RandomSource random,
                                     BoundingBox chunkBB, ChunkPos chunkPos, BlockPos referencePos, CallbackInfo ci) {
+        if (!MechanicSettings.get().stronghold_display) {
+            return;
+        }
         this.placeBlock(level, Blocks.OBSIDIAN.defaultBlockState(), 6, 1, 13, chunkBB);
         indexed$column(level, random, chunkBB, 4, Direction.EAST, 2);
         indexed$column(level, random, chunkBB, 8, Direction.WEST, 1);

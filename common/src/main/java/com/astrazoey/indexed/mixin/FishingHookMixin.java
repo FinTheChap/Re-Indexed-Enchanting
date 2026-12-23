@@ -1,5 +1,7 @@
 package com.astrazoey.indexed.mixin;
 
+import com.astrazoey.indexed.MechanicSettings;
+import net.minecraft.resources.ResourceKey;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.Fishing;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -32,7 +34,15 @@ public abstract class FishingHookMixin {
     @ModifyArg(method = "retrieve", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/storage/loot/LootParams$Builder;withLuck(F)Lnet/minecraft/world/level/storage/loot/LootParams$Builder;"))
     private float indexed$luck(float vanilla) {
         FishingHook hook = (FishingHook) (Object) this;
-        return Fishing.seaLuck(hook, getPlayerOwner(), luck) + Fishing.power(hook);
+        if (!MechanicSettings.get().new_fishing) {
+            return vanilla;
+        }
+        return Fishing.seaLuck(hook, getPlayerOwner(), luck) + (Fishing.isBaitOn(hook.level()) ? Fishing.power(hook) : getPlayerOwner().getLuck());
+    }
+
+    @ModifyArg(method = "retrieve", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/ReloadableServerRegistries$Holder;getLootTable(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/world/level/storage/loot/LootTable;"))
+    private ResourceKey<LootTable> indexed$lootTable(ResourceKey<LootTable> vanilla) {
+        return MechanicSettings.get().new_fishing ? CommonClass.FISHING : vanilla;
     }
 
     /** One bait per catch, used up after the loot was rolled with it. */
@@ -40,7 +50,7 @@ public abstract class FishingHookMixin {
     private ObjectArrayList<ItemStack> indexed$useBait(LootTable table, LootParams params, Operation<ObjectArrayList<ItemStack>> original) {
         ObjectArrayList<ItemStack> items = original.call(table, params);
         ItemStack offhand = getPlayerOwner().getOffhandItem();
-        if (Fishing.bait(offhand) > 0) {
+        if (Fishing.isBaitOn(getPlayerOwner().level()) && Fishing.bait(offhand) > 0) {
             if (getPlayerOwner() instanceof ServerPlayer player) {
                 CommonClass.USE_BAIT.trigger(player);
                 if (Fishing.power((FishingHook) (Object) this) >= Fishing.MAX_POWER) {

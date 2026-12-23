@@ -1,4 +1,10 @@
 {
+  "fabric:load_conditions": [
+    {
+      "condition": "indexed:setting",
+      "setting": "netherite_scrap_recipe"
+    }
+  ],
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
     "minecraft:netherite_ingot"

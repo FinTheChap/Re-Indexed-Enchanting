@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.fabric;
 
+import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.Constants;
 import com.astrazoey.indexed.network.ConfigS2CPayload;
@@ -70,6 +71,9 @@ public class IndexedFabric implements ModInitializer {
 
         // Chainmail: 1 more armor point per piece
         DefaultItemComponentEvents.MODIFY.register(context -> {
+            if (!MechanicSettings.startup().chainmail_bonus) {
+                return;
+            }
             for (Item item : new Item[]{Items.CHAINMAIL_HELMET, Items.CHAINMAIL_CHESTPLATE, Items.CHAINMAIL_LEGGINGS, Items.CHAINMAIL_BOOTS}) {
                 context.modify(item, builder -> builder.set(DataComponents.ATTRIBUTE_MODIFIERS, new ItemAttributeModifiers(
                         builder.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers().stream()
@@ -79,6 +83,8 @@ public class IndexedFabric implements ModInitializer {
                                 .toList())));
             }
         });
+
+        net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions.register(SettingCondition.TYPE);
 
         // Loot table injection
         registerLootTableModifications();
@@ -117,11 +123,15 @@ public class IndexedFabric implements ModInitializer {
 
         // /reload re-reads config/indexed.json (START_DATA_PACK_RELOAD above); resend it to everyone online
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register(identifier, (server, serverResourceManager, success) -> {
-            ConfigS2CPayload payload = ConfigS2CPayload.fromConfig(CommonClass.getConfig());
-            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                ServerPlayNetworking.send(player, payload);
-            }
+            sendConfig(server);
         });
+    }
+
+    public static void sendConfig(net.minecraft.server.MinecraftServer server) {
+        ConfigS2CPayload payload = ConfigS2CPayload.fromConfig(CommonClass.getConfig());
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            ServerPlayNetworking.send(player, payload);
+        }
     }
 
     private static void setRepairItem(DefaultItemComponentEvents.ModifyContext context, Item material, Item... gear) {
@@ -153,6 +163,11 @@ public class IndexedFabric implements ModInitializer {
                     BuiltInLootTables.SIMPLE_DUNGEON.equals(key) ||
                     BuiltInLootTables.RUINED_PORTAL.equals(key)) {
                 addLootTable(tableBuilder, registries, CommonClass.INDEXED_LOOT);
+            }
+
+            // The rest are books
+            if (!MechanicSettings.get().structure_books) {
+                return;
             }
 
             if (BuiltInLootTables.NETHER_BRIDGE.equals(key) || BuiltInLootTables.BASTION_OTHER.equals(key)) {

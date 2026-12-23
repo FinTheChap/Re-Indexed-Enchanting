@@ -137,7 +137,7 @@ final class IndexedLootDebug {
         LootParams entity = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.ZERO)
                 .withParameter(LootContextParams.THIS_ENTITY, zombie)
                 .withParameter(LootContextParams.DAMAGE_SOURCE, level.damageSources().generic()).create(LootContextParamSets.ENTITY);
-        String[][] others = {{"minecraft:gameplay/fishing", "f"}, {"minecraft:gameplay/fishing/treasure", "f"},
+        String[][] others = {{"indexed:gameplay/fishing", "f"}, {"indexed:gameplay/fishing/treasure", "f"},
                 {"minecraft:blocks/iron_ore", "b"}, {"minecraft:entities/zombie", "e"}, {"minecraft:entities/wither_skeleton", "e"}};
         for (String[] other : others) {
             LootTable table = server.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Identifier.parse(other[0])));

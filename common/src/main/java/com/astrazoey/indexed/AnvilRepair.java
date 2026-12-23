@@ -42,7 +42,7 @@ public final class AnvilRepair {
             protected ItemStack execute(BlockSource source, ItemStack stack) {
                 BlockPos target = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
                 BlockState state = source.level().getBlockState(target);
-                if (!(state.getBlock() instanceof AnvilBlock)) {
+                if (!MechanicSettings.get().anvil_block_repair || !(state.getBlock() instanceof AnvilBlock)) {
                     setSuccess(true);
                     return super.execute(source, stack); // vanilla: drop the item
                 }

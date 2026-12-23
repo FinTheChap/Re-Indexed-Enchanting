@@ -41,8 +41,6 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
     private static final int MAX_BOOKSHELVES = 15;
     /** Without a higher level book in a chiseled bookshelf; also limits the Enchanted effect. */
     public static final int MAX_LEVEL_WITHOUT_BOOK = 4;
-    private static final float LEVEL_CHANCE = 0.10F;
-    public static final float WEAR_CHANCE = 0.35F;
 
     public record Copy(BlockPos shelf, int slot, Holder<Enchantment> enchantment, int level) {
     }
@@ -76,6 +74,7 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
     public static EnchantingTableOffer roll(Level level, BlockPos table, ItemStack stack, RandomSource random) {
         List<BlockPos> chiseled = new ArrayList<>();
         int bookshelves = 0;
+        MechanicSettings settings = MechanicSettings.get();
         for (BlockPos offset : EnchantingTableBlock.BOOKSHELF_OFFSETS) {
             if (EnchantingTableBlock.isValidBookShelf(level, table, offset)) {
                 bookshelves++;
@@ -93,17 +92,17 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
         }
         int firstLevel = 1;
         for (int i = 0; i < bookshelves; i++) {
-            if (random.nextFloat() < LEVEL_CHANCE) {
+            if (random.nextInt(100) < settings.bookshelf_level_chance) {
                 firstLevel++;
             }
         }
         List<EnchantmentInstance> picked = new ArrayList<>();
-        picked.add(new EnchantmentInstance(first, Math.min(Math.min(firstLevel, MAX_LEVEL_WITHOUT_BOOK), maxLevel(first))));
+        picked.add(new EnchantmentInstance(first, Math.min(Math.min(firstLevel, maxLevelWithoutBook(settings)), maxLevel(first))));
 
         List<Copy> copies = new ArrayList<>();
         // Shelf books are only copied to gear, so books can't be duplicated
         boolean book = stack.is(Items.BOOK) || stack.is(IndexedItems.GOLD_BOUND_BOOK);
-        for (int i = 0; i < bookshelves && !book; i++) {
+        for (int i = 0; i < bookshelves && !book && settings.shelf_copies; i++) {
             // Each bookshelf looks at one random shelf in range, normal or chiseled
             int spot = random.nextInt(shelves);
             if (spot < chiseled.size()) {
@@ -113,10 +112,14 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
 
         List<EnchantmentInstance> result = Overcharge.replaceMendingIfOvercharged(stack, picked, pool, random);
         copies.removeIf(copy -> result.stream().noneMatch(e -> e.enchantment().equals(copy.enchantment())));
-        if (stack.is(Items.BOOK)) {
+        if (stack.is(Items.BOOK) && settings.weak_table_books) {
             result.replaceAll(e -> new EnchantmentInstance(e.enchantment(), halved(e.level())));
         }
         return new EnchantingTableOffer(result, copies);
+    }
+
+    private static int maxLevelWithoutBook(MechanicSettings settings) {
+        return settings.new_enchanting_table && settings.level_five_needs_book ? MAX_LEVEL_WITHOUT_BOOK : Integer.MAX_VALUE;
     }
 
     /** Plain books get half the level, rounded up. */
@@ -182,7 +185,7 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
         }
         List<EnchantmentInstance> boosted = new ArrayList<>(enchantments.size());
         for (EnchantmentInstance e : enchantments) {
-            int limit = Math.min(Math.max(e.level(), MAX_LEVEL_WITHOUT_BOOK), e.enchantment().value().getMaxLevel());
+            int limit = Math.min(Math.max(e.level(), maxLevelWithoutBook(MechanicSettings.get())), e.enchantment().value().getMaxLevel());
             boosted.add(new EnchantmentInstance(e.enchantment(), Math.min(e.level() + boost, limit)));
         }
         // The boost can push gear over its cap: Overcharged gear never gets Mending
@@ -195,21 +198,25 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
     public static ItemStack result(ItemStack stack, List<EnchantmentInstance> enchantments) {
         boolean plain = stack.is(Items.BOOK);
         ItemStack result = plain || stack.is(IndexedItems.GOLD_BOUND_BOOK) ? stack.transmuteCopy(Items.ENCHANTED_BOOK) : stack.copy();
-        if (plain) {
+        if (plain && MechanicSettings.get().weak_table_books) {
             result.set(IndexedDataComponents.TABLE_BOOK, Unit.INSTANCE);
         }
         enchantments.forEach(e -> result.enchant(e.enchantment(), e.level()));
         return result;
     }
 
-    /** Each copied book has a chance to lose a level of the copied enchantment, and disappears with its last one. D&T enchantments always lose one.
+    public static int wearChance(MechanicSettings settings, Holder<Enchantment> enchantment) {
+        return IndexedEnchantmentTags.isLootOnly(enchantment) ? settings.dnt_book_wear_chance : settings.book_wear_chance;
+    }
+
+    /** Each copied book has a chance to lose a level of the copied enchantment, and disappears with its last one. With D&T enchantments the chance is higher.
      *
      * @return whether a book disappeared
      */
     public boolean wearBooks(Level level, RandomSource random) {
         boolean wornOut = false;
         for (Copy copy : copies) {
-            if ((IndexedEnchantmentTags.isLootOnly(copy.enchantment()) || random.nextFloat() < WEAR_CHANCE) && level.getBlockEntity(copy.shelf()) instanceof ChiseledBookShelfBlockEntity shelf) {
+            if (random.nextInt(100) < wearChance(MechanicSettings.get(), copy.enchantment()) && level.getBlockEntity(copy.shelf()) instanceof ChiseledBookShelfBlockEntity shelf) {
                 ItemStack book = shelf.getItem(copy.slot()).copy();
                 EnchantmentHelper.updateEnchantments(book, m -> m.set(copy.enchantment(), m.getLevel(copy.enchantment()) - 1));
                 boolean empty = EnchantmentHelper.getEnchantmentsForCrafting(book).isEmpty();

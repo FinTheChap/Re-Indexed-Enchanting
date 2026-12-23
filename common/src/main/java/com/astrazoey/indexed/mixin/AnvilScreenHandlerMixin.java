@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.mixin;
 
+import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.EnchantCosts;
 import com.astrazoey.indexed.EnchantingType;
@@ -184,10 +185,19 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
         return null;
     }
 
+    @Unique
+    private int indexed$vanillaCost;
+
+    @Unique
+    private MechanicSettings indexed$settings() {
+        return MechanicSettings.forSide(this.player.level().isClientSide());
+    }
+
     // Placeholder that passes vanilla's "cost >= 40 -> Too Expensive" check; indexed$setLevelCost sets the real cost.
     // Ordinal 5 is cost.set(clamp(...)).
     @Redirect(method = "createResult()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/DataSlot;set(I)V", ordinal = 5))
     public void freeRepairCost(DataSlot property, int value) {
+        this.indexed$vanillaCost = value;
         property.set(0);
     }
 
@@ -205,9 +215,14 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
         if (itemStack1.has(IndexedDataComponents.TABLE_ENCHANTED) || itemStack3.has(IndexedDataComponents.TABLE_ENCHANTED)) {
             result.set(IndexedDataComponents.TABLE_ENCHANTED, EnchantCosts.tableLevelsPaid(itemStack1) + EnchantCosts.tableLevelsPaid(itemStack3));
         }
+        MechanicSettings settings = indexed$settings();
+        if (!settings.new_anvil_costs) {
+            this.cost.set(Math.clamp(this.indexed$vanillaCost, 1, settings.anvil_max_cost));
+            return;
+        }
         int total = EnchantCosts.total(result);
         int forgery = indexed$forgeryLevel(itemStack1);
-        this.cost.set(repairItemCountCost > 0 ? EnchantCosts.repairLevels(total, forgery) : EnchantCosts.combineLevels(total, forgery));
+        this.cost.set(repairItemCountCost > 0 ? EnchantCosts.repairLevels(total, forgery, settings) : EnchantCosts.combineLevels(total, forgery, settings));
     }
 
     @Inject(method="onTake", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/Container;getItem(I)Lnet/minecraft/world/item/ItemStack;"))
@@ -223,7 +238,7 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
     //Vitalis repairs everything; the item's own repair material works too
     @Redirect(method = "createResult()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;isValidRepairItem(Lnet/minecraft/world/item/ItemStack;)Z"))
     public boolean repairable(ItemStack stack, ItemStack ingredient) {
-        return stack.isDamageableItem() && (ingredient.is(IndexedItems.VITALIS) || stack.isValidRepairItem(ingredient));
+        return stack.isDamageableItem() && (ingredient.is(IndexedItems.VITALIS) || indexed$settings().material_repairs && stack.isValidRepairItem(ingredient));
     }
 
 }

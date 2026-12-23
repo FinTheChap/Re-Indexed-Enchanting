@@ -32,6 +32,7 @@ public class IndexedConfig {
     private int linear_xp_amount = 30;
     /** Dungeons and Taverns compatibility: rescales its enchantments to Indexed's I-V system. No effect without D&T. */
     private boolean enable_dnt_compat = true;
+    private MechanicSettings mechanics = new MechanicSettings();
 
     private LinkedHashMap<String, EnchantabilityConfig> item_enchanting = new LinkedHashMap<>();
     private LinkedHashMap<String, Integer> crystal_globe_fuel = new LinkedHashMap<>();
@@ -62,6 +63,10 @@ public class IndexedConfig {
                 if (config == null) {
                     return createDefault();
                 }
+                if (config.mechanics == null) {
+                    config.mechanics = new MechanicSettings();
+                }
+                config.mechanics.clamp();
                 if (config.item_enchanting == null) {
                     config.item_enchanting = new LinkedHashMap<>();
                 }
@@ -86,7 +91,7 @@ public class IndexedConfig {
                 config.loot_tiers.replaceAll((tier, settings) -> settings != null ? settings : ChestLootTiers.defaultTierSettings().get(tier));
                 ChestLootTiers.defaultTableTiers().forEach(config.loot_table_tiers::putIfAbsent);
                 // Options added without a version bump keep their field default; write them out once so they're visible
-                if (!json.contains("\"enable_dnt_compat\"") || !json.contains("\"loot_gear_enabled\"")) {
+                if (!json.contains("\"enable_dnt_compat\"") || !json.contains("\"loot_gear_enabled\"") || !json.contains("\"mechanics\"")) {
                     config.save();
                 }
                 return config;
@@ -97,6 +102,21 @@ public class IndexedConfig {
         } else {
             return createDefault();
         }
+    }
+
+    /** Only the mechanics, without touching any registry or writing the file. */
+    static MechanicSettings readMechanics() {
+        try {
+            if (Files.exists(getConfigPath())) {
+                IndexedConfig config = GSON.fromJson(Files.readString(getConfigPath()), IndexedConfig.class);
+                if (config != null && config.mechanics != null) {
+                    return config.mechanics.clamp();
+                }
+            }
+        } catch (Exception e) {
+            Constants.LOG.error("Failed to read config, using default mechanics", e);
+        }
+        return new MechanicSettings();
     }
 
     private static IndexedConfig createDefault() {
@@ -141,6 +161,7 @@ public class IndexedConfig {
     public boolean isEnableLinearXp() { return enable_linear_xp; }
     public int getLinearXpAmount() { return linear_xp_amount; }
     public boolean isEnableDntCompat() { return enable_dnt_compat; }
+    public MechanicSettings getMechanics() { return mechanics; }
     public boolean isLootGearEnabled() { return loot_gear_enabled; }
     public float getLootGearChanceMultiplier() { return Math.max(0f, loot_gear_chance_multiplier); }
     public float getLootEnchantChanceMultiplier() { return Math.max(0f, loot_enchant_chance_multiplier); }
@@ -158,9 +179,15 @@ public class IndexedConfig {
         return settings != null ? settings : ChestLootTiers.defaultTierSettings().get(String.valueOf(tier));
     }
 
-    // In-memory overrides for the dev-only /indexeddebug command (not saved)
+    // For the config screen, and in-memory overrides by the dev-only /indexeddebug command
     public void setEnableEnchantmentNerfs(boolean value) { enable_enchantment_nerfs = value; }
     public void setEnableLinearXp(boolean value) { enable_linear_xp = value; }
+    public void setLinearXpAmount(int value) { linear_xp_amount = value; }
+    public void setEnableVillagerNerfs(boolean value) { enable_villager_nerfs = value; }
+    public void setEnableDntCompat(boolean value) { enable_dnt_compat = value; }
+    public void setLootGearEnabled(boolean value) { loot_gear_enabled = value; }
+    public void setLootGearChanceMultiplier(float value) { loot_gear_chance_multiplier = value; }
+    public void setLootEnchantChanceMultiplier(float value) { loot_enchant_chance_multiplier = value; }
 
     public LinkedHashMap<String, EnchantabilityConfig> getItemEnchanting() { return item_enchanting; }
 

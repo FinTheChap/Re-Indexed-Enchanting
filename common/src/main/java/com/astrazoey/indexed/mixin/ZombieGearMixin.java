@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.mixin;
 
+import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.MobGear;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.util.RandomSource;
@@ -15,6 +16,6 @@ public class ZombieGearMixin {
     @ModifyArg(method = "populateDefaultEquipmentSlots", index = 1, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/monster/zombie/Zombie;setItemSlot(Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ItemStack;)V"))
     private ItemStack indexed$varyGear(ItemStack original, @Local(argsOnly = true) RandomSource random) {
-        return MobGear.zombieWeapon(random);
+        return MechanicSettings.get().varied_mob_gear ? MobGear.zombieWeapon(random) : original;
     }
 }

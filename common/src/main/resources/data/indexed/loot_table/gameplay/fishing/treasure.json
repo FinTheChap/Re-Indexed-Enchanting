@@ -1,0 +1,147 @@
+{
+  "type": "minecraft:fishing",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:book",
+          "weight": 25,
+          "modifier": {
+            "type": "indexed:fishing_book",
+            "max_level": 5
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "indexed:gameplay/fishing/biome/desert",
+          "weight": 35,
+          "condition": {
+            "type": "indexed:fishing_biome",
+            "biome": "desert"
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "indexed:gameplay/fishing/biome/jungle",
+          "weight": 35,
+          "condition": {
+            "type": "indexed:fishing_biome",
+            "biome": "jungle"
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "indexed:gameplay/fishing/biome/plains",
+          "weight": 35,
+          "condition": {
+            "type": "indexed:fishing_biome",
+            "biome": "plains"
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "indexed:gameplay/fishing/biome/savanna",
+          "weight": 35,
+          "condition": {
+            "type": "indexed:fishing_biome",
+            "biome": "savanna"
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "indexed:gameplay/fishing/biome/sea",
+          "weight": 35,
+          "condition": {
+            "type": "indexed:fishing_biome",
+            "biome": "sea"
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "indexed:gameplay/fishing/biome/snow",
+          "weight": 35,
+          "condition": {
+            "type": "indexed:fishing_biome",
+            "biome": "snow"
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "indexed:gameplay/fishing/biome/swamp",
+          "weight": 35,
+          "condition": {
+            "type": "indexed:fishing_biome",
+            "biome": "swamp"
+          }
+        },
+        {
+          "type": "minecraft:loot_table",
+          "value": "indexed:gameplay/fishing/biome/taiga",
+          "weight": 35,
+          "condition": {
+            "type": "indexed:fishing_biome",
+            "biome": "taiga"
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:name_tag",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:saddle",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bow",
+          "weight": 8,
+          "modifier": [
+            {
+              "type": "minecraft:set_damage",
+              "damage": {
+                "type": "minecraft:uniform",
+                "min": 0.0,
+                "max": 0.25
+              }
+            },
+            {
+              "type": "minecraft:enchant_with_levels",
+              "levels": 30,
+              "options": "#minecraft:on_random_loot"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:fishing_rod",
+          "weight": 8,
+          "modifier": [
+            {
+              "type": "minecraft:set_damage",
+              "damage": {
+                "type": "minecraft:uniform",
+                "min": 0.0,
+                "max": 0.25
+              }
+            },
+            {
+              "type": "minecraft:enchant_with_levels",
+              "levels": 30,
+              "options": "#minecraft:on_random_loot"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:nautilus_shell",
+          "weight": 8
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "indexed:gameplay/fishing/treasure"
+}

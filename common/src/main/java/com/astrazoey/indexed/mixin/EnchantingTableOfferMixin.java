@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.mixin;
 
+import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.EnchantingTableOffer;
 import com.astrazoey.indexed.network.EnchantingPreviewS2CPayload;
@@ -69,6 +70,12 @@ public abstract class EnchantingTableOfferMixin {
         this.indexed$player = inventory.player;
     }
 
+    /** Switched off, the table works as in vanilla. */
+    @Unique
+    private boolean indexed$isOn() {
+        return MechanicSettings.forSide(this.indexed$player.level().isClientSide()).new_enchanting_table;
+    }
+
     @Unique
     private int indexed$boost() {
         MobEffectInstance effect = this.indexed$player.getEffect(CommonClass.ENCHANTED_STATUS_EFFECT);
@@ -78,7 +85,7 @@ public abstract class EnchantingTableOfferMixin {
     /** Checked every tick: refresh the preview when the Enchanted effect starts or ends. */
     @Inject(method = "stillValid", at = @At("HEAD"))
     private void indexed$refreshPreview(Player player, CallbackInfoReturnable<Boolean> cir) {
-        if (player instanceof ServerPlayer && indexed$boost() != this.indexed$shownBoost) {
+        if (player instanceof ServerPlayer && indexed$isOn() && indexed$boost() != this.indexed$shownBoost) {
             this.slotsChanged(this.enchantSlots);
         }
     }
@@ -97,7 +104,7 @@ public abstract class EnchantingTableOfferMixin {
     @Inject(method = "slotsChanged", at = @At("HEAD"), cancellable = true)
     private void indexed$rollOffers(Container container, CallbackInfo ci) {
         ItemStack stack = this.enchantSlots.getItem(0);
-        if (container != this.enchantSlots || !indexed$canEnchant(stack)) {
+        if (!indexed$isOn() || container != this.enchantSlots || !indexed$canEnchant(stack)) {
             return; // vanilla clears the buttons
         }
         ci.cancel();
@@ -123,19 +130,21 @@ public abstract class EnchantingTableOfferMixin {
 
     @Inject(method = "getEnchantmentList", at = @At("HEAD"), cancellable = true)
     private void indexed$useOffer(RegistryAccess registryAccess, ItemStack stack, int slot, int cost, CallbackInfoReturnable<List<EnchantmentInstance>> cir) {
-        cir.setReturnValue(this.indexed$offers[slot].enchantments());
+        if (indexed$isOn()) {
+            cir.setReturnValue(this.indexed$offers[slot].enchantments());
+        }
     }
 
     /** Lapis and levels paid: a tenth of the required levels, rounded up. */
     @ModifyVariable(method = "clickMenuButton", at = @At("STORE"), name = "enchantmentCost")
     private int indexed$payTenth(int enchantmentCost) {
-        return Math.ceilDiv(this.costs[enchantmentCost - 1], 10);
+        return !indexed$isOn() ? enchantmentCost : Math.ceilDiv(this.costs[enchantmentCost - 1], 10);
     }
 
     /** If the shelves changed since the offer was shown, show the new offer instead of enchanting. */
     @Inject(method = CLICK_LAMBDA, at = @At("HEAD"), cancellable = true)
     private void indexed$checkOffer(ItemStack stack, int slot, Player player, int cost, ItemStack currency, Level level, BlockPos pos, CallbackInfo ci) {
-        if (!indexed$roll(level, pos, stack, slot).equals(this.indexed$offers[slot])) {
+        if (indexed$isOn() && !indexed$roll(level, pos, stack, slot).equals(this.indexed$offers[slot])) {
             this.slotsChanged(this.enchantSlots);
             ci.cancel();
         }
@@ -143,6 +152,9 @@ public abstract class EnchantingTableOfferMixin {
 
     @Inject(method = CLICK_LAMBDA, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;onEnchantmentPerformed(Lnet/minecraft/world/item/ItemStack;I)V"))
     private void indexed$markAndWearBooks(ItemStack stack, int slot, Player player, int cost, ItemStack currency, Level level, BlockPos pos, CallbackInfo ci) {
+        if (!indexed$isOn()) {
+            return;
+        }
         stack.set(IndexedDataComponents.TABLE_ENCHANTED, cost); // books keep it when they turn into enchanted books
         EnchantingTableOffer offer = this.indexed$offers[slot];
         boolean wornOut = !player.hasInfiniteMaterials() && offer.wearBooks(level, level.getRandom());
@@ -160,7 +172,7 @@ public abstract class EnchantingTableOfferMixin {
     @Redirect(method = CLICK_LAMBDA, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;transmuteCopy(Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/item/ItemStack;"))
     private ItemStack indexed$markPlainBook(ItemStack stack, ItemLike item) {
         ItemStack book = stack.transmuteCopy(item);
-        if (stack.is(Items.BOOK)) {
+        if (stack.is(Items.BOOK) && indexed$isOn() && MechanicSettings.get().weak_table_books) {
             book.set(IndexedDataComponents.TABLE_BOOK, Unit.INSTANCE);
         }
         return book;

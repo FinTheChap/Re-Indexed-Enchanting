@@ -14,8 +14,6 @@ import java.util.List;
 /** More varied armor and weapons for newly spawned mobs, as often as in vanilla. */
 public final class MobGear {
 
-    private static final float TRIM_CHANCE = 0.25F;
-    private static final float SKELETON_MELEE_CHANCE = 0.10F;
 
     private static final List<Item> ZOMBIE_WEAPONS = List.of(
             Items.IRON_SWORD, Items.IRON_SPEAR, Items.IRON_SHOVEL, Items.IRON_AXE, Items.IRON_PICKAXE,
@@ -39,7 +37,7 @@ public final class MobGear {
     }
 
     public static ItemStack maybeTrim(ItemStack armor, HolderLookup.Provider registries, RandomSource random) {
-        if (random.nextFloat() < TRIM_CHANCE) {
+        if (MechanicSettings.get().varied_mob_gear && random.nextInt(100) < MechanicSettings.get().armor_trim_chance) {
             var materials = registries.lookupOrThrow(Registries.TRIM_MATERIAL).listElements().toList();
             var patterns = registries.lookupOrThrow(Registries.TRIM_PATTERN).listElements().toList();
             if (!materials.isEmpty() && !patterns.isEmpty()) {
@@ -54,6 +52,6 @@ public final class MobGear {
     }
 
     public static ItemStack skeletonWeapon(ItemStack bow, RandomSource random) {
-        return random.nextFloat() < SKELETON_MELEE_CHANCE ? new ItemStack(SKELETON_WEAPONS.get(random.nextInt(SKELETON_WEAPONS.size()))) : bow;
+        return MechanicSettings.get().varied_mob_gear && random.nextInt(100) < MechanicSettings.get().skeleton_melee_chance ? new ItemStack(SKELETON_WEAPONS.get(random.nextInt(SKELETON_WEAPONS.size()))) : bow;
     }
 }

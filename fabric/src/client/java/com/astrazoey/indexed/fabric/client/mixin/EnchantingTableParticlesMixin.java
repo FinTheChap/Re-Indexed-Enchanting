@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.fabric.client.mixin;
 
+import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.EnchantingTableOffer;
 import com.astrazoey.indexed.fabric.client.EnchantmentColors;
 import net.minecraft.client.Minecraft;
@@ -31,7 +32,7 @@ public class EnchantingTableParticlesMixin {
     @Inject(method = "animateTick", at = @At("TAIL"))
     private void indexed$colouredLetters(BlockState state, Level level, BlockPos pos, RandomSource random, CallbackInfo ci) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.options.particles().get() == ParticleStatus.MINIMAL) {
+        if (!MechanicSettings.get().coloured_letters || minecraft.options.particles().get() == ParticleStatus.MINIMAL) {
             return;
         }
         for (BlockPos offset : EnchantingTableBlock.BOOKSHELF_OFFSETS) {

@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.fabric.client.mixin;
 
+import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.fabric.client.ClientEnchantingConfigHolder;
 import com.astrazoey.indexed.EnchantabilityConfig;
 import com.astrazoey.indexed.EnchantingTableOffer;
@@ -39,14 +40,14 @@ public class ItemToolTipMixin {
         }
         var enchantments = EnchantmentHelper.getEnchantmentsForCrafting(stack);
         list.add(Component.translatable("item.indexed.shelf.copy").withStyle(ChatFormatting.GRAY));
-        // Dungeons and Taverns enchantments lose a level every time
-        if (enchantments.keySet().stream().anyMatch(e -> !IndexedEnchantmentTags.isLootOnly(e))) {
-            list.add(Component.translatable("item.indexed.shelf.wear", Math.round(EnchantingTableOffer.WEAR_CHANCE * 100)).withStyle(ChatFormatting.GRAY));
+        MechanicSettings settings = MechanicSettings.forSide(true);
+        if (settings.book_wear_chance > 0 && enchantments.keySet().stream().anyMatch(e -> !IndexedEnchantmentTags.isLootOnly(e))) {
+            list.add(Component.translatable("item.indexed.shelf.wear", settings.book_wear_chance).withStyle(ChatFormatting.GRAY));
         }
-        if (enchantments.keySet().stream().anyMatch(IndexedEnchantmentTags::isLootOnly)) {
-            list.add(Component.translatable("item.indexed.shelf.wear_always").withStyle(ChatFormatting.GRAY));
+        if (settings.dnt_book_wear_chance > 0 && enchantments.keySet().stream().anyMatch(IndexedEnchantmentTags::isLootOnly)) {
+            list.add(Component.translatable("item.indexed.shelf.wear_dnt", settings.dnt_book_wear_chance).withStyle(ChatFormatting.GRAY));
         }
-        if (enchantments.entrySet().stream().anyMatch(e -> Math.min(e.getIntValue(), EnchantingTableOffer.maxLevel(e.getKey())) > EnchantingTableOffer.MAX_LEVEL_WITHOUT_BOOK)) {
+        if (settings.level_five_needs_book && enchantments.entrySet().stream().anyMatch(e -> Math.min(e.getIntValue(), EnchantingTableOffer.maxLevel(e.getKey())) > EnchantingTableOffer.MAX_LEVEL_WITHOUT_BOOK)) {
             list.add(Component.translatable("item.indexed.shelf.level_five").withStyle(ChatFormatting.GRAY));
         }
     }
@@ -55,6 +56,9 @@ public class ItemToolTipMixin {
     public void appendTooltip(Item.TooltipContext context, @Nullable Player player, TooltipFlag type, CallbackInfoReturnable<List<Component>> cir, TooltipDisplay tooltipDisplayComponent, List list) {
 
         ItemStack stack = (ItemStack) (Object) this;
+        MechanicSettings settings = MechanicSettings.forSide(true);
+        boolean extraTooltips = MechanicSettings.get().extra_tooltips;
+        boolean bait = extraTooltips && settings.new_fishing && settings.bait_power;
 
         if (stack.has(com.astrazoey.indexed.registry.IndexedDataComponents.TABLE_BOOK)) {
             list.add(Component.translatable("item.indexed.table_book").withStyle(ChatFormatting.DARK_GRAY));
@@ -71,16 +75,16 @@ public class ItemToolTipMixin {
             if (!biomes.getSiblings().isEmpty()) {
                 list.add(Component.translatable("item.indexed.sold_in", biomes).withStyle(ChatFormatting.DARK_GREEN));
             }
-            if (!stack.has(com.astrazoey.indexed.registry.IndexedDataComponents.TABLE_BOOK)) {
+            if (extraTooltips && settings.new_enchanting_table && settings.shelf_copies && !stack.has(com.astrazoey.indexed.registry.IndexedDataComponents.TABLE_BOOK)) {
                 indexed$addShelfRules(stack, list);
             }
         }
 
-        int bait = Fishing.bait(stack);
-        if (bait > 0) {
-            list.add(Component.translatable("item.indexed.bait", bait).withStyle(ChatFormatting.DARK_AQUA));
+        int baitPower = Fishing.bait(stack);
+        if (bait && baitPower > 0) {
+            list.add(Component.translatable("item.indexed.bait", baitPower).withStyle(ChatFormatting.DARK_AQUA));
         }
-        if (stack.is(Items.FISHING_ROD) && player != null) {
+        if (bait && stack.is(Items.FISHING_ROD) && player != null) {
             int power = Math.max(0, (int) Fishing.power(player, player.blockPosition()));
             list.add(Component.translatable("item.indexed.bait_power", power, Fishing.MAX_POWER).withStyle(ChatFormatting.DARK_AQUA));
             if (Fishing.bait(player.getOffhandItem()) == 0) {
