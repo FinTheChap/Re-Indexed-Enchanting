@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "nova_structures:antidote",
+      "required": false
+    },
+    {
+      "id": "nova_structures:conductivity_curse",
+      "required": false
+    }
+  ]
+}

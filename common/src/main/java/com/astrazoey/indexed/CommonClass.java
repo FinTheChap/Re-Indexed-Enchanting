@@ -131,6 +131,8 @@ public class CommonClass {
     public static ResourceKey<@NotNull LootTable> INDEXED_BURIED_TREASURE = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath("indexed", "indexed_buried_treasure"));
     public static ResourceKey<@NotNull LootTable> INDEXED_WATER_RUIN = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath("indexed", "indexed_water_ruin"));
     public static ResourceKey<@NotNull LootTable> INDEXED_DUNGEON = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath("indexed", "indexed_dungeon"));
+    public static ResourceKey<@NotNull LootTable> INDEXED_STRUCTURE_BOOKS = ResourceKey.create(Registries.LOOT_TABLE, id("indexed_structure_books"));
+    public static ResourceKey<@NotNull LootTable> SWAMP_HUT_CHEST = ResourceKey.create(Registries.LOOT_TABLE, id("chests/swamp_hut"));
     public static ResourceKey<@NotNull LootTable> INDEXED_IGLOO = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath("indexed", "indexed_igloo"));
 
     //Criterion

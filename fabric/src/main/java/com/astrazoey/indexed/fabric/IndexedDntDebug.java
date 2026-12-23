@@ -1,6 +1,7 @@
 package com.astrazoey.indexed.fabric;
 
 import com.astrazoey.indexed.Constants;
+import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.EnchantingTableOffer;
 import com.astrazoey.indexed.MaxEnchantingSlots;
 import com.astrazoey.indexed.Overcharge;
@@ -120,7 +121,7 @@ final class IndexedDntDebug {
         Constants.LOG.info("[indexeddebug dnt] {}", text);
     }
 
-    private static boolean isDnt(Holder<Enchantment> h) {
+    static boolean isDnt(Holder<Enchantment> h) {
         return h.unwrapKey().map(DungeonsAndTaverns::isDntEnchantment).orElse(false);
     }
 
@@ -441,7 +442,9 @@ final class IndexedDntDebug {
         int[] dntFound = {0};
         int[] stacks = {0};
         int tableRolls = Math.max(1, rolls / 10);
-        lootRegistry.listElementIds().filter(k -> k.identifier().getNamespace().equals("indexed")).forEach(key -> {
+        lootRegistry.listElementIds().filter(k -> k.identifier().getNamespace().equals("indexed")
+                && (CommonClass.getConfig().getLootDntEnchantmentsMinTier() == 0 || IndexedChestLoot.gearTableTier(k.identifier()) < CommonClass.getConfig().getLootDntEnchantmentsMinTier())
+                && !k.equals(CommonClass.SWAMP_HUT_CHEST)).forEach(key -> {
             LootTable table = level.getServer().reloadableRegistries().getLootTable(key);
             for (int i = 0; i < tableRolls; i++) {
                 for (ItemStack stack : table.getRandomItems(params)) {
@@ -450,7 +453,7 @@ final class IndexedDntDebug {
                 }
             }
         });
-        say(ctx, "== Indexed loot tables x" + tableRolls + ": " + stacks[0] + " stacks, with D&T enchantments " + dntFound[0] + (dntFound[0] == 0 ? " (PASS)" : " (FAIL)"));
+        say(ctx, "== Indexed loot tables (without gear tiers and chests that include D&T on purpose) x" + tableRolls + ": " + stacks[0] + " stacks, with D&T enchantments " + dntFound[0] + (dntFound[0] == 0 ? " (PASS)" : " (FAIL)"));
 
         // Mending swap on Overcharged loot picks from the full registry minus #indexed:loot_only
         LootItemFunction addMending = EnchantRandomlyFunction.randomEnchantment().withOneOf(HolderSet.direct(registry.getOrThrow(Enchantments.MENDING))).build();

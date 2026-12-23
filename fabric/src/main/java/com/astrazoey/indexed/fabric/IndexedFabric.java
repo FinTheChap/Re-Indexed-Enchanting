@@ -69,6 +69,8 @@ public class IndexedFabric implements ModInitializer {
         registerLootTableModifications();
         // Tiered chest gear + enchanted chest gear (config: loot_*)
         IndexedChestLoot.register();
+        // Structure-specific enchanted books
+        StructureBooks.register();
 
         // Config reload on server events
         Identifier identifier = Identifier.parse(Constants.MOD_ID);
@@ -178,6 +180,10 @@ public class IndexedFabric implements ModInitializer {
 
             if (BuiltInLootTables.SIMPLE_DUNGEON.equals(key)) {
                 addLootTable(tableBuilder, registries, CommonClass.INDEXED_DUNGEON);
+            }
+
+            if (BuiltInLootTables.RUINED_PORTAL.equals(key) || BuiltInLootTables.END_CITY_TREASURE.equals(key)) {
+                addLootTable(tableBuilder, registries, CommonClass.INDEXED_STRUCTURE_BOOKS);
             }
         });
     }

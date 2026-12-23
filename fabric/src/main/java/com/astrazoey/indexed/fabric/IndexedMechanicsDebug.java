@@ -44,6 +44,18 @@ import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.npc.villager.VillagerType;
 import net.minecraft.world.item.trading.MerchantOffer;
 
+import com.astrazoey.indexed.CommonClass;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.EnchantmentTags;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.structures.StrongholdPieces;
+import net.minecraft.world.level.levelgen.structure.structures.SwampHutPiece;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntFunction;
@@ -69,6 +81,8 @@ final class IndexedMechanicsDebug {
         section("enchanting table", IndexedMechanicsDebug::table);
         section("table books", IndexedMechanicsDebug::tableBooks);
         section("villager books", IndexedMechanicsDebug::villagerBooks);
+        section("structure books", IndexedMechanicsDebug::structureBooks);
+        section("structures", IndexedMechanicsDebug::structures);
         say("== mechanics done, failures: " + failures);
         return failures == 0 ? 1 : 0;
     }
@@ -393,5 +407,73 @@ final class IndexedMechanicsDebug {
         }
         say("  master fishermen with a book: " + fishing + " of 150");
         check("fishermen: Lure or Luck of the Sea II-III, masters only", true, right && fishing > 75 && fishing < 125);
+    }
+
+    // ---------------------------------------------------------------- Structures
+
+    private static void structureBooks() {
+        LootParams chest = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST);
+        boolean dntLoaded = registry.listElements().anyMatch(IndexedDntDebug::isDnt);
+        int all = registry.getOrThrow(EnchantmentTags.ON_RANDOM_LOOT).size();
+        StructureBooks.THEMES.entrySet().stream().sorted(java.util.Map.Entry.comparingByValue()).forEach(entry -> {
+            var table = level.getServer().reloadableRegistries().getLootTable(entry.getKey());
+            var themeTag = StructureBooks.tag(entry.getValue());
+            long random = registry.getOrThrow(themeTag).stream().filter(e -> e.is(EnchantmentTags.ON_RANDOM_LOOT)).count();
+            int books = 0, themed = 0, dnt = 0, chests = 0;
+            for (; chests < 6000 && books < 1500; chests++) {
+                for (ItemStack stack : table.getRandomItems(chest, chests + 1L)) {
+                    if (!stack.is(Items.ENCHANTED_BOOK)) continue;
+                    books++;
+                    var enchantments = EnchantmentHelper.getEnchantmentsForCrafting(stack).keySet();
+                    if (enchantments.size() == 1 && enchantments.iterator().next().is(themeTag)) themed++;
+                    if (enchantments.stream().anyMatch(IndexedDntDebug::isDnt)) dnt++;
+                }
+            }
+            boolean hasDnt = dntLoaded && registry.get(StructureBooks.tag("dnt/" + entry.getValue())).map(t -> t.size() > 0).orElse(false);
+            double expected = (hasDnt ? 0.375 : 0.5) + 0.5 * random / all;
+            say(String.format("  %s %s: %d books in %d chests, themed %.2f (expected %.2f), D&T %.2f", entry.getValue(), entry.getKey().identifier().getPath(),
+                    books, chests, themed / (double) Math.max(1, books), expected, dnt / (double) Math.max(1, books)));
+            if (books >= 300) { // too few books to measure otherwise
+                check(entry.getValue() + " split", true, Math.abs(themed / (double) books - expected) < 0.08 && Math.abs(dnt / (double) books - (hasDnt ? 0.125 : 0)) < 0.05);
+            }
+        });
+    }
+
+    private static void structures() {
+        BoundingBox everywhere = BoundingBox.infinite();
+        var generator = level.getChunkSource().getGenerator();
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            BoundingBox box = BoundingBox.orientBox(8, 220, 8, -4, -1, 0, 14, 11, 15, direction);
+            var library = new StrongholdPieces.Library(0, RandomSource.create(5L), box, direction);
+            library.postProcess(level, level.structureManager(), generator, RandomSource.create(5L), everywhere, new ChunkPos(0, 0), BlockPos.ZERO);
+            int obsidian = 0, shelves = 0, books = 0;
+            boolean occupied = true, facesObsidian = true, low = true;
+            BlockPos obsidianPos = BlockPos.betweenClosedStream(box).filter(p -> level.getBlockState(p).is(Blocks.OBSIDIAN)).map(BlockPos::immutable).findFirst().orElse(BlockPos.ZERO);
+            for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                var state = level.getBlockState(pos);
+                if (state.is(Blocks.OBSIDIAN)) obsidian++;
+                if (level.getBlockEntity(pos) instanceof ChiseledBookShelfBlockEntity shelf) {
+                    shelves++;
+                    facesObsidian &= pos.relative(state.getValue(ChiseledBookShelfBlock.FACING), 2).below().equals(obsidianPos);
+                    for (int slot = 0; slot < 6; slot++) {
+                        ItemStack book = shelf.getItem(slot);
+                        occupied &= state.getValue(ChiseledBookShelfBlock.SLOT_OCCUPIED_PROPERTIES.get(slot)) != book.isEmpty();
+                        if (!book.isEmpty()) books++;
+                        low &= EnchantmentHelper.getEnchantmentsForCrafting(book).entrySet().stream().allMatch(e -> e.getIntValue() <= 2);
+                    }
+                }
+            }
+            check("library facing " + direction + ": obsidian/chiseled shelves/books", "1/2/3", obsidian + "/" + shelves + "/" + books);
+            check("library facing " + direction + ": shelves face the obsidian, books visible and low level", true, occupied && facesObsidian && low);
+            for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                if (level.getBlockEntity(pos) instanceof net.minecraft.world.Clearable clearable) clearable.clearContent();
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
+            }
+        }
+
+        new SwampHutPiece(RandomSource.create(3L), 0, 0).postProcess(level, level.structureManager(), generator, RandomSource.create(3L), everywhere, new ChunkPos(0, 0), BlockPos.ZERO);
+        BlockPos chest = BlockPos.betweenClosedStream(-2, level.getMinY(), -2, 12, level.getMinY() + 40, 12).filter(p -> level.getBlockState(p).is(Blocks.CHEST)).map(BlockPos::immutable).findFirst().orElse(null);
+        check("swamp hut has a chest with its own loot", CommonClass.SWAMP_HUT_CHEST, chest != null && level.getBlockEntity(chest) instanceof ChestBlockEntity c ? c.getLootTable() : null);
+        check("chest next to the crafting table", true, chest != null && Direction.Plane.HORIZONTAL.stream().anyMatch(d -> level.getBlockState(chest.relative(d)).is(Blocks.CRAFTING_TABLE)));
     }
 }

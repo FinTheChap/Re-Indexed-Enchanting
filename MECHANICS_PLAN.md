@@ -183,7 +183,7 @@ Don't bump `config_version`: that regenerates players' config files.
 - [x] 3. Table logic: #3 #4 #7 #8 #11 + book wear
 - [x] 4. Table screen, covers and shelves: #9 #10 #33 #5 #6
 - [x] 5. Villagers: #19 #20 #21 #22 #23 #24
-- [ ] 6. Loot and structures: #32 #31 #12
+- [x] 6. Loot and structures: #32 #31 #12
 - [ ] 7. XP: #25 #26 #27 #28
 - [ ] 8. Combat: #29 #30 #34 #35
 
@@ -191,4 +191,4 @@ Don't bump `config_version`: that regenerates players' config files.
 
 - Unit tests: `./gradlew --daemon build`. In-game checks: `/indexeddebug mechanics` (`IndexedMechanicsDebug`), add checks there per group.
 - Never run `runServer` for tests: it uses the user's own dev world in `fabric/runs/server`. Launch the server from a scratch folder instead (java @fabric/build/loom-cache/argFiles/runServer with the DLI properties and .gradle/loom-cache/projects/fabric/launch.cfg).
-- `/indexeddebug dnt` reports 1 FAIL ("Indexed loot tables ... with D&T enchantments") on the original commit too: gear tiers 4-5 include D&T on purpose. Update that check in group 6.
+- OPEN QUESTION #32 Trial Ruins: no chests there, only brushable blocks that give one item each, so "2 tries at 35%" does not fit. Ask the user. Everything else in #32 is done.

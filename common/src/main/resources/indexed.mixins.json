@@ -17,6 +17,8 @@
     "EnchantingTableBlockMixin",
     "EnchantingTableOfferMixin",
     "ChiseledBookShelfSyncMixin",
+    "SwampHutChestMixin",
+    "StrongholdLibraryMixin",
     "EnchantmentBuilderAccessor",
     "EnchantmentHelperMixin",
     "ExperienceOrbMixin",

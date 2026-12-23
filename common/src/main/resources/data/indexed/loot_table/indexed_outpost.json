@@ -9,11 +9,7 @@
           "weight": 1,
           "modifier": {
             "type": "minecraft:enchant_randomly",
-            "options": [
-              "minecraft:multishot",
-              "minecraft:piercing",
-              "minecraft:quick_charge"
-            ]
+            "options": "#minecraft:on_random_loot"
           },
           "condition": {
             "type": "minecraft:random_chance",
