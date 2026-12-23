@@ -54,6 +54,8 @@ public class CommonClass {
         IndexedEnchantmentComponents.init();
         IndexedDataComponents.init();
         com.astrazoey.indexed.loot.VillagerBookFunction.init();
+        com.astrazoey.indexed.loot.FishingBookFunction.init();
+        com.astrazoey.indexed.loot.FishingBiomeCheck.init();
 
         //Blocks
         Registry.register(BuiltInRegistries.BLOCK, ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(Constants.MOD_ID, "crystal_globe")), CRYSTAL_GLOBE);

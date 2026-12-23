@@ -31,4 +31,9 @@ public final class IndexedEnchantmentTags {
     public static TagKey<Enchantment> biomeTrades(String villagerType) {
         return TagKey.create(Registries.ENCHANTMENT, CommonClass.id("trades/" + villagerType));
     }
+
+    /** Books fished in a {@link com.astrazoey.indexed.Fishing#biome}. */
+    public static TagKey<Enchantment> fishing(String biome) {
+        return biome.equals("sea") ? TagKey.create(Registries.ENCHANTMENT, CommonClass.id("structure_books/fishing")) : biomeTrades(biome);
+    }
 }

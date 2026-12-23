@@ -1,6 +1,6 @@
 {
   "values": [
-    "minecraft:lure",
-    "minecraft:luck_of_the_sea"
+    "#indexed:structure_books/shipwreck",
+    "#indexed:structure_books/ocean_ruins"
   ]
 }

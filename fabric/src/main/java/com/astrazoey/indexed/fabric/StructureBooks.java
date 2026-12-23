@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Enchanted books found in structures and by fishing: half have one of the structure's own enchantments
+ * Enchanted books found in structures: half have one of the structure's own enchantments
  * (tags indexed:structure_books/...), half a random one; 65% and 35% in Trail Ruins. With Dungeons and Taverns, 1 in 4 of a structure's own
  * books is one of its D&T enchantments (tags indexed:structure_books/dnt/...).
  */
@@ -57,7 +57,6 @@ public final class StructureBooks {
         theme("ruined_portal", BuiltInLootTables.RUINED_PORTAL);
         theme("end_city", BuiltInLootTables.END_CITY_TREASURE);
         theme("swamp_hut", CommonClass.SWAMP_HUT_CHEST);
-        theme("fishing", BuiltInLootTables.FISHING_TREASURE);
         theme("trail_ruins", BuiltInLootTables.TRAIL_RUINS_ARCHAEOLOGY_RARE);
     }
 

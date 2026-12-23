@@ -1,5 +1,11 @@
 package com.astrazoey.indexed.fabric;
 
+import com.astrazoey.indexed.Fishing;
+import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.GameType;
 import com.astrazoey.indexed.Constants;
 import com.astrazoey.indexed.registry.IndexedItems;
 import com.mojang.brigadier.context.CommandContext;
@@ -100,6 +106,7 @@ final class IndexedMechanicsDebug {
         section("D&T books in shelves", IndexedMechanicsDebug::dntCopies);
         section("villager books", IndexedMechanicsDebug::villagerBooks);
         section("structure books", IndexedMechanicsDebug::structureBooks);
+        section("fishing", IndexedMechanicsDebug::fishing);
         section("structures", IndexedMechanicsDebug::structures);
         section("sculk and XP bottles", IndexedMechanicsDebug::sculk);
         section("night XP", IndexedMechanicsDebug::nightXp);
@@ -569,6 +576,148 @@ final class IndexedMechanicsDebug {
     // ---------------------------------------------------------------- XP
 
     /** Equal orbs sometimes merge into one, which then holds several times its value. */
+    /** Real catches with a fake player, in a small box high up whose biome is changed and put back. */
+    private static void fishing() {
+        BlockPos pos = new BlockPos(8, 250, 8);
+        String before = level.getBiome(pos).getRegisteredName();
+        FakePlayer player = FakePlayer.get(level);
+        player.setPos(Vec3.atCenterOf(pos));
+        player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.FISHING_ROD));
+        player.removeAllEffects();
+        AABB area = new AABB(pos).inflate(6);
+        // Rolls of seeds in a row are too alike to measure with
+        var seeds = net.minecraft.util.RandomSource.create(26);
+        try {
+            String[][] biomes = {{"desert", "desert"}, {"jungle", "jungle"}, {"plains", "plains"}, {"savanna", "savanna"}, {"snowy_plains", "snow"},
+                    {"swamp", "swamp"}, {"taiga", "taiga"}, {"ocean", "sea"}, {"river", "sea"}, {"beach", "sea"}};
+            for (String[] biome : biomes) {
+                setBiome(pos, "minecraft:" + biome[0]);
+                String name = Fishing.biome(level.getBiome(pos));
+                check(biome[0] + " counts as", biome[1], name);
+                FishingHook hook = hook(player, pos, 0);
+                var tag = IndexedEnchantmentTags.fishing(name);
+                int books = 0, own = 0, finds = 0, highest = 0, n = 4000;
+                var findTable = lootTable("indexed:gameplay/fishing/biome/" + name);
+                var findItems = new java.util.HashSet<Item>();
+                for (int i = 0; i < 400; i++) findTable.getRandomItems(hookParams(hook, 0), seeds.nextLong()).forEach(s -> findItems.add(s.getItem()));
+                findItems.remove(Items.NAUTILUS_SHELL); // also normal treasure
+                var treasure = lootTable("minecraft:gameplay/fishing/treasure");
+                for (int i = 0; i < n; i++) {
+                    for (ItemStack stack : treasure.getRandomItems(hookParams(hook, 0), seeds.nextLong())) {
+                        if (findItems.contains(stack.getItem())) finds++;
+                        if (!stack.is(Items.ENCHANTED_BOOK)) continue;
+                        books++;
+                        var enchantments = EnchantmentHelper.getEnchantmentsForCrafting(stack);
+                        for (var e : enchantments.entrySet()) {
+                            if (e.getKey().is(tag)) own++;
+                            highest = Math.max(highest, e.getIntValue());
+                        }
+                    }
+                }
+                var random = registry.getOrThrow(EnchantmentTags.ON_RANDOM_LOOT).stream().filter(e -> !IndexedEnchantmentTags.isLootOnly(e)).toList();
+                double expected = 0.5 + 0.5 * random.stream().filter(e -> e.is(tag)).count() / random.size();
+                say(String.format("  %s treasure: books %.2f, own list %.2f (expected %.2f), finds %.2f %s", biome[0], books / (double) n, own / (double) books, expected, finds / (double) n, findItems));
+                check(biome[0] + " books and finds", true, Math.abs(books / (double) n - 0.25) < 0.03 && Math.abs(own / (double) books - expected) < 0.06
+                        && finds / (double) n > (name.equals("sea") ? 0.14 : 0.31) && finds / (double) n < 0.39 && highest == 2);
+                hook.discard();
+            }
+
+            // Power: glow ink (3) + Luck II (2), and the moon when it is full
+            setBiome(pos, "minecraft:ocean");
+            FishingHook hook = hook(player, pos, 5);
+            boolean rain = level.isRainingAt(pos.above());
+            float moon = Fishing.power(hook);
+            check("moon power is 0 or 1, never by day", true, moon == 0 || moon == 1 && level.isDarkOutside());
+            player.addEffect(new MobEffectInstance(MobEffects.LUCK, 2000, 4));
+            check("Luck V counts for 2", 2F + moon, Fishing.power(hook));
+            player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.GLOW_INK_SAC, 3));
+            float power = 5 + moon;
+            check("best bait", power, Fishing.power(hook));
+            check("sea luck V, rain " + rain, rain ? 7 : 5, Fishing.seaLuck(hook, player, 5));
+            player.addEffect(new MobEffectInstance(MobEffects.CONDUIT_POWER, 2000));
+            check("sea luck V with Conduit Power, rain " + rain, rain ? 8 : 7, Fishing.seaLuck(hook, player, 5));
+
+            int highest = 0;
+            for (int i = 0; i < 2000; i++) {
+                for (ItemStack stack : lootTable("minecraft:gameplay/fishing/treasure").getRandomItems(hookParams(hook, 0), seeds.nextLong())) {
+                    if (stack.is(Items.ENCHANTED_BOOK)) highest = Math.max(highest, EnchantmentHelper.getEnchantmentsForCrafting(stack).entrySet().iterator().next().getIntValue());
+                }
+            }
+            check("highest book at power " + power, Fishing.maxBookLevel(power), highest);
+
+            // Shares of the four groups, told apart by their weights: treasure and mid-tier need open water
+            shares(hook, 0, 70, 15, 10, 5);
+            shares(hook, 14, 56, 1, 38, 33);
+
+            // Real catches
+            hook.discard();
+            for (GameType mode : new GameType[]{GameType.SURVIVAL, GameType.CREATIVE}) {
+                player.setGameMode(mode);
+                player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.FISHING_ROD));
+                player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SLIME_BALL, 3));
+                FishingHook real = hook(player, pos, 0);
+                var nibble = FishingHook.class.getDeclaredField("nibble");
+                nibble.setAccessible(true);
+                nibble.setInt(real, 20);
+                level.getEntitiesOfClass(ItemEntity.class, area).forEach(ItemEntity::discard);
+                real.retrieve(player.getMainHandItem());
+                check(mode + " catch", "1 item, 2 bait".replace("2", mode == GameType.SURVIVAL ? "2" : "3"),
+                        level.getEntitiesOfClass(ItemEntity.class, area).size() + " item, " + player.getOffhandItem().getCount() + " bait");
+                real.discard();
+                FishingHook empty = hook(player, pos, 0);
+                int had = player.getOffhandItem().getCount();
+                empty.retrieve(player.getMainHandItem());
+                check(mode + " reeling in without a bite uses no bait", had, player.getOffhandItem().getCount());
+                empty.discard();
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        } finally {
+            setBiome(pos, before);
+            level.getEntitiesOfClass(ItemEntity.class, area).forEach(ItemEntity::discard);
+            level.getEntitiesOfClass(ExperienceOrb.class, area).forEach(ExperienceOrb::discard);
+            player.setGameMode(GameType.SURVIVAL);
+            player.removeAllEffects();
+            player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            player.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        }
+    }
+
+    private static void setBiome(BlockPos pos, String id) {
+        var biome = level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(ResourceKey.create(Registries.BIOME, net.minecraft.resources.Identifier.parse(id)));
+        net.minecraft.server.commands.FillBiomeCommand.fill(level, pos.offset(-4, -2, -4), pos.offset(3, 5, 3), biome);
+    }
+
+    private static FishingHook hook(FakePlayer player, BlockPos pos, int seaLuck) {
+        FishingHook hook = new FishingHook(player, level, seaLuck, 0);
+        hook.setPos(Vec3.atCenterOf(pos));
+        return hook;
+    }
+
+    private static LootParams hookParams(FishingHook hook, float luck) {
+        return new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, hook.position()).withParameter(LootContextParams.TOOL, new ItemStack(Items.FISHING_ROD))
+                .withParameter(LootContextParams.THIS_ENTITY, hook).withLuck(luck).create(LootContextParamSets.FISHING);
+    }
+
+    private static net.minecraft.world.level.storage.loot.LootTable lootTable(String id) {
+        return level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, net.minecraft.resources.Identifier.parse(id)));
+    }
+
+    /** Fish and junk have items of their own, so their shares show in the whole table. */
+    private static void shares(FishingHook hook, float luck, int fish, int junk, int mid, int treasure) {
+        int n = 10000, fishes = 0, mids = 0;
+        var seeds = net.minecraft.util.RandomSource.create(26);
+        for (int i = 0; i < n; i++) {
+            for (ItemStack stack : lootTable("minecraft:gameplay/fishing").getRandomItems(hookParams(hook, luck), seeds.nextLong())) {
+                if (stack.is(net.minecraft.tags.ItemTags.FISHES)) fishes++;
+                if (stack.is(Items.CLAY_BALL) || stack.is(Items.INK_SAC) || stack.is(Items.EXPERIENCE_BOTTLE)) mids++; // 47 of 100 mid-tier catches
+            }
+        }
+        double total = fish + junk + mid + treasure;
+        say(String.format("  luck %.0f: fish %.3f (expected %.3f), mid-tier %.3f (expected %.3f)", luck, fishes / (double) n, fish / total, mids / (double) n / 0.47, mid / total));
+        check("shares at luck " + luck, true, Math.abs(fishes / (double) n - fish / total) < 0.02 && Math.abs(mids / (double) n / 0.47 - mid / total) < 0.03);
+    }
+
     private static int collectXp(AABB area) {
         try {
             var count = ExperienceOrb.class.getDeclaredField("count");
