@@ -30,7 +30,7 @@ Re-Indexed Enchanting is a Fabric mod that makes enchanting in Minecraft less ra
 
 **What it costs:** you need the full number of levels, but only pay a tenth of it. For an offer of 20 you need level 20, and pay 2 levels and 2 lapis lazuli.
 
-**How to get level V:** the table stops at level IV. To get Sharpness V, you need a Sharpness V book in a chiseled bookshelf.
+**How to get level V:** the table stops at level IV. To get Sharpness V, you need a Sharpness V book in a chiseled bookshelf. A few stop earlier at the table, even with a book: Unbreaking at III, Mending at II and Forgery at I.
 
 **Books wear out:** each time a book is copied, it has a 35% chance to lose a level. A level I book that loses its level is gone.
 
@@ -63,7 +63,7 @@ An item with too many enchantments is **Overcharged**. It still works, but you c
 The table can enchant two kinds of book:
 
 - **Normal book:** gets only half the level. The table can't copy it from a shelf.
-- **Gilded Book:** gets the full level, up to IV, and can be copied from a shelf. Craft it with 5 gold ingots and a book.
+- **Gilded Book:** gets the full level, up to IV, and can be copied from a shelf. Craft it with 4 gold ingots and a book. It can't get Unbreaking.
 
 ### Anvil and grindstone
 
