@@ -13,6 +13,7 @@ java {
 }
 
 jar {
+    from(rootProject.file('LICENSE'))
     manifest {
         attributes([
                 'Specification-Title'   : mod_name,
