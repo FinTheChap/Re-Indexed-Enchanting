@@ -196,4 +196,4 @@ Don't bump `config_version`: that regenerates players' config files.
 - #34: skeletons carry a melee weapon 10% of the time (my number, mention in the final report).
 - #28 follow-up (user): the grindstone never returns more than the levels paid at the table, also with the Enchanted effect. `indexed:table_enchanted` stores the levels paid. DONE.
 - Extra (user): the table never gives level V without a level V book in a chiseled shelf (rolls and the Enchanted effect stop at IV). DONE.
-- Extra (user): D&T enchants can be copied from books in chiseled shelves (never rolled). A D&T book loses a level with EVERY use; other books keep 35%. Wax Wings cannot reach elytra directly (excludes Unbreaking). DONE. Open: a D&T book copied onto a Gilded Book makes a full copy.
+- Extra (user): D&T enchants can be copied from books in chiseled shelves (never rolled). A D&T book loses a level with EVERY use; other books keep 35%. Wax Wings cannot reach elytra directly (excludes Unbreaking). DONE. D&T enchants are never copied onto plain or Gilded Books, only onto gear.

@@ -1,6 +1,5 @@
 package com.astrazoey.indexed;
 
-import com.astrazoey.indexed.compat.DungeonsAndTaverns;
 import com.astrazoey.indexed.registry.IndexedDataComponents;
 import com.astrazoey.indexed.registry.IndexedEnchantmentComponents;
 import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
@@ -171,8 +170,8 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
     }
 
     private static boolean isValidCopy(Holder<Enchantment> enchantment, ItemStack stack, List<EnchantmentInstance> picked) {
-        // Loot-only (D&T) enchantments are never rolled, but can be copied; not D&T's internal marker though
-        if (enchantment.is(DungeonsAndTaverns.FUNCTION_ONLY)) {
+        // Loot-only (D&T) enchantments are never rolled and can only be copied to gear, so their books can't be duplicated
+        if (IndexedEnchantmentTags.isLootOnly(enchantment) && (stack.is(Items.BOOK) || stack.is(IndexedItems.GOLD_BOUND_BOOK))) {
             return false;
         }
         if (stack.is(IndexedItems.GOLD_BOUND_BOOK)) {

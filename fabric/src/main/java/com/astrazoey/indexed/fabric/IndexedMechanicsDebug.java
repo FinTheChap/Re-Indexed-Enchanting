@@ -384,10 +384,9 @@ final class IndexedMechanicsDebug {
                 got.append(item == null ? "no gear" : rolls(item, 300).stream().flatMap(o -> o.enchantments().stream())
                         .filter(e -> e.enchantment().equals(enchantment)).mapToInt(EnchantmentInstance::level).max().orElse(0)).append(' ');
             }
-            boolean internal = name.equals("function_only");
             // Elytra can only roll Unbreaking, which D&T doesn't allow together with Wax Wings
             int onGear = name.equals("wax_wings") ? 0 : max;
-            check(name + " copied to " + gear + "/book/Gilded Book", internal ? "no gear 0 0" : (gear == null ? "no gear" : onGear) + " " + Math.ceilDiv(max, 2) + " " + max, got.toString().trim());
+            check(name + " copied to " + gear + "/book/Gilded Book", (gear == null ? "no gear" : onGear) + " 0 0", got.toString().trim());
 
             // Every use costs a level, until the book is gone
             BlockPos shelfPos = BlockPos.betweenClosedStream(TABLE.offset(-3, 0, -3), TABLE.offset(3, 2, 3)).map(BlockPos::immutable)
