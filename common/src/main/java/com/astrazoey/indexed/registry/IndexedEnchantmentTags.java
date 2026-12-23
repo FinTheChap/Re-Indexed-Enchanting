@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.registry;
 
+import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.Constants;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -22,5 +23,12 @@ public final class IndexedEnchantmentTags {
 
     public static boolean isLootOnly(Holder<Enchantment> enchantment) {
         return enchantment.is(LOOT_ONLY);
+    }
+
+    /** Villager types with their own librarian books (tags indexed:trades/...). */
+    public static final java.util.List<String> VILLAGER_BIOMES = java.util.List.of("desert", "jungle", "plains", "savanna", "snow", "swamp", "taiga");
+
+    public static TagKey<Enchantment> biomeTrades(String villagerType) {
+        return TagKey.create(Registries.ENCHANTMENT, CommonClass.id("trades/" + villagerType));
     }
 }

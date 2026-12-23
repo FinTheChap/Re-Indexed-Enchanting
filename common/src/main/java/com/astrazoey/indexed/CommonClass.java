@@ -53,6 +53,7 @@ public class CommonClass {
         IndexedItems.registerItems();
         IndexedEnchantmentComponents.init();
         IndexedDataComponents.init();
+        com.astrazoey.indexed.loot.VillagerBookFunction.init();
 
         //Blocks
         Registry.register(BuiltInRegistries.BLOCK, ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(Constants.MOD_ID, "crystal_globe")), CRYSTAL_GLOBE);

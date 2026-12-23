@@ -37,6 +37,13 @@ import net.minecraft.world.level.block.ChiseledBookShelfBlock;
 import net.minecraft.world.level.block.EnchantingTableBlock;
 import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 
+import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.entity.npc.villager.VillagerType;
+import net.minecraft.world.item.trading.MerchantOffer;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntFunction;
@@ -61,6 +68,7 @@ final class IndexedMechanicsDebug {
         section("anvil block", IndexedMechanicsDebug::anvilBlock);
         section("enchanting table", IndexedMechanicsDebug::table);
         section("table books", IndexedMechanicsDebug::tableBooks);
+        section("villager books", IndexedMechanicsDebug::villagerBooks);
         say("== mechanics done, failures: " + failures);
         return failures == 0 ? 1 : 0;
     }
@@ -304,5 +312,86 @@ final class IndexedMechanicsDebug {
         check("sword II + table III = III, not V", "5/0/true", anvil(stack(Items.IRON_SWORD, Enchantments.SHARPNESS, 2), weak.copy()));
         check("sword III + table III stays III", "5/0/true", anvil(stack(Items.IRON_SWORD, Enchantments.SHARPNESS, 3), weak.copy()));
         check("halved plain book levels stay at III or below", true, rolls(Items.BOOK, 500).stream().flatMap(o -> o.enchantments().stream()).allMatch(e -> e.level() <= 3));
+    }
+
+    // ---------------------------------------------------------------- Villagers (needs chunk 0 0 loaded: /forceload add 0 0)
+
+    /** Levels a villager up to master and returns the enchanted books it offers at each level. */
+    private static List<List<ItemStack>> books(Villager villager) {
+        List<List<ItemStack>> books = new ArrayList<>();
+        try {
+            var updateTrades = Villager.class.getDeclaredMethod("updateTrades", ServerLevel.class);
+            updateTrades.setAccessible(true);
+            for (int l = 1; l <= 5; l++) {
+                int before = l == 1 ? 0 : villager.getOffers().size();
+                villager.setVillagerData(villager.getVillagerData().withLevel(l));
+                if (l == 1) villager.getOffers(); else updateTrades.invoke(villager, level);
+                books.add(villager.getOffers().subList(before, villager.getOffers().size()).stream()
+                        .filter(o -> o.getResult().is(Items.ENCHANTED_BOOK) && o.getMaxUses() == 3).map(MerchantOffer::getResult).toList());
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        return books;
+    }
+
+    private static Villager villager(ResourceKey<VillagerType> type, ResourceKey<VillagerProfession> profession) {
+        Villager villager = new Villager(EntityTypes.VILLAGER, level);
+        villager.setPos(8.5, 200, 8.5);
+        villager.setNoAi(true);
+        villager.setVillagerData(villager.getVillagerData().withType(level.registryAccess(), type).withProfession(level.registryAccess(), profession));
+        return villager;
+    }
+
+    private static void villagerBooks() {
+        var types = List.of(VillagerType.DESERT, VillagerType.JUNGLE, VillagerType.PLAINS, VillagerType.SAVANNA, VillagerType.SNOW, VillagerType.SWAMP, VillagerType.TAIGA);
+        for (ResourceKey<VillagerType> type : types) {
+            boolean none = true, biome = true, levels = true, random = true;
+            int two = 0, four = 0, five = 0;
+            for (int i = 0; i < 150; i++) {
+                List<List<ItemStack>> books = books(villager(type, VillagerProfession.LIBRARIAN));
+                none &= books.get(0).isEmpty() && books.get(2).isEmpty();
+                two += books.get(1).size();
+                four += books.get(3).size();
+                five += books.get(4).size();
+                for (int l : new int[]{1, 3, 4}) {
+                    for (ItemStack book : books.get(l)) {
+                        var e = EnchantmentHelper.getEnchantmentsForCrafting(book).entrySet().iterator().next();
+                        int max = l == 1 ? 1 : l == 3 ? 2 : 3;
+                        levels &= e.getIntValue() <= max && e.getIntValue() >= Math.min(l == 4 ? 2 : 1, e.getKey().value().getMaxLevel());
+                        if (l == 3) random &= !e.getKey().is(Enchantments.SOUL_SPEED) && !e.getKey().is(Enchantments.SWIFT_SNEAK) && !IndexedEnchantmentTags.isLootOnly(e.getKey());
+                        else biome &= e.getKey().is(IndexedEnchantmentTags.biomeTrades(type.identifier().getPath()));
+                    }
+                }
+            }
+            String name = type.identifier().getPath();
+            say("  " + name + " books of 150 librarians: level 2 " + two + ", level 4 " + four + ", level 5 " + five);
+            check(name + ": books only at levels 2, 4, 5, always at 5", true, none && two > 75 && two < 125 && four > 50 && four < 100 && five == 150);
+            check(name + ": biome books and level ranges", true, biome && levels && random);
+        }
+
+        List<Villager> masters = new ArrayList<>();
+        List<ResourceKey<Enchantment>> finals = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            Villager master = villager(VillagerType.SWAMP, VillagerProfession.LIBRARIAN);
+            finals.add(EnchantmentHelper.getEnchantmentsForCrafting(books(master).get(4).getFirst()).keySet().iterator().next().unwrapKey().orElseThrow());
+            level.addFreshEntity(master);
+            masters.add(master);
+        }
+        masters.forEach(Villager::discard);
+        check("5 swamp masters nearby sell all 5 swamp books, a 6th still gets one", 5L, finals.subList(0, 5).stream().distinct().count());
+
+        int fishing = 0;
+        boolean right = true;
+        for (int i = 0; i < 150; i++) {
+            List<List<ItemStack>> books = books(villager(VillagerType.PLAINS, VillagerProfession.FISHERMAN));
+            right &= books.subList(0, 4).stream().allMatch(List::isEmpty) && books.get(4).stream().allMatch(b -> {
+                var e = EnchantmentHelper.getEnchantmentsForCrafting(b).entrySet().iterator().next();
+                return (e.getKey().is(Enchantments.LURE) || e.getKey().is(Enchantments.LUCK_OF_THE_SEA)) && e.getIntValue() >= 2 && e.getIntValue() <= 3;
+            });
+            fishing += books.get(4).size();
+        }
+        say("  master fishermen with a book: " + fishing + " of 150");
+        check("fishermen: Lure or Luck of the Sea II-III, masters only", true, right && fishing > 75 && fishing < 125);
     }
 }

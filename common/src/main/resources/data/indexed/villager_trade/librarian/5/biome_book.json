@@ -1,0 +1,22 @@
+{
+  "additional_wants": {
+    "id": "minecraft:book"
+  },
+  "double_trade_price_enchantments": "#minecraft:double_trade_price",
+  "given_item_modifier": {
+    "type": "indexed:villager_book",
+    "min_level": 2,
+    "max_level": 3,
+    "avoid_nearby_masters": true
+  },
+  "gives": {
+    "id": "minecraft:enchanted_book"
+  },
+  "max_uses": 3,
+  "reputation_discount": 0.2,
+  "wants": {
+    "count": 0,
+    "id": "minecraft:emerald"
+  },
+  "xp": 30
+}

@@ -34,6 +34,19 @@ public class ItemToolTipMixin {
             list.add(Component.translatable("item.indexed.table_book").withStyle(ChatFormatting.DARK_GRAY));
         }
 
+        if (stack.is(Items.ENCHANTED_BOOK)) {
+            var enchantments = net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantmentsForCrafting(stack).keySet();
+            MutableComponent biomes = Component.empty();
+            for (String biome : com.astrazoey.indexed.registry.IndexedEnchantmentTags.VILLAGER_BIOMES) {
+                if (enchantments.stream().anyMatch(e -> e.is(com.astrazoey.indexed.registry.IndexedEnchantmentTags.biomeTrades(biome)))) {
+                    biomes.append(biomes.getSiblings().isEmpty() ? "" : ", ").append(Component.translatable("item.indexed.sold_in." + biome));
+                }
+            }
+            if (!biomes.getSiblings().isEmpty()) {
+                list.add(Component.translatable("item.indexed.sold_in", biomes).withStyle(ChatFormatting.DARK_GREEN));
+            }
+        }
+
         //if not an enchanted book
         if(stack.getItem() != Items.ENCHANTED_BOOK) {
             //If enchantable, add text.
