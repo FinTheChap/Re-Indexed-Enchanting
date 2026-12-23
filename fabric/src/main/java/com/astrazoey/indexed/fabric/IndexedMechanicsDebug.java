@@ -299,6 +299,12 @@ final class IndexedMechanicsDebug {
         check("level IV books: highest level without/with the Enchanted effect", "4/4", highestLevel(0) + "/" + highestLevel(4));
         placeTable(level, TABLE, 15, 5, i -> stack(Items.ENCHANTED_BOOK, Enchantments.LOOTING, 5));
         check("level V book: highest level without/with the Enchanted effect", "5/5", highestLevel(0) + "/" + highestLevel(4));
+        for (Item book : new Item[]{Items.BOOK, IndexedItems.GOLD_BOUND_BOOK}) {
+            List<EnchantingTableOffer> offers = rolls(book, 3000);
+            check(book + " never copies from shelves: enchantments/copies/highest level", book == Items.BOOK ? "1/0/2" : "1/0/4",
+                    offers.stream().mapToInt(o -> o.enchantments().size()).max().orElse(0) + "/" + offers.stream().mapToInt(o -> o.copies().size()).sum()
+                            + "/" + offers.stream().flatMap(o -> o.enchantments().stream()).mapToInt(EnchantmentInstance::level).max().orElse(0));
+        }
         check("a Looting V book only gives V for Looting", true, offered(4).stream().filter(e -> e.level() > 4).allMatch(e -> e.enchantment().is(Enchantments.LOOTING)));
         clearTable(level, TABLE);
 
@@ -407,7 +413,7 @@ final class IndexedMechanicsDebug {
         check("table III + table III stays III", "5/0/true", anvil(weak.copy(), weak.copy()));
         check("sword II + table III = III, not V", "5/0/true", anvil(stack(Items.IRON_SWORD, Enchantments.SHARPNESS, 2), weak.copy()));
         check("sword III + table III stays III", "5/0/true", anvil(stack(Items.IRON_SWORD, Enchantments.SHARPNESS, 3), weak.copy()));
-        check("halved plain book levels stay at III or below", true, rolls(Items.BOOK, 500).stream().flatMap(o -> o.enchantments().stream()).allMatch(e -> e.level() <= 3));
+        check("halved plain book levels stay at II or below", true, rolls(Items.BOOK, 500).stream().flatMap(o -> o.enchantments().stream()).allMatch(e -> e.level() <= 2));
     }
 
     // ---------------------------------------------------------------- Villagers (needs chunk 0 0 loaded: /forceload add 0 0)
@@ -562,13 +568,28 @@ final class IndexedMechanicsDebug {
 
     // ---------------------------------------------------------------- XP
 
+    /** Equal orbs sometimes merge into one, which then holds several times its value. */
+    private static int collectXp(AABB area) {
+        try {
+            var count = ExperienceOrb.class.getDeclaredField("count");
+            count.setAccessible(true);
+            int xp = 0;
+            for (ExperienceOrb orb : level.getEntitiesOfClass(ExperienceOrb.class, area)) {
+                xp += orb.getValue() * count.getInt(orb);
+                orb.discard();
+            }
+            return xp;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static int sculkXp(net.minecraft.world.level.block.state.BlockState state, ItemStack tool) {
         BlockPos pos = new BlockPos(8, 230, 8);
         var area = new AABB(pos).inflate(3);
         level.getEntitiesOfClass(ExperienceOrb.class, area).forEach(Entity::discard);
         state.spawnAfterBreak(level, pos, tool, true);
-        int xp = level.getEntitiesOfClass(ExperienceOrb.class, area).stream().mapToInt(ExperienceOrb::getValue).sum();
-        level.getEntitiesOfClass(ExperienceOrb.class, area).forEach(Entity::discard);
+        int xp = collectXp(area);
         return xp;
     }
 
@@ -633,8 +654,7 @@ final class IndexedMechanicsDebug {
         ItemStack result = menu.getSlot(2).getItem().copy();
         if (result.isEmpty()) return "none";
         menu.getSlot(2).onTake(player, result);
-        int xp = level.getEntitiesOfClass(ExperienceOrb.class, area).stream().mapToInt(ExperienceOrb::getValue).sum();
-        level.getEntitiesOfClass(ExperienceOrb.class, area).forEach(Entity::discard);
+        int xp = collectXp(area);
         return result.getDamageValue() + "/" + xp + (result.has(IndexedDataComponents.TABLE_ENCHANTED) ? "/still marked" : "");
     }
 

@@ -101,7 +101,9 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
         picked.add(new EnchantmentInstance(first, Math.min(Math.min(firstLevel, MAX_LEVEL_WITHOUT_BOOK), maxLevel(first))));
 
         List<Copy> copies = new ArrayList<>();
-        for (int i = 0; i < bookshelves; i++) {
+        // Shelf books are only copied to gear, so books can't be duplicated
+        boolean book = stack.is(Items.BOOK) || stack.is(IndexedItems.GOLD_BOUND_BOOK);
+        for (int i = 0; i < bookshelves && !book; i++) {
             // Each bookshelf looks at one random shelf in range, normal or chiseled
             int spot = random.nextInt(shelves);
             if (spot < chiseled.size()) {
@@ -170,18 +172,7 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
     }
 
     private static boolean isValidCopy(Holder<Enchantment> enchantment, ItemStack stack, List<EnchantmentInstance> picked) {
-        // Loot-only (D&T) enchantments are never rolled and can only be copied to gear, so their books can't be duplicated
-        if (IndexedEnchantmentTags.isLootOnly(enchantment) && (stack.is(Items.BOOK) || stack.is(IndexedItems.GOLD_BOUND_BOOK))) {
-            return false;
-        }
-        if (stack.is(IndexedItems.GOLD_BOUND_BOOK)) {
-            if (enchantment.is(Enchantments.UNBREAKING)) {
-                return false;
-            }
-        } else if (!stack.is(Items.BOOK) && !enchantment.value().canEnchant(stack)) {
-            return false;
-        }
-        return picked.stream().allMatch(e -> e.enchantment().equals(enchantment) || Enchantment.areCompatible(e.enchantment(), enchantment));
+        return enchantment.value().canEnchant(stack) && picked.stream().allMatch(e -> e.enchantment().equals(enchantment) || Enchantment.areCompatible(e.enchantment(), enchantment));
     }
 
     /** The Enchanted effect adds its level to every enchantment, for free. Only copied level V enchantments are above IV. */
