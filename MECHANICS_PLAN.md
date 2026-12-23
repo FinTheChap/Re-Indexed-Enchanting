@@ -194,3 +194,4 @@ Don't bump `config_version`: that regenerates players' config files.
 - #32 Trail Ruins ANSWERED: a rare brushing find (1 in 13), 65% themed / 35% random. DONE.
 - #28 ANSWERED: a fifth, but items enchanted at the table (hidden mark `indexed:table_enchanted`, follows them through the anvil) return a tenth. DONE.
 - #34: skeletons carry a melee weapon 10% of the time (my number, mention in the final report).
+- #28 follow-up (user): the grindstone never returns more than the levels paid at the table, also with the Enchanted effect. `indexed:table_enchanted` stores the levels paid. DONE.

@@ -37,8 +37,9 @@ class EnchantCostsTest {
 
     @Test
     void grindstoneReturnsAFifthOrATenth() {
-        assertEquals(150, EnchantCosts.grindstoneXp(25, false, 30));
-        assertEquals(75, EnchantCosts.grindstoneXp(25, true, 30));
-        assertEquals(0, EnchantCosts.grindstoneXp(0, false, 30));
+        assertEquals(150, EnchantCosts.grindstoneXp(25, null, 30));
+        assertEquals(75, EnchantCosts.grindstoneXp(25, 3, 30));
+        assertEquals(60, EnchantCosts.grindstoneXp(40, 2, 30)); // boosted: never more than the 2 levels paid
+        assertEquals(0, EnchantCosts.grindstoneXp(0, null, 30));
     }
 }

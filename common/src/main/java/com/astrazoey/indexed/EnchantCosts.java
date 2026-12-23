@@ -1,11 +1,13 @@
 package com.astrazoey.indexed;
 
+import com.astrazoey.indexed.registry.IndexedDataComponents;
 import net.minecraft.core.Holder;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import org.jspecify.annotations.Nullable;
 
 /**
  * XP level prices of enchantments. Separate from enchanting slots (ItemMixin), which still count one per level.
@@ -47,9 +49,14 @@ public final class EnchantCosts {
         return Math.max(1, Math.min(total, MAX_ANVIL_COST) - forgeryLevel * FORGERY_DISCOUNT);
     }
 
-    /** Grindstone: a fifth of the total as levels of XP, or a tenth (what the table charges) with enchantments from the table. */
-    public static int grindstoneXp(int total, boolean tableEnchanted, int xpPerLevel) {
-        return total * xpPerLevel / (tableEnchanted ? 10 : 5);
+    /** Grindstone: a fifth of the total as levels of XP. With enchantments from the table a tenth, and never more than was paid. */
+    public static int grindstoneXp(int total, @Nullable Integer tableLevelsPaid, int xpPerLevel) {
+        return tableLevelsPaid == null ? total * xpPerLevel / 5 : Math.min(total * xpPerLevel / 10, tableLevelsPaid * xpPerLevel);
+    }
+
+    /** The table levels paid for a combined item. Enchantments from elsewhere count for a tenth of their price. */
+    public static int tableLevelsPaid(ItemStack stack) {
+        return stack.getOrDefault(IndexedDataComponents.TABLE_ENCHANTED, total(stack) / 10);
     }
 
     /** Repairing with the item's own material: half the total, rounded up, with the same limits. */

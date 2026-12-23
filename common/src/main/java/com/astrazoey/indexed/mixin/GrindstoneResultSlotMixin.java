@@ -38,6 +38,6 @@ public class GrindstoneResultSlotMixin {
 
     @Unique
     private int indexed$xp(ItemStack stack) {
-        return EnchantCosts.grindstoneXp(EnchantCosts.total(stack), stack.has(IndexedDataComponents.TABLE_ENCHANTED), this.indexed$xpPerLevel);
+        return EnchantCosts.grindstoneXp(EnchantCosts.total(stack), stack.get(IndexedDataComponents.TABLE_ENCHANTED), this.indexed$xpPerLevel);
     }
 }

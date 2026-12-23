@@ -579,7 +579,7 @@ final class IndexedMechanicsDebug {
     }
 
     private static ItemStack fromTable(ItemStack stack) {
-        stack.set(IndexedDataComponents.TABLE_ENCHANTED, Unit.INSTANCE);
+        stack.set(IndexedDataComponents.TABLE_ENCHANTED, 3);
         return stack;
     }
 
@@ -600,19 +600,44 @@ final class IndexedMechanicsDebug {
         menu.getSlot(0).set(stack(Items.IRON_SWORD));
         menu.getSlot(1).set(fromTable(stack(Items.ENCHANTED_BOOK, Enchantments.SHARPNESS, 3)));
         menu.createResult();
-        check("the mark follows table books in the anvil", true, menu.getSlot(2).getItem().has(IndexedDataComponents.TABLE_ENCHANTED));
+        check("the levels paid follow table books in the anvil", 3, menu.getSlot(2).getItem().get(IndexedDataComponents.TABLE_ENCHANTED));
 
-        boolean profit = false, marked = true;
-        for (Item item : new Item[]{Items.BOOK, Items.DIAMOND_SWORD, IndexedItems.GOLD_BOUND_BOOK}) {
-            for (EnchantingTableOffer offer : rolls(item, 300)) {
-                ItemStack result = EnchantingTableOffer.result(new ItemStack(item), offer.enchantments());
-                int total = EnchantCosts.total(result);
-                marked &= result.has(IndexedDataComponents.TABLE_ENCHANTED);
-                profit |= EnchantCosts.grindstoneXp(total, true, perLevel) > Math.ceilDiv(total, 10) * perLevel;
-            }
+        ItemStack old = ItemStack.CODEC.parse(level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE),
+                com.google.gson.JsonParser.parseString("{\"id\":\"minecraft:diamond_sword\",\"components\":{\"indexed:table_enchanted\":{}}}")).getOrThrow();
+        check("items marked before the paid levels were saved still load", true, old.is(Items.DIAMOND_SWORD) && old.has(IndexedDataComponents.TABLE_ENCHANTED));
+        for (int boost : new int[]{0, 1, 2}) {
+            enchantAndGrind(boost, perLevel);
         }
-        check("table items are marked", true, marked);
-        check("enchanting and grinding never earns XP", false, profit);
+    }
+
+    /** Real table clicks followed by the grindstone, with the Enchanted effect adding levels. */
+    private static void enchantAndGrind(int boost, int perLevel) {
+        FakePlayer player = FakePlayer.get(level);
+        placeTable(level, TABLE, 15, 3, i -> stack(Items.ENCHANTED_BOOK, Enchantments.LOOTING, 2));
+        if (boost > 0) player.forceAddEffect(new net.minecraft.world.effect.MobEffectInstance(CommonClass.ENCHANTED_STATUS_EFFECT, 1000, boost - 1), null);
+        int most = 0, boosted = 0, unpaid = 0;
+        for (int i = 0; i < 300; i++) {
+            Item item = List.of(Items.DIAMOND_SWORD, Items.BOOK, IndexedItems.GOLD_BOUND_BOOK).get(i % 3);
+            EnchantmentMenu menu = new EnchantmentMenu(1, player.getInventory(), ContainerLevelAccess.create(level, TABLE));
+            menu.getSlot(1).set(new ItemStack(Items.LAPIS_LAZULI, 64));
+            menu.getSlot(0).set(new ItemStack(item));
+            int price = Math.ceilDiv(menu.costs[2], 10);
+            player.experienceLevel = 100;
+            menu.clickMenuButton(player, 2);
+            ItemStack result = menu.getSlot(0).getItem().copy();
+            menu.getSlot(0).set(ItemStack.EMPTY);
+            menu.getSlot(1).set(ItemStack.EMPTY);
+            if (Math.ceilDiv(EnchantCosts.total(result), 10) > price) boosted++;
+            if (!Integer.valueOf(price).equals(result.get(IndexedDataComponents.TABLE_ENCHANTED)) || 100 - player.experienceLevel != price) unpaid++;
+            int xp = Integer.parseInt(grind(result, ItemStack.EMPTY).split("/")[1]);
+            most = Math.max(most, xp - price * perLevel);
+        }
+        player.removeAllEffects();
+        clearTable(level, TABLE);
+        say("  effect level " + boost + ": " + boosted + " of 300 items worth more than was paid");
+        check("effect level " + boost + ": the item remembers the levels paid", 0, unpaid);
+        check("effect level " + boost + ": enchanting and grinding never earns XP", true, most <= 0);
+        if (boost > 0) check("effect level " + boost + ": the boost was tested", true, boosted > 0);
     }
 
     // ---------------------------------------------------------------- Combat

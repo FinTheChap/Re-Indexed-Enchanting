@@ -1,9 +1,11 @@
 package com.astrazoey.indexed.registry;
 
 import com.astrazoey.indexed.CommonClass;
+import com.mojang.serialization.Codec;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.util.Unit;
 
 public final class IndexedDataComponents {
@@ -12,9 +14,12 @@ public final class IndexedDataComponents {
     public static final DataComponentType<Unit> TABLE_BOOK = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, CommonClass.id("table_book"),
             DataComponentType.<Unit>builder().persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC).build());
 
-    /** Marks items with enchantments from the table: the grindstone returns less XP for them, so enchanting and grinding never pays off. */
-    public static final DataComponentType<Unit> TABLE_ENCHANTED = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, CommonClass.id("table_enchanted"),
-            DataComponentType.<Unit>builder().persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC).build());
+    /**
+     * On items with enchantments from the table: the levels paid for them, the most the grindstone returns.
+     * The mark was first saved without a number; those items only get the usual tenth (see EnchantCosts).
+     */
+    public static final DataComponentType<Integer> TABLE_ENCHANTED = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, CommonClass.id("table_enchanted"),
+            DataComponentType.<Integer>builder().persistent(Codec.withAlternative(Codec.INT, Unit.CODEC, unit -> 1000)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
 
     private IndexedDataComponents() {
     }
