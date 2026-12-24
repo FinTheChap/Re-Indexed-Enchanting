@@ -34,6 +34,10 @@ public class IndexedClientFabric implements ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STARTED.register(identifier, callbacks -> {
             com.astrazoey.indexed.Constants.LOG.info("Client started. Loading config.");
             CommonClass.loadConfig();
+            // Fabric only switches the book covers on once, but the game doesn't save that by itself: they'd be off after a restart
+            if (callbacks.options.resourcePacks.contains("indexed:book_covers")) {
+                callbacks.options.save();
+            }
         });
 
         // Book covers, can be switched off in the resource pack menu
