@@ -96,7 +96,8 @@ public final class ChestLootTiers {
                 "witch_villa/music_room", "witch_villa/potion_brewing", "witch_villa/pumpkin_room",
                 "witch_villa/slime_room");
         put(map, 3, "nova_structures:chests/",
-                "illager_camp", "illager_hideout_random", "pillager_outpost_kitchen", "pillager_outpost_treasure",
+                "illager_camp", "illager_hideout_random", "illager_hideout_weaponry", "illager_hideout_tresure",
+                "nether_skeleton_tower/skeleton_tower_camp", "pillager_outpost_kitchen", "pillager_outpost_treasure",
                 "illager_barracks/barrel", "illager_barracks/catography", "illager_barracks/generic",
                 "illager_barracks/smith", "illager_barracks/tower_top",
                 "piglin_camp/piglin_camp_chart", "piglin_camp/piglin_camp_supply", "piglin_donjon/donjon_generic",

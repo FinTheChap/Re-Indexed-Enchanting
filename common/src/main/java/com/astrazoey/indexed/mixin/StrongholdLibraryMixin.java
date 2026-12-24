@@ -1,12 +1,10 @@
 package com.astrazoey.indexed.mixin;
 
+import com.astrazoey.indexed.Enchants;
 import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -67,12 +65,11 @@ public abstract class StrongholdLibraryMixin extends StructurePiece {
         this.placeBlock(level, shelf, x, 2, 13, chunkBB);
         BlockPos pos = this.getWorldPos(x, 2, 13);
         if (chunkBB.isInside(pos) && level.getBlockEntity(pos) instanceof ChiseledBookShelfBlockEntity blockEntity) {
-            List<Holder<Enchantment>> options = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(EnchantmentTags.ON_RANDOM_LOOT)
-                    .stream().filter(e -> !e.is(EnchantmentTags.CURSE) && !IndexedEnchantmentTags.isLootOnly(e)).toList();
+            List<Enchantment> options = Enchants.onRandomLoot().stream().filter(e -> !e.isCurse() && !IndexedEnchantmentTags.isLootOnly(e)).toList();
             for (int i = 0; i < books; i++) {
                 ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
-                Holder<Enchantment> enchantment = options.get(random.nextInt(options.size()));
-                book.enchant(enchantment, Math.min(1 + random.nextInt(2), enchantment.value().getMaxLevel()));
+                Enchantment enchantment = options.get(random.nextInt(options.size()));
+                Enchants.add(book, enchantment, Math.min(1 + random.nextInt(2), enchantment.getMaxLevel()));
                 ((ChiseledBookShelfAccessor) blockEntity).indexed$getItems().set(firstSlot + i, book); // setItem would update the world, which isn't there yet
             }
         }

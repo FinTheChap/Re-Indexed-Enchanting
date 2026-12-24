@@ -1,8 +1,8 @@
 package com.astrazoey.indexed.mixin;
 
+import com.astrazoey.indexed.Enchants;
 import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.EnchantCosts;
-import com.astrazoey.indexed.registry.IndexedDataComponents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.item.ItemStack;
@@ -42,6 +42,6 @@ public class GrindstoneResultSlotMixin {
 
     @Unique
     private int indexed$xp(ItemStack stack) {
-        return EnchantCosts.grindstoneXp(EnchantCosts.total(stack), stack.get(IndexedDataComponents.TABLE_ENCHANTED), this.indexed$xpPerLevel, MechanicSettings.get());
+        return EnchantCosts.grindstoneXp(EnchantCosts.total(stack), Enchants.tableLevelsPaid(stack), this.indexed$xpPerLevel, MechanicSettings.get());
     }
 }

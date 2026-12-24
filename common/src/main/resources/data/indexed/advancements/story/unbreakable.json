@@ -1,0 +1,47 @@
+{
+  "parent": "indexed:story/repair_item",
+  "display": {
+    "icon": {
+      "item": "minecraft:enchanted_book"
+    },
+    "title": {
+      "translate": "advancements.indexed.story.unbreakable.title"
+    },
+    "description": {
+      "translate": "advancements.indexed.story.unbreakable.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "mending_and_unbreaking_v": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "enchantments": [
+              {
+                "enchantment": "minecraft:mending",
+                "levels": 5
+              },
+              {
+                "enchantment": "minecraft:unbreaking",
+                "levels": 5
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "mending_and_unbreaking_v"
+    ]
+  ],
+  "rewards": {
+    "experience": 200
+  }
+}

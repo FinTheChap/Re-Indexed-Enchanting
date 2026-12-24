@@ -1,20 +1,17 @@
 package com.astrazoey.indexed.blocks;
 
 import com.astrazoey.indexed.CommonClass;
+import com.astrazoey.indexed.Enchants;
 import com.astrazoey.indexed.registry.IndexedParticles;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import net.minecraft.world.level.block.*;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -22,7 +19,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -71,101 +67,68 @@ public class CrystalGlobeBlock extends Block {
     }
 
     @Override
-    public @NotNull InteractionResult useWithoutItem(@NotNull BlockState state, @NotNull Level world, @NotNull BlockPos pos, @NotNull Player player, @NotNull BlockHitResult hit) {
-        if (state.getValue(LEVEL) >= MAX_LEVEL) {
-
-            world.playSound(null, pos, CommonClass.CRYSTAL_HARVEST_SOUND_EVENT, SoundSource.BLOCKS, 1f, getRandomPitch(world));
-
-            if (!world.isClientSide()) {
-                world.setBlock(pos, state.setValue(LEVEL, 0), Block.UPDATE_ALL);
-
-                MobEffectInstance statusEffectInstance =
-                        new MobEffectInstance(CommonClass.ENCHANTED_STATUS_EFFECT, 300 * 20);
-
-                player.addEffect(statusEffectInstance);
-
-                if (world instanceof ServerLevel serverLevel) {
-                    this.popExperience(serverLevel, pos, getCrystalPower(world, pos));
-                }
-
-                if (player instanceof ServerPlayer serverPlayer) {
-                    CommonClass.USE_CRYSTAL_GLOBE.trigger(serverPlayer);
-                }
+    public @NotNull InteractionResult use(@NotNull BlockState state, @NotNull Level world, @NotNull BlockPos pos, @NotNull Player player, @NotNull InteractionHand hand, @NotNull BlockHitResult hit) {
+        ItemStack heldItem = player.getItemInHand(hand);
+        if (heldItem.isEnchanted() || heldItem.is(Items.ENCHANTED_BOOK)) {
+            return absorbEnchantments(state, world, pos, player, hand, heldItem);
+        }
+        int xp = getCrystalFuelValue(heldItem);
+        if (xp >= 0) {
+            crystalUseEffects(state, world, pos);
+            if (world instanceof ServerLevel serverLevel) {
+                this.popExperience(serverLevel, pos, xp);
             }
-
+            if (!player.isCreative()) {
+                heldItem.shrink(1);
+            }
             return InteractionResult.SUCCESS;
         }
-
+        // Like newer versions: an empty main hand harvests, whatever the other hand holds
+        if (heldItem.isEmpty() && hand == InteractionHand.MAIN_HAND && state.getValue(LEVEL) >= MAX_LEVEL) {
+            harvest(state, world, pos, player);
+            return InteractionResult.SUCCESS;
+        }
         return InteractionResult.PASS;
     }
 
-
-    @Override
-    public @NotNull ItemInteractionResult useItemOn(@NotNull ItemStack stack, @NotNull BlockState state, @NotNull Level world, @NotNull BlockPos pos, Player player, @NotNull InteractionHand hand, @NotNull BlockHitResult hit) {
-        if((player.getItemInHand(hand).isEnchanted() || player.getItemInHand(hand).is(Items.ENCHANTED_BOOK))) {
-            ItemStack heldItem = player.getItemInHand(hand);
-            ItemEnchantments heldEnchantments = EnchantmentHelper.getEnchantmentsForCrafting(heldItem);
-            ItemEnchantments.Mutable newEnchantments = new ItemEnchantments.Mutable(EnchantmentHelper.getEnchantmentsForCrafting(heldItem));
-
-            int totalEnchants = 0;
-            for(Object2IntMap.Entry<Holder<@NotNull Enchantment>> entry : heldEnchantments.entrySet()) {
-                Holder<@NotNull Enchantment> enchantmentEntry = entry.getKey();
-                int enchantmentLevel = heldEnchantments.getLevel(enchantmentEntry);
-
-                if(enchantmentEntry.is(EnchantmentTags.CURSE)) {
-                    newEnchantments.set(enchantmentEntry, enchantmentLevel);
-                } else {
-                    enchantmentLevel--;
-                    incrementCrystalLevel(state, world, pos);
-                    totalEnchants++;
-                }
-
-
-                newEnchantments.set(enchantmentEntry, enchantmentLevel);
-            }
-
-            EnchantmentHelper.setEnchantments(heldItem, newEnchantments.toImmutable());
-            if(heldItem.is(Items.ENCHANTED_BOOK) && EnchantmentHelper.getEnchantmentsForCrafting(heldItem).isEmpty()) {
-                ItemStack newItem = heldItem.transmuteCopy(Items.BOOK, heldItem.getCount());
-                player.setItemInHand(hand, newItem);
-            }
-
-            if(totalEnchants > 0) {
-                crystalUseEffects(state, world, pos);
-
-                return ItemInteractionResult.SUCCESS;
-            } else {
-                return ItemInteractionResult.FAIL;
+    private void harvest(BlockState state, Level world, BlockPos pos, Player player) {
+        world.playSound(null, pos, CommonClass.CRYSTAL_HARVEST_SOUND_EVENT, SoundSource.BLOCKS, 1f, getRandomPitch(world));
+        if (world instanceof ServerLevel serverLevel) {
+            world.setBlock(pos, state.setValue(LEVEL, 0), Block.UPDATE_ALL);
+            player.addEffect(new MobEffectInstance(CommonClass.ENCHANTED_STATUS_EFFECT, 300 * 20));
+            this.popExperience(serverLevel, pos, getCrystalPower(world, pos));
+            if (player instanceof ServerPlayer serverPlayer) {
+                CommonClass.USE_CRYSTAL_GLOBE.trigger(serverPlayer);
             }
         }
+    }
 
-        else {
-            int xp = getCrystalFuelValue(player.getItemInHand(hand));
-            if (xp >= 0) {
-                crystalUseEffects(state, world, pos);
-
-                if(world instanceof ServerLevel serverLevel) {
-                    this.popExperience(serverLevel, pos, xp);
-                }
-
-                if(!player.isCreative()) {
-                    player.getItemInHand(hand).shrink(1);
-                }
-
-                return ItemInteractionResult.SUCCESS;
-            } else if (stack.isEmpty()) {
-                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-
-            } else {
-                return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+    /** Takes a level off each enchantment, except curses. */
+    private InteractionResult absorbEnchantments(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, ItemStack heldItem) {
+        Map<Enchantment, Integer> enchantments = EnchantmentHelper.getEnchantments(heldItem);
+        int totalEnchants = 0;
+        for (Map.Entry<Enchantment, Integer> entry : enchantments.entrySet()) {
+            if (!entry.getKey().isCurse()) {
+                entry.setValue(entry.getValue() - 1);
+                incrementCrystalLevel(state, world, pos);
+                totalEnchants++;
             }
         }
+        Enchants.set(heldItem, enchantments);
+        if (heldItem.is(Items.ENCHANTED_BOOK) && enchantments.isEmpty()) {
+            player.setItemInHand(hand, Enchants.withItem(heldItem, Items.BOOK));
+        }
+        if (totalEnchants == 0) {
+            return InteractionResult.FAIL;
+        }
+        crystalUseEffects(state, world, pos);
+        return InteractionResult.SUCCESS;
     }
 
     private int getCrystalFuelValue(ItemStack stack) {
         Map<String, Integer> fuelMap = CommonClass.getConfig().getCrystalGlobeFuel();
         for (Map.Entry<String, Integer> entry : fuelMap.entrySet()) {
-            ResourceLocation id = ResourceLocation.parse(entry.getKey());
+            ResourceLocation id = new ResourceLocation(entry.getKey());
             if (BuiltInRegistries.ITEM.containsKey(id)) {
                 Item item = BuiltInRegistries.ITEM.get(id);
                 if (stack.is(item)) {
@@ -220,7 +183,7 @@ public class CrystalGlobeBlock extends Block {
     }
 
     @Override
-    public boolean isPathfindable(@NotNull BlockState state, @NotNull PathComputationType type) {
+    public boolean isPathfindable(@NotNull BlockState state, @NotNull BlockGetter level, @NotNull BlockPos pos, @NotNull PathComputationType type) {
         return false;
     }
 

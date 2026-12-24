@@ -6,7 +6,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.SculkBlock;
@@ -29,8 +28,8 @@ public abstract class SculkBlockMixin extends DropExperienceBlock {
     @Unique
     private static final BooleanProperty indexed$PLACED = BooleanProperty.create("placed");
 
-    private SculkBlockMixin(IntProvider xpRange, Properties properties) {
-        super(xpRange, properties);
+    private SculkBlockMixin(Properties properties, IntProvider xpRange) {
+        super(properties, xpRange);
     }
 
     @Inject(method = "<init>", at = @At("TAIL"))
@@ -50,11 +49,11 @@ public abstract class SculkBlockMixin extends DropExperienceBlock {
     }
 
     @Override
-    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience) {
+    public void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience) {
         if (!MechanicSettings.get().natural_sculk_xp) {
             super.spawnAfterBreak(state, level, pos, tool, dropExperience);
         } else if (dropExperience && !state.getValue(indexed$PLACED)) {
-            this.popExperience(level, pos, Math.max(1, EnchantmentHelper.processBlockExperience(level, tool, 1)));
+            this.popExperience(level, pos, 1);
         }
     }
 }

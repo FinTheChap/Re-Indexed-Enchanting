@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(CriteriaTriggers.class)
 public interface CriteriaTriggersAccessor {
     @Invoker("register")
-    static <T extends CriterionTrigger<?>> T indexed$register(String id, T trigger) {
+    static <T extends CriterionTrigger<?>> T indexed$register(T trigger) {
         throw new AssertionError();
     }
 }

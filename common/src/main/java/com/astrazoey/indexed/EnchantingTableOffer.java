@@ -1,17 +1,10 @@
 package com.astrazoey.indexed;
 
-import com.astrazoey.indexed.registry.IndexedDataComponents;
-import com.astrazoey.indexed.registry.IndexedEnchantmentComponents;
 import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
 import com.astrazoey.indexed.registry.IndexedItems;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.Unit;
 import net.minecraft.util.random.WeightedEntry;
 import net.minecraft.util.random.WeightedRandom;
 import net.minecraft.world.item.ItemStack;
@@ -22,7 +15,7 @@ import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.EnchantingTableBlock;
+import net.minecraft.world.level.block.EnchantmentTableBlock;
 import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 
 import java.util.ArrayList;
@@ -43,10 +36,10 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
     /** Without a higher level book in a chiseled bookshelf; also limits the Enchanted effect. */
     public static final int MAX_LEVEL_WITHOUT_BOOK = 4;
 
-    public record Copy(BlockPos shelf, int slot, Holder<Enchantment> enchantment, int level) {
+    public record Copy(BlockPos shelf, int slot, Enchantment enchantment, int level) {
     }
 
-    /** EnchantmentInstance has no equals in 1.21.1. */
+    /** EnchantmentInstance has no equals. */
     public boolean matches(EnchantingTableOffer other) {
         if (!this.copies.equals(other.copies) || this.enchantments.size() != other.enchantments.size()) {
             return false;
@@ -62,15 +55,15 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
     }
 
     /** Highest level the enchanting table (or a Gilded Book) can give. */
-    public static int maxLevel(Holder<Enchantment> enchantment) {
-        if (enchantment.value().effects().has(IndexedEnchantmentComponents.REDUCE_REPAIR_COST)) {
+    public static int maxLevel(Enchantment enchantment) {
+        if (enchantment == CommonClass.FORGERY) {
             return 1; // Forgery
-        } else if (enchantment.is(Enchantments.UNBREAKING)) {
+        } else if (enchantment == Enchantments.UNBREAKING) {
             return 3;
-        } else if (enchantment.is(Enchantments.MENDING)) {
+        } else if (enchantment == Enchantments.MENDING) {
             return 2;
         }
-        return enchantment.value().getMaxLevel();
+        return enchantment.getMaxLevel();
     }
 
     /** Levels needed to use the button. */
@@ -91,8 +84,8 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
         List<BlockPos> chiseled = new ArrayList<>();
         int bookshelves = 0;
         MechanicSettings settings = MechanicSettings.get();
-        for (BlockPos offset : EnchantingTableBlock.BOOKSHELF_OFFSETS) {
-            if (EnchantingTableBlock.isValidBookShelf(level, table, offset)) {
+        for (BlockPos offset : EnchantmentTableBlock.BOOKSHELF_OFFSETS) {
+            if (EnchantmentTableBlock.isValidBookShelf(level, table, offset)) {
                 bookshelves++;
             } else if (isChiseledShelf(level, table, offset)) {
                 chiseled.add(table.offset(offset));
@@ -101,8 +94,8 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
         int shelves = bookshelves + chiseled.size();
         bookshelves = Math.min(bookshelves, MAX_BOOKSHELVES);
 
-        List<Holder<Enchantment>> pool = pool(level, stack);
-        Holder<Enchantment> first = WeightedRandom.getRandomItem(random, pool.stream().map(e -> WeightedEntry.wrap(e, e.value().getWeight())).toList()).map(WeightedEntry.Wrapper::data).orElse(null);
+        List<Enchantment> pool = pool(stack);
+        Enchantment first = WeightedRandom.getRandomItem(random, pool.stream().map(e -> WeightedEntry.wrap(e, e.getRarity().getWeight())).toList()).map(WeightedEntry.Wrapper::getData).orElse(null);
         if (first == null) {
             return NONE;
         }
@@ -140,7 +133,7 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
 
     /** Plain books get half the level, rounded up. */
     static int halved(int level) {
-        return Math.ceilDiv(level, 2);
+        return Enchants.ceilDiv(level, 2);
     }
 
     public static boolean isChiseledShelf(Level level, BlockPos table, BlockPos offset) {
@@ -148,15 +141,15 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
                 && level.getBlockState(table.offset(offset.getX() / 2, offset.getY(), offset.getZ() / 2)).is(BlockTags.ENCHANTMENT_POWER_TRANSMITTER);
     }
 
-    private static List<Holder<Enchantment>> pool(Level level, ItemStack stack) {
+    private static List<Enchantment> pool(ItemStack stack) {
         boolean gilded = stack.is(IndexedItems.GOLD_BOUND_BOOK);
         boolean book = gilded || stack.is(Items.BOOK);
-        List<Holder<Enchantment>> pool = new ArrayList<>();
-        level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(EnchantmentTags.IN_ENCHANTING_TABLE).ifPresent(tag -> tag.forEach(e -> {
-            if (!IndexedEnchantmentTags.isShelfOnly(e) && (book || e.value().isPrimaryItem(stack)) && !(gilded && e.is(Enchantments.UNBREAKING))) {
+        List<Enchantment> pool = new ArrayList<>();
+        for (Enchantment e : Enchants.inEnchantingTable()) {
+            if (!IndexedEnchantmentTags.isShelfOnly(e) && (book || e.category.canEnchant(stack.getItem())) && !(gilded && e == Enchantments.UNBREAKING)) {
                 pool.add(e);
             }
-        }));
+        }
         return pool;
     }
 
@@ -165,13 +158,13 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
             return;
         }
         ItemStack source = blockEntity.getItem(slot);
-        if (!source.is(Items.ENCHANTED_BOOK) || source.has(IndexedDataComponents.TABLE_BOOK)) {
+        if (!source.is(Items.ENCHANTED_BOOK) || Enchants.isTableBook(source)) {
             return;
         }
         List<EnchantmentInstance> valid = new ArrayList<>();
-        for (var entry : EnchantmentHelper.getEnchantmentsForCrafting(source).entrySet()) {
+        for (var entry : EnchantmentHelper.getEnchantments(source).entrySet()) {
             if (isValidCopy(entry.getKey(), stack, picked)) {
-                valid.add(new EnchantmentInstance(entry.getKey(), Math.min(entry.getIntValue(), maxLevel(entry.getKey()))));
+                valid.add(new EnchantmentInstance(entry.getKey(), Math.min(entry.getValue(), maxLevel(entry.getKey()))));
             }
         }
         if (valid.isEmpty()) {
@@ -190,38 +183,37 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
         copies.add(new Copy(shelf, slot, copied.enchantment, copied.level));
     }
 
-    private static boolean isValidCopy(Holder<Enchantment> enchantment, ItemStack stack, List<EnchantmentInstance> picked) {
-        return enchantment.value().canEnchant(stack) && picked.stream().allMatch(e -> e.enchantment.equals(enchantment) || Enchantment.areCompatible(e.enchantment, enchantment));
+    private static boolean isValidCopy(Enchantment enchantment, ItemStack stack, List<EnchantmentInstance> picked) {
+        return enchantment.canEnchant(stack) && picked.stream().allMatch(e -> e.enchantment.equals(enchantment) || e.enchantment.isCompatibleWith(enchantment));
     }
 
     /** The Enchanted effect adds its level to every enchantment, for free. Only copied level V enchantments are above IV. */
-    public static List<EnchantmentInstance> boost(RegistryAccess registries, ItemStack stack, List<EnchantmentInstance> enchantments, int boost, RandomSource random) {
+    public static List<EnchantmentInstance> boost(ItemStack stack, List<EnchantmentInstance> enchantments, int boost, RandomSource random) {
         if (boost <= 0 || enchantments.isEmpty()) {
             return enchantments;
         }
         List<EnchantmentInstance> boosted = new ArrayList<>(enchantments.size());
         for (EnchantmentInstance e : enchantments) {
-            int limit = Math.min(Math.max(e.level, maxLevelWithoutBook(MechanicSettings.get())), e.enchantment.value().getMaxLevel());
+            int limit = Math.min(Math.max(e.level, maxLevelWithoutBook(MechanicSettings.get())), e.enchantment.getMaxLevel());
             boosted.add(new EnchantmentInstance(e.enchantment, Math.min(e.level + boost, limit)));
         }
         // The boost can push gear over its cap: Overcharged gear never gets Mending
-        List<Holder<Enchantment>> pool = registries.lookupOrThrow(Registries.ENCHANTMENT).get(EnchantmentTags.IN_ENCHANTING_TABLE)
-                .map(set -> set.stream().filter(e -> !IndexedEnchantmentTags.isShelfOnly(e)).toList()).orElse(List.of());
+        List<Enchantment> pool = Enchants.inEnchantingTable().stream().filter(e -> !IndexedEnchantmentTags.isShelfOnly(e)).toList();
         return Overcharge.replaceMendingIfOvercharged(stack, boosted, pool, random);
     }
 
     /** The item a button gives, for the preview. */
     public static ItemStack result(ItemStack stack, List<EnchantmentInstance> enchantments) {
         boolean plain = stack.is(Items.BOOK);
-        ItemStack result = plain || stack.is(IndexedItems.GOLD_BOUND_BOOK) ? stack.transmuteCopy(Items.ENCHANTED_BOOK) : stack.copy();
+        ItemStack result = plain || stack.is(IndexedItems.GOLD_BOUND_BOOK) ? Enchants.withItem(stack, Items.ENCHANTED_BOOK) : stack.copy();
         if (plain && MechanicSettings.get().weak_table_books) {
-            result.set(IndexedDataComponents.TABLE_BOOK, Unit.INSTANCE);
+            Enchants.markTableBook(result);
         }
-        enchantments.forEach(e -> result.enchant(e.enchantment, e.level));
+        enchantments.forEach(e -> Enchants.add(result, e.enchantment, e.level));
         return result;
     }
 
-    public static int wearChance(MechanicSettings settings, Holder<Enchantment> enchantment) {
+    public static int wearChance(MechanicSettings settings, Enchantment enchantment) {
         return IndexedEnchantmentTags.isShelfOnly(enchantment) ? settings.dnt_book_wear_chance : settings.book_wear_chance;
     }
 
@@ -234,9 +226,15 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
         for (Copy copy : copies) {
             if (random.nextInt(100) < wearChance(MechanicSettings.get(), copy.enchantment()) && level.getBlockEntity(copy.shelf()) instanceof ChiseledBookShelfBlockEntity shelf) {
                 ItemStack book = shelf.getItem(copy.slot()).copy();
-                EnchantmentHelper.updateEnchantments(book, m -> m.set(copy.enchantment(), m.getLevel(copy.enchantment()) - 1));
-                boolean empty = EnchantmentHelper.getEnchantmentsForCrafting(book).isEmpty();
-                shelf.setItem(copy.slot(), empty ? ItemStack.EMPTY : book);
+                var left = EnchantmentHelper.getEnchantments(book);
+                left.merge(copy.enchantment(), -1, Integer::sum);
+                Enchants.set(book, left);
+                boolean empty = left.isEmpty();
+                if (empty) {
+                    shelf.removeItem(copy.slot(), 1); // setItem ignores empty stacks
+                } else {
+                    shelf.setItem(copy.slot(), book);
+                }
                 wornOut |= empty;
             }
         }

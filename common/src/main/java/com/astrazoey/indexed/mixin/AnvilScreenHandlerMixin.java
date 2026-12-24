@@ -1,19 +1,20 @@
 package com.astrazoey.indexed.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.util.Mth;
+import java.util.Map;
+import com.astrazoey.indexed.Enchants;
 import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.EnchantCosts;
 import com.astrazoey.indexed.EnchantingType;
 import com.astrazoey.indexed.MaxEnchantingSlots;
 import com.astrazoey.indexed.RepairMaterials;
-import com.astrazoey.indexed.registry.IndexedDataComponents;
-import com.astrazoey.indexed.registry.IndexedEnchantmentComponents;
 import com.astrazoey.indexed.registry.IndexedItems;
-import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Unit;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -26,7 +27,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -79,7 +79,7 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
 
     @Unique
     private int indexed$forgeryLevel(ItemStack stack) {
-        return IndexedEnchantmentComponents.getValue(IndexedEnchantmentComponents.REDUCE_REPAIR_COST, this.player.getRandom(), stack);
+        return EnchantmentHelper.getItemEnchantmentLevel(CommonClass.FORGERY, stack);
     }
 
     //Change the amount of materials required for repair
@@ -125,13 +125,14 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
         return indexed$usesTableBook() ? Math.max(a, b) : a + b;
     }
 
-    @Redirect(method = "createResult()V", at = @At(value="INVOKE", target = "Lnet/minecraft/world/item/enchantment/ItemEnchantments$Mutable;getLevel(Lnet/minecraft/core/Holder;)I"))
-    public int getQ(ItemEnchantments.Mutable instance, Holder<Enchantment> enchantment) {
-        enchantLevel2 = instance.getLevel(enchantment);
-        return enchantLevel2;
+    @WrapOperation(method = "createResult()V", at = @At(value="INVOKE", target = "Ljava/util/Map;getOrDefault(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"))
+    public Object getQ(Map<?, ?> instance, Object enchantment, Object zero, Operation<Object> original) {
+        Object level = original.call(instance, enchantment, zero);
+        enchantLevel2 = (Integer) level;
+        return level;
     }
 
-    @ModifyConstant(method = "createResult()V", constant = @Constant(intValue = 1, ordinal = 2))
+    @ModifyConstant(method = "createResult()V", constant = @Constant(intValue = 1, ordinal = 3))
     public int linearEnchantmentSameValue(int q) {
         return indexed$usesTableBook() ? 0 : enchantLevel2;
     }
@@ -139,7 +140,7 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
     // Books enchanted from a plain book at the table can't be levelled up: the higher level wins instead of adding
     @Unique
     private boolean indexed$usesTableBook() {
-        return itemStack1.has(IndexedDataComponents.TABLE_BOOK) || itemStack3.has(IndexedDataComponents.TABLE_BOOK);
+        return Enchants.isTableBook(itemStack1) || Enchants.isTableBook(itemStack3);
     }
 
     //Allow items to be used in the anvil for free
@@ -180,10 +181,9 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
     }
 
     //Remove "Too Expensive!" stuff by keeping the repair cost of the item under 31.
-    @Redirect(method = "createResult()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;set(Lnet/minecraft/core/component/DataComponentType;Ljava/lang/Object;)Ljava/lang/Object;", ordinal = 1))
-    public <T> Object removeTooExpensiveLimit(ItemStack itemStack, DataComponentType<T> type, T repairCost) {
-        itemStack.set(DataComponents.REPAIR_COST, Math.min((int)repairCost, 30));
-        return null;
+    @ModifyArg(method = "createResult()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;setRepairCost(I)V"))
+    public int removeTooExpensiveLimit(int repairCost) {
+        return Math.min(repairCost, 30);
     }
 
     @Unique
@@ -211,14 +211,14 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
             return;
         }
         if (result.is(Items.ENCHANTED_BOOK) && indexed$usesTableBook()) {
-            result.set(IndexedDataComponents.TABLE_BOOK, Unit.INSTANCE);
+            Enchants.markTableBook(result);
         }
-        if (itemStack1.has(IndexedDataComponents.TABLE_ENCHANTED) || itemStack3.has(IndexedDataComponents.TABLE_ENCHANTED)) {
-            result.set(IndexedDataComponents.TABLE_ENCHANTED, EnchantCosts.tableLevelsPaid(itemStack1) + EnchantCosts.tableLevelsPaid(itemStack3));
+        if (Enchants.tableLevelsPaid(itemStack1) != null || Enchants.tableLevelsPaid(itemStack3) != null) {
+            Enchants.setTableLevelsPaid(result, EnchantCosts.tableLevelsPaid(itemStack1) + EnchantCosts.tableLevelsPaid(itemStack3));
         }
         MechanicSettings settings = indexed$settings();
         if (!settings.new_anvil_costs) {
-            this.cost.set(Math.clamp(this.indexed$vanillaCost, 1, settings.anvil_max_cost));
+            this.cost.set(Mth.clamp(this.indexed$vanillaCost, 1, settings.anvil_max_cost));
             return;
         }
         int total = EnchantCosts.total(result);

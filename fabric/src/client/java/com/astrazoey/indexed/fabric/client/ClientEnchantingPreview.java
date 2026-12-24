@@ -4,14 +4,10 @@ import com.astrazoey.indexed.MaxEnchantingSlots;
 import com.astrazoey.indexed.Overcharge;
 import com.astrazoey.indexed.network.EnchantingPreviewS2CPayload;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
+
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,11 +41,8 @@ public final class ClientEnchantingPreview {
     /** Item name, enchantments and used slots. */
     public static List<Component> describe(ItemStack stack) {
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.empty().append(stack.getHoverName()).withStyle(stack.getRarity().color()));
-        Item.TooltipContext context = Item.TooltipContext.of(Minecraft.getInstance().level);
-        for (var type : List.of(DataComponents.STORED_ENCHANTMENTS, DataComponents.ENCHANTMENTS)) {
-            stack.getOrDefault(type, ItemEnchantments.EMPTY).addToTooltip(context, lines::add, TooltipFlag.NORMAL);
-        }
+        lines.add(Component.empty().append(stack.getHoverName()).withStyle(stack.getRarity().color));
+        EnchantmentHelper.getEnchantments(stack).forEach((enchantment, level) -> lines.add(enchantment.getFullname(level)));
         if (Overcharge.hasCap(stack)) {
             int max = ClientEnchantingConfigHolder.get(stack.getItem()).getMaxEnchantingSlots();
             int used = MaxEnchantingSlots.getCurrent(stack);

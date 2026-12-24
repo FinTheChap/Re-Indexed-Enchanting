@@ -7,26 +7,40 @@ import com.astrazoey.indexed.fabric.IndexedFabric;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.StringWidget;
-import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.OptionsSubScreen;
+import net.minecraft.client.gui.screens.OptionsSubScreen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
 /** Settings of config/indexed.json, except its long lists (slots per item, globe fuel, loot tiers). */
 public class IndexedConfigScreen extends OptionsSubScreen {
 
     private final IndexedConfig config = CommonClass.getConfig();
+    private SettingsList list;
 
     public IndexedConfigScreen(Screen parent) {
         super(parent, Minecraft.getInstance().options, Component.translatable("indexed.config.title"));
     }
 
     @Override
-    protected void addOptions() {
+    protected void init() {
+        this.list = new SettingsList(this.minecraft, this.width, this.height);
+        this.addWidget(this.list);
+        this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> this.onClose())
+                .bounds(this.width / 2 - 100, this.height - 27, 200, 20).build());
         if (this.minecraft.level != null && !this.minecraft.hasSingleplayerServer()) {
             header(Component.translatable("indexed.config.remote"));
         }
@@ -46,18 +60,24 @@ public class IndexedConfigScreen extends OptionsSubScreen {
         section("combat", toggle("varied_mob_gear"), percent("armor_trim_chance"), percent("skeleton_melee_chance"), toggle("higher_drop_chance"),
                 percent("mob_drop_chance"), toggle("chainmail_bonus"), toggle("blast_protection_change"));
         section("balance", toggle("enchantment_nerfs", this.config.isEnableEnchantmentNerfs(), this.config::setEnableEnchantmentNerfs),
-                toggle("villager_nerfs", this.config.isEnableVillagerNerfs(), this.config::setEnableVillagerNerfs),
-                toggle("dnt_compat", this.config.isEnableDntCompat(), this.config::setEnableDntCompat));
+                toggle("villager_nerfs", this.config.isEnableVillagerNerfs(), this.config::setEnableVillagerNerfs));
         section("client", toggle("extra_tooltips"), toggle("shelf_overlay"), toggle("coloured_letters"));
     }
 
     private void header(Component text) {
-        this.list.addSmall(new StringWidget(310, 20, text, this.font), null);
+        this.list.add(List.of(new StringWidget(this.width / 2 - 155, 0, 310, 20, text, this.font)));
     }
 
     private void section(String name, OptionInstance<?>... options) {
         header(Component.translatable("indexed.config.section." + name));
-        this.list.addSmall(options);
+        for (int i = 0; i < options.length; i += 2) {
+            List<AbstractWidget> row = new ArrayList<>();
+            row.add(options[i].createButton(this.options, this.width / 2 - 155, 0, 150));
+            if (i + 1 < options.length) {
+                row.add(options[i + 1].createButton(this.options, this.width / 2 + 5, 0, 150));
+            }
+            this.list.add(row);
+        }
     }
 
     private OptionInstance<Boolean> toggle(String field) {
@@ -78,7 +98,7 @@ public class IndexedConfigScreen extends OptionsSubScreen {
 
     private static OptionInstance<Integer> number(String name, int value, int min, int max, String unit, Consumer<Integer> setter) {
         return new OptionInstance<>("indexed.config." + name, OptionInstance.cachedConstantTooltip(Component.translatable("indexed.config." + name + ".tooltip")),
-                (caption, v) -> Options.genericValueLabel(caption, Component.literal(v + unit)), new OptionInstance.IntRange(min, max), Math.clamp(value, min, max), setter::accept);
+                (caption, v) -> Options.genericValueLabel(caption, Component.literal(v + unit)), new OptionInstance.IntRange(min, max), Mth.clamp(value, min, max), setter::accept);
     }
 
     private static Field field(String name) throws ReflectiveOperationException {
@@ -102,12 +122,68 @@ public class IndexedConfigScreen extends OptionsSubScreen {
     }
 
     @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float tickDelta) {
+        this.renderBackground(graphics);
+        this.list.render(graphics, mouseX, mouseY, tickDelta);
+        graphics.drawCenteredString(this.font, this.title, this.width / 2, 12, 0xFFFFFF);
+        super.render(graphics, mouseX, mouseY, tickDelta);
+    }
+
+    @Override
     public void removed() {
         super.removed();
         this.config.save();
         var server = this.minecraft.getSingleplayerServer();
         if (server != null) {
             server.execute(() -> IndexedFabric.sendConfig(server));
+        }
+    }
+
+    /** Vanilla's options list has no headings in this version. */
+    private static class SettingsList extends ContainerObjectSelectionList<SettingsRow> {
+        SettingsList(Minecraft minecraft, int width, int height) {
+            super(minecraft, width, height, 32, height - 32, 25);
+            this.centerListVertically = false;
+        }
+
+        void add(List<AbstractWidget> widgets) {
+            this.addEntry(new SettingsRow(widgets));
+        }
+
+        @Override
+        public int getRowWidth() {
+            return 400;
+        }
+
+        @Override
+        protected int getScrollbarPosition() {
+            return super.getScrollbarPosition() + 32;
+        }
+    }
+
+    private static class SettingsRow extends ContainerObjectSelectionList.Entry<SettingsRow> {
+        private final List<AbstractWidget> widgets;
+
+        SettingsRow(List<AbstractWidget> widgets) {
+            this.widgets = widgets;
+        }
+
+        @Override
+        public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+            for (AbstractWidget widget : this.widgets) {
+                widget.setY(top);
+                widget.render(graphics, mouseX, mouseY, tickDelta);
+            }
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return this.widgets;
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return this.widgets;
         }
     }
 }

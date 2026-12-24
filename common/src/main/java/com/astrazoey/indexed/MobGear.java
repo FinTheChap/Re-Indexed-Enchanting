@@ -1,7 +1,6 @@
 package com.astrazoey.indexed;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
@@ -36,12 +35,12 @@ public final class MobGear {
         return type;
     }
 
-    public static ItemStack maybeTrim(ItemStack armor, HolderLookup.Provider registries, RandomSource random) {
+    public static ItemStack maybeTrim(ItemStack armor, RegistryAccess registries, RandomSource random) {
         if (MechanicSettings.get().varied_mob_gear && random.nextInt(100) < MechanicSettings.get().armor_trim_chance) {
-            var materials = registries.lookupOrThrow(Registries.TRIM_MATERIAL).listElements().toList();
-            var patterns = registries.lookupOrThrow(Registries.TRIM_PATTERN).listElements().toList();
+            var materials = registries.registryOrThrow(Registries.TRIM_MATERIAL).holders().toList();
+            var patterns = registries.registryOrThrow(Registries.TRIM_PATTERN).holders().toList();
             if (!materials.isEmpty() && !patterns.isEmpty()) {
-                armor.set(DataComponents.TRIM, new ArmorTrim(materials.get(random.nextInt(materials.size())), patterns.get(random.nextInt(patterns.size()))));
+                ArmorTrim.setTrim(registries, armor, new ArmorTrim(materials.get(random.nextInt(materials.size())), patterns.get(random.nextInt(patterns.size()))));
             }
         }
         return armor;

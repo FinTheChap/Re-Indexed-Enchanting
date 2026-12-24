@@ -24,7 +24,7 @@ public class IndexedItems {
     public static final Item VITALIS = new Item(new Item.Properties());
 
     public static void registerItems() {
-        Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, "gold_bound_book"), GOLD_BOUND_BOOK);
-        Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, "vitalis"), VITALIS);
+        Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(Constants.MOD_ID, "gold_bound_book"), GOLD_BOUND_BOOK);
+        Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(Constants.MOD_ID, "vitalis"), VITALIS);
     }
 }

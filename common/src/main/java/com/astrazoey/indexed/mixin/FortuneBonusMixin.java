@@ -1,7 +1,6 @@
 package com.astrazoey.indexed.mixin;
 
 import com.astrazoey.indexed.FortuneBalance;
-import net.minecraft.core.Holder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.storage.loot.LootContext;
@@ -19,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(ApplyBonusCount.class)
 public class FortuneBonusMixin {
-    @Shadow @Final private Holder<Enchantment> enchantment;
+    @Shadow @Final private Enchantment enchantment;
 
     @Inject(method = "run", at = @At("HEAD"))
     private void indexed$markFortune(ItemStack stack, LootContext context, CallbackInfoReturnable<ItemStack> cir) {

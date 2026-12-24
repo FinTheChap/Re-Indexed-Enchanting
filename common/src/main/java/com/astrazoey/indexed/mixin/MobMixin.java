@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.mixin;
 
+import net.minecraft.nbt.CompoundTag;
 import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.MobGear;
@@ -25,7 +26,7 @@ public class MobMixin {
     /** Remembers hostile mobs that spawned naturally under the night sky (see NightSpawnMixin). */
     @Inject(method = "finalizeSpawn", at = @At("HEAD"))
     private void indexed$tagNightSpawn(ServerLevelAccessor accessor, DifficultyInstance difficulty, MobSpawnType reason,
-                                       SpawnGroupData groupData, CallbackInfoReturnable<SpawnGroupData> cir) {
+                                       SpawnGroupData groupData, CompoundTag data, CallbackInfoReturnable<SpawnGroupData> cir) {
         Mob mob = (Mob) (Object) this;
         ServerLevel level = accessor.getLevel();
         // Thunderstorms are dark too; the time of day tells them apart
@@ -46,6 +47,6 @@ public class MobMixin {
     @ModifyArg(method = "populateDefaultEquipmentSlots", index = 1, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/Mob;setItemSlot(Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ItemStack;)V"))
     private ItemStack indexed$trimArmor(ItemStack armor, @Local(argsOnly = true) RandomSource random) {
-        return MobGear.maybeTrim(armor, ((Mob) (Object) this).registryAccess(), random);
+        return MobGear.maybeTrim(armor, ((Mob) (Object) this).level().registryAccess(), random);
     }
 }

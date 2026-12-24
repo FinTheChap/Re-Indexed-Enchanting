@@ -1,5 +1,6 @@
 package com.astrazoey.indexed;
 
+import net.minecraft.util.Mth;
 import com.google.gson.Gson;
 
 /**
@@ -112,13 +113,13 @@ public class MechanicSettings {
         bookshelf_level_chance = percent(bookshelf_level_chance);
         book_wear_chance = percent(book_wear_chance);
         dnt_book_wear_chance = percent(dnt_book_wear_chance);
-        anvil_max_cost = Math.clamp(anvil_max_cost, 1, 100);
-        forgery_discount = Math.clamp(forgery_discount, 0, 20);
+        anvil_max_cost = Mth.clamp(anvil_max_cost, 1, 100);
+        forgery_discount = Mth.clamp(forgery_discount, 0, 20);
         grindstone_durability_cost = percent(grindstone_durability_cost);
         grindstone_xp = percent(grindstone_xp);
         grindstone_table_xp = percent(grindstone_table_xp);
         structure_book_chance = percent(structure_book_chance);
-        night_xp_multiplier = Math.clamp(night_xp_multiplier, 1, 10);
+        night_xp_multiplier = Mth.clamp(night_xp_multiplier, 1, 10);
         armor_trim_chance = percent(armor_trim_chance);
         skeleton_melee_chance = percent(skeleton_melee_chance);
         mob_drop_chance = percent(mob_drop_chance);
@@ -126,6 +127,6 @@ public class MechanicSettings {
     }
 
     private static int percent(int value) {
-        return Math.clamp(value, 0, 100);
+        return Mth.clamp(value, 0, 100);
     }
 }

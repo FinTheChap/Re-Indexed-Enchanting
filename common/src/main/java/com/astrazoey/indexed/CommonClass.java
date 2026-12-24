@@ -1,14 +1,12 @@
 package com.astrazoey.indexed;
 
+import net.minecraft.advancements.critereon.PlayerTrigger;
+import net.minecraft.world.item.enchantment.Enchantment;
 import com.astrazoey.indexed.blocks.CrystalGlobeBlock;
-import com.astrazoey.indexed.criterion.*;
 import com.astrazoey.indexed.mixin.CriteriaTriggersAccessor;
-import com.astrazoey.indexed.registry.IndexedDataComponents;
-import com.astrazoey.indexed.registry.IndexedEnchantmentComponents;
 import com.astrazoey.indexed.registry.IndexedItems;
 import com.astrazoey.indexed.registry.IndexedParticles;
 import com.astrazoey.indexed.status_effects.EnchantedStatusEffect;
-import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -51,14 +49,13 @@ public class CommonClass {
         loadConfig();
 
         IndexedItems.registerItems();
-        IndexedEnchantmentComponents.init();
-        IndexedDataComponents.init();
+        Registry.register(BuiltInRegistries.ENCHANTMENT, id("forgery"), FORGERY);
         com.astrazoey.indexed.loot.FishingBookFunction.init();
         com.astrazoey.indexed.loot.FishingBiomeCheck.init();
 
         //Blocks
-        Registry.register(BuiltInRegistries.BLOCK, ResourceKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, "crystal_globe")), CRYSTAL_GLOBE);
-        Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, "crystal_globe"), new BlockItem(CRYSTAL_GLOBE, new Item.Properties()));
+        Registry.register(BuiltInRegistries.BLOCK, ResourceKey.create(Registries.BLOCK, new ResourceLocation(Constants.MOD_ID, "crystal_globe")), CRYSTAL_GLOBE);
+        Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(Constants.MOD_ID, "crystal_globe"), new BlockItem(CRYSTAL_GLOBE, new Item.Properties()));
 
         //Sounds
         Registry.register(BuiltInRegistries.SOUND_EVENT, CRYSTAL_USE_SOUND, CRYSTAL_USE_SOUND_EVENT);
@@ -92,12 +89,13 @@ public class CommonClass {
         config.registerConfigListItems();
     }
 
-    public static final ResourceKey<net.minecraft.world.level.storage.loot.LootTable> FISHING = ResourceKey.create(Registries.LOOT_TABLE, id("gameplay/fishing"));
+    public static final ResourceLocation FISHING = id("gameplay/fishing");
 
     public static IndexedConfig getConfig() {
         return config;
     }
 
+    public static final Enchantment FORGERY = new com.astrazoey.indexed.enchantments.ForgeryEnchantment();
     //Blocks
     public static final Block CRYSTAL_GLOBE = new CrystalGlobeBlock(BlockBehaviour.Properties.of().
             mapColor(DyeColor.MAGENTA).
@@ -111,53 +109,55 @@ public class CommonClass {
     );
 
     //Sounds
-    public static final ResourceLocation CRYSTAL_USE_SOUND = ResourceLocation.fromNamespaceAndPath("indexed","use_crystal_globe");
+    public static final ResourceLocation CRYSTAL_USE_SOUND = new ResourceLocation("indexed","use_crystal_globe");
     public static SoundEvent CRYSTAL_USE_SOUND_EVENT = SoundEvent.createVariableRangeEvent(CRYSTAL_USE_SOUND);
-    public static final ResourceLocation CRYSTAL_HARVEST_SOUND = ResourceLocation.fromNamespaceAndPath("indexed","harvest_crystal_globe");
+    public static final ResourceLocation CRYSTAL_HARVEST_SOUND = new ResourceLocation("indexed","harvest_crystal_globe");
     public static SoundEvent CRYSTAL_HARVEST_SOUND_EVENT = SoundEvent.createVariableRangeEvent(CRYSTAL_HARVEST_SOUND);
-    public static final ResourceLocation CRYSTAL_AMBIENT_SOUND = ResourceLocation.fromNamespaceAndPath("indexed","crystal_globe_ambient");
+    public static final ResourceLocation CRYSTAL_AMBIENT_SOUND = new ResourceLocation("indexed","crystal_globe_ambient");
     public static SoundEvent CRYSTAL_AMBIENT_SOUND_EVENT = SoundEvent.createVariableRangeEvent(CRYSTAL_AMBIENT_SOUND);
 
     //Status Effects
-    public static final Holder<@NotNull MobEffect> ENCHANTED_STATUS_EFFECT = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, "enchanted"), new EnchantedStatusEffect(MobEffectCategory.BENEFICIAL, 0xD400FF));
+    public static final MobEffect ENCHANTED_STATUS_EFFECT = Registry.register(BuiltInRegistries.MOB_EFFECT, new ResourceLocation(Constants.MOD_ID, "enchanted"), new EnchantedStatusEffect(MobEffectCategory.BENEFICIAL, 0xD400FF));
 
     //Loot Tables
-    public static ResourceKey<@NotNull LootTable> INDEXED_LOOT = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("indexed", "indexed_items"));
-    public static ResourceKey<@NotNull LootTable> INDEXED_NETHER_BRIDGE = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("indexed", "indexed_nether_bridge"));
-    public static ResourceKey<@NotNull LootTable> INDEXED_OUTPOST = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("indexed", "indexed_outpost"));
-    public static ResourceKey<@NotNull LootTable> INDEXED_MANSION = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("indexed", "indexed_mansion"));
-    public static ResourceKey<@NotNull LootTable> INDEXED_MINESHAFT = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("indexed", "indexed_mineshaft"));
-    public static ResourceKey<@NotNull LootTable> INDEXED_SHIPWRECK = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("indexed", "indexed_shipwreck"));
-    public static ResourceKey<@NotNull LootTable> INDEXED_TEMPLE = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("indexed", "indexed_temple"));
-    public static ResourceKey<@NotNull LootTable> INDEXED_BURIED_TREASURE = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("indexed", "indexed_buried_treasure"));
-    public static ResourceKey<@NotNull LootTable> INDEXED_WATER_RUIN = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("indexed", "indexed_water_ruin"));
-    public static ResourceKey<@NotNull LootTable> INDEXED_DUNGEON = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("indexed", "indexed_dungeon"));
-    public static ResourceKey<@NotNull LootTable> INDEXED_STRUCTURE_BOOKS = ResourceKey.create(Registries.LOOT_TABLE, id("indexed_structure_books"));
-    public static ResourceKey<@NotNull LootTable> SWAMP_HUT_CHEST = ResourceKey.create(Registries.LOOT_TABLE, id("chests/swamp_hut"));
+    public static ResourceLocation INDEXED_LOOT = new ResourceLocation("indexed", "indexed_items");
+    public static ResourceLocation INDEXED_NETHER_BRIDGE = new ResourceLocation("indexed", "indexed_nether_bridge");
+    public static ResourceLocation INDEXED_OUTPOST = new ResourceLocation("indexed", "indexed_outpost");
+    public static ResourceLocation INDEXED_MANSION = new ResourceLocation("indexed", "indexed_mansion");
+    public static ResourceLocation INDEXED_MINESHAFT = new ResourceLocation("indexed", "indexed_mineshaft");
+    public static ResourceLocation INDEXED_SHIPWRECK = new ResourceLocation("indexed", "indexed_shipwreck");
+    public static ResourceLocation INDEXED_TEMPLE = new ResourceLocation("indexed", "indexed_temple");
+    public static ResourceLocation INDEXED_BURIED_TREASURE = new ResourceLocation("indexed", "indexed_buried_treasure");
+    public static ResourceLocation INDEXED_WATER_RUIN = new ResourceLocation("indexed", "indexed_water_ruin");
+    public static ResourceLocation INDEXED_DUNGEON = new ResourceLocation("indexed", "indexed_dungeon");
+    public static ResourceLocation INDEXED_STRUCTURE_BOOKS = id("indexed_structure_books");
+    public static ResourceLocation SWAMP_HUT_CHEST = id("chests/swamp_hut");
 
     /** On hostile mobs that spawned naturally under the night sky. */
     public static final String NIGHT_SPAWN_TAG = "indexed.night_spawn";
-    public static ResourceKey<@NotNull LootTable> INDEXED_IGLOO = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("indexed", "indexed_igloo"));
+    public static ResourceLocation INDEXED_IGLOO = new ResourceLocation("indexed", "indexed_igloo");
 
     //Criterion
-    /** Registries of the data file being loaded on this thread, set by RegistryDataLoaderMixin. */
-    public static final ThreadLocal<net.minecraft.resources.RegistryOps<com.google.gson.JsonElement>> LOADING_REGISTRIES = new ThreadLocal<>();
 
-    public static final net.minecraft.advancements.critereon.PlayerTrigger COPY_SHELF_BOOK = CriteriaTriggersAccessor.indexed$register("copy_shelf_book", new net.minecraft.advancements.critereon.PlayerTrigger());
-    public static final net.minecraft.advancements.critereon.PlayerTrigger COPY_LEVEL_FIVE = CriteriaTriggersAccessor.indexed$register("copy_level_five", new net.minecraft.advancements.critereon.PlayerTrigger());
-    public static final net.minecraft.advancements.critereon.PlayerTrigger WEAR_OUT_BOOK = CriteriaTriggersAccessor.indexed$register("wear_out_book", new net.minecraft.advancements.critereon.PlayerTrigger());
-    public static final net.minecraft.advancements.critereon.PlayerTrigger USE_BAIT = CriteriaTriggersAccessor.indexed$register("use_bait", new net.minecraft.advancements.critereon.PlayerTrigger());
-    public static final net.minecraft.advancements.critereon.PlayerTrigger FULL_BAIT_POWER = CriteriaTriggersAccessor.indexed$register("full_bait_power", new net.minecraft.advancements.critereon.PlayerTrigger());
-    public static OverchargeItemCriterion OVERCHARGE_ITEM = CriteriaTriggersAccessor.indexed$register("overcharge_item", new OverchargeItemCriterion());
-    public static EnchantGoldBookCriterion ENCHANT_GOLD_BOOK = CriteriaTriggersAccessor.indexed$register("enchant_gold_book", new EnchantGoldBookCriterion());
-    public static final RepairItemCriterion REPAIR_ITEM = CriteriaTriggersAccessor.indexed$register("repair_item", new RepairItemCriterion());
-    public static final UseCrystalGlobeCriterion USE_CRYSTAL_GLOBE = CriteriaTriggersAccessor.indexed$register("use_crystal_globe", new UseCrystalGlobeCriterion());
-    public static EnchantedCriterion ENCHANTED_ADVANCEMENT = CriteriaTriggersAccessor.indexed$register("enchanted_advancement", new EnchantedCriterion());
-    public static final MultishotCrossbowCriterion MULTISHOT_CROSSBOW = CriteriaTriggersAccessor.indexed$register("multishot_crossbow", new MultishotCrossbowCriterion());
-    public static final MaxGoldCriterion MAX_GOLD = CriteriaTriggersAccessor.indexed$register("max_gold", new MaxGoldCriterion());
-    public static final MaxKnockbackCriterion MAX_KNOCKBACK = CriteriaTriggersAccessor.indexed$register("max_knockback", new MaxKnockbackCriterion());
+    public static final PlayerTrigger COPY_SHELF_BOOK = trigger("copy_shelf_book");
+    public static final PlayerTrigger COPY_LEVEL_FIVE = trigger("copy_level_five");
+    public static final PlayerTrigger WEAR_OUT_BOOK = trigger("wear_out_book");
+    public static final PlayerTrigger USE_BAIT = trigger("use_bait");
+    public static final PlayerTrigger FULL_BAIT_POWER = trigger("full_bait_power");
+    public static final PlayerTrigger OVERCHARGE_ITEM = trigger("overcharge_item");
+    public static final PlayerTrigger ENCHANT_GOLD_BOOK = trigger("enchant_gold_book");
+    public static final PlayerTrigger REPAIR_ITEM = trigger("repair_item");
+    public static final PlayerTrigger USE_CRYSTAL_GLOBE = trigger("use_crystal_globe");
+    public static final PlayerTrigger ENCHANTED_ADVANCEMENT = trigger("enchanted_advancement");
+    public static final PlayerTrigger MULTISHOT_CROSSBOW = trigger("multishot_crossbow");
+    public static final PlayerTrigger MAX_GOLD = trigger("max_gold");
+    public static final PlayerTrigger MAX_KNOCKBACK = trigger("max_knockback");
+
+    private static PlayerTrigger trigger(String name) {
+        return CriteriaTriggersAccessor.indexed$register(new PlayerTrigger(new ResourceLocation(name)));
+    }
 
     public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, path);
+        return new ResourceLocation(Constants.MOD_ID, path);
     }
 }

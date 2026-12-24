@@ -1,8 +1,6 @@
 package com.astrazoey.indexed;
 
 import com.astrazoey.indexed.registry.IndexedItems;
-import net.minecraft.core.Holder;
-import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -15,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -38,16 +37,16 @@ public final class Overcharge {
         return hasCap(stack) && MaxEnchantingSlots.getCurrent(stack) > MaxEnchantingSlots.getEnchantType(stack).getMaxEnchantingSlots();
     }
 
-    public static boolean isMending(Holder<Enchantment> enchantment) {
-        return enchantment.is(Enchantments.MENDING);
+    public static boolean isMending(Enchantment enchantment) {
+        return enchantment == Enchantments.MENDING;
     }
 
     public static boolean hasMending(ItemStack stack) {
-        return stack.getEnchantments().keySet().stream().anyMatch(Overcharge::isMending);
+        return EnchantmentHelper.getEnchantments(stack).keySet().stream().anyMatch(Overcharge::isMending);
     }
 
-    private static int slotValue(Holder<Enchantment> enchantment, int level) {
-        return enchantment.is(EnchantmentTags.CURSE) ? -level : level;
+    private static int slotValue(Enchantment enchantment, int level) {
+        return enchantment.isCurse() ? -level : level;
     }
 
     /**
@@ -57,7 +56,7 @@ public final class Overcharge {
      * Returns the input list unchanged when nothing needs to change.
      */
     public static List<EnchantmentInstance> replaceMendingIfOvercharged(ItemStack stack, List<EnchantmentInstance> picked,
-                                                                       Collection<Holder<Enchantment>> pool, RandomSource random) {
+                                                                       Collection<Enchantment> pool, RandomSource random) {
         if (!hasCap(stack) || picked.stream().noneMatch(e -> isMending(e.enchantment))) {
             return picked;
         }
@@ -77,11 +76,11 @@ public final class Overcharge {
         }
         for (EnchantmentInstance e : picked) {
             if (isMending(e.enchantment)) {
-                Set<Holder<Enchantment>> present = new HashSet<>(stack.getEnchantments().keySet());
+                Set<Enchantment> present = new HashSet<>(EnchantmentHelper.getEnchantments(stack).keySet());
                 result.forEach(r -> present.add(r.enchantment));
-                Holder<Enchantment> replacement = pickReplacement(stack, present, pool, random);
+                Enchantment replacement = pickReplacement(stack, present, pool, random);
                 if (replacement != null) {
-                    result.add(new EnchantmentInstance(replacement, Math.min(e.level, replacement.value().getMaxLevel())));
+                    result.add(new EnchantmentInstance(replacement, Math.min(e.level, replacement.getMaxLevel())));
                 }
             }
         }
@@ -92,56 +91,57 @@ public final class Overcharge {
      * For an already-enchanted stack (loot functions): if it is Overcharged and has Mending,
      * Mending is swapped for another valid enchantment at the same level (or removed if none fits).
      */
-    public static void removeMendingIfOvercharged(ItemStack stack, Collection<Holder<Enchantment>> pool, RandomSource random) {
+    public static void removeMendingIfOvercharged(ItemStack stack, Collection<Enchantment> pool, RandomSource random) {
         if (!isOvercharged(stack) || !hasMending(stack)) {
             return;
         }
         int mendingLevel = 0;
-        for (var entry : stack.getEnchantments().entrySet()) {
+        for (var entry : EnchantmentHelper.getEnchantments(stack).entrySet()) {
             if (isMending(entry.getKey())) {
-                mendingLevel = entry.getIntValue();
+                mendingLevel = entry.getValue();
             }
         }
-        EnchantmentHelper.updateEnchantments(stack, mutable -> mutable.removeIf(Overcharge::isMending));
-        Holder<Enchantment> replacement = pickReplacement(stack, new HashSet<>(stack.getEnchantments().keySet()), pool, random);
+        Map<Enchantment, Integer> enchantments = EnchantmentHelper.getEnchantments(stack);
+        enchantments.keySet().removeIf(Overcharge::isMending);
+        Enchantment replacement = pickReplacement(stack, new HashSet<>(enchantments.keySet()), pool, random);
         if (replacement != null) {
-            int level = Math.min(mendingLevel, replacement.value().getMaxLevel());
-            EnchantmentHelper.updateEnchantments(stack, mutable -> mutable.set(replacement, level));
+            enchantments.put(replacement, Math.min(mendingLevel, replacement.getMaxLevel()));
         }
+        Enchants.set(stack, enchantments);
     }
 
     /** Weighted pick of a non-curse, non-Mending enchantment that supports the item and is compatible with {@code present}. */
-    private static Holder<Enchantment> pickReplacement(ItemStack stack, Set<Holder<Enchantment>> present,
-                                                       Collection<Holder<Enchantment>> pool, RandomSource random) {
-        List<Holder<Enchantment>> candidates = new ArrayList<>();
+    private static Enchantment pickReplacement(ItemStack stack, Set<Enchantment> present,
+                                                       Collection<Enchantment> pool, RandomSource random) {
+        List<Enchantment> candidates = new ArrayList<>();
         int totalWeight = 0;
-        for (Holder<Enchantment> candidate : pool) {
-            if (isMending(candidate) || candidate.is(EnchantmentTags.CURSE) || present.contains(candidate)
-                    || !candidate.value().isSupportedItem(stack) || candidate.value().getWeight() <= 0) {
+        for (Enchantment candidate : pool) {
+            if (isMending(candidate) || candidate.isCurse() || present.contains(candidate)
+                    || !candidate.canEnchant(stack) || candidate.getRarity().getWeight() <= 0) {
                 continue;
             }
             boolean compatible = true;
-            for (Holder<Enchantment> other : present) {
-                if (!Enchantment.areCompatible(candidate, other)) {
+            for (Enchantment other : present) {
+                if (!candidate.isCompatibleWith(other)) {
                     compatible = false;
                     break;
                 }
             }
             if (compatible) {
                 candidates.add(candidate);
-                totalWeight += candidate.value().getWeight();
+                totalWeight += candidate.getRarity().getWeight();
             }
         }
         if (candidates.isEmpty()) {
             return null;
         }
         int roll = random.nextInt(totalWeight);
-        for (Holder<Enchantment> candidate : candidates) {
-            roll -= candidate.value().getWeight();
+        for (Enchantment candidate : candidates) {
+            roll -= candidate.getRarity().getWeight();
             if (roll < 0) {
                 return candidate;
             }
         }
-        return candidates.getLast();
+        return candidates.get(candidates.size() - 1);
     }
 }

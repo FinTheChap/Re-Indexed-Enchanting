@@ -2,11 +2,10 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.astrazoey.indexed.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_17",
   "mixins": [
     "AnvilBlockMixin",
     "AnvilScreenHandlerMixin",
-    "ChangeItemDamageMixin",
     "ChannelingMixin",
     "ColorSpecialMixin",
     "CriteriaTriggersAccessor",
@@ -30,7 +29,6 @@
     "DropChancesMixin",
     "GrindstoneMenuMixin",
     "GrindstoneResultSlotMixin",
-    "EnchantmentBuilderAccessor",
     "EnchantmentHelperMixin",
     "ExperienceOrbMixin",
     "FishingHookMixin",
@@ -38,7 +36,6 @@
     "FortuneBonusMixin",
     "FortuneTableBonusMixin",
     "FortuneUniformMixin",
-    "GoldBoundBookEnchantmentMixin",
     "GoldBoundBookMixin",
     "ItemMixin",
     "ItemStackMixin",
@@ -48,15 +45,26 @@
     "PersistentProjectileEntityMixin",
     "PlayerEntityMixin",
     "PotionBrewingMixin",
-    "RegistryDataLoaderMixin",
     "RiptideChannelingMixin",
     "RiptideMixin",
     "TagGroupLoaderMixin",
     "VanillaBookTradesMixin",
     "VillagerBooksMixin",
     "VillagerTypeMixin",
-    "TakeEnchantment"
+    "TakeEnchantment",
+    "ArmorItemMixin",
+    "BowItemMixin",
+    "DamageEnchantmentMixin",
+    "EnchantmentMaxLevelMixin",
+    "EnchantmentMixin",
+    "KnockbackMixin",
+    "MobKnockbackMixin",
+    "ProtectionEnchantmentMixin"
   ],
-  "injectors": { "defaultRequire": 1 },
-  "overwrites": { "requireAnnotations": true }
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
 }

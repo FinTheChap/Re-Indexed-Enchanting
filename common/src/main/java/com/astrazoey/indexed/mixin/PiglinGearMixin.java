@@ -15,6 +15,6 @@ public class PiglinGearMixin {
     @ModifyArg(method = "maybeWearArmor", index = 1, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/monster/piglin/Piglin;setItemSlot(Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/item/ItemStack;)V"))
     private ItemStack indexed$varyGear(ItemStack original, @Local(argsOnly = true) RandomSource random) {
-        return MobGear.maybeTrim(original, ((Piglin) (Object) this).registryAccess(), random);
+        return MobGear.maybeTrim(original, ((Piglin) (Object) this).level().registryAccess(), random);
     }
 }

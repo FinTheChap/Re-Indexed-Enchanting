@@ -1,7 +1,7 @@
 package com.astrazoey.indexed.mixin;
 
 import com.astrazoey.indexed.MechanicSettings;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.Fishing;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -40,8 +40,8 @@ public abstract class FishingHookMixin {
         return Fishing.seaLuck(hook, getPlayerOwner(), luck) + (Fishing.isBaitOn(hook.level()) ? Fishing.power(hook) : getPlayerOwner().getLuck());
     }
 
-    @ModifyArg(method = "retrieve", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/ReloadableServerRegistries$Holder;getLootTable(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/world/level/storage/loot/LootTable;"))
-    private ResourceKey<LootTable> indexed$lootTable(ResourceKey<LootTable> vanilla) {
+    @ModifyArg(method = "retrieve", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/storage/loot/LootDataManager;getLootTable(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/LootTable;"))
+    private ResourceLocation indexed$lootTable(ResourceLocation vanilla) {
         return MechanicSettings.get().new_fishing ? CommonClass.FISHING : vanilla;
     }
 
@@ -57,7 +57,9 @@ public abstract class FishingHookMixin {
                     CommonClass.FULL_BAIT_POWER.trigger(player);
                 }
             }
-            offhand.consume(1, getPlayerOwner());
+            if (!getPlayerOwner().getAbilities().instabuild) {
+                offhand.shrink(1);
+            }
         }
         return items;
     }

@@ -1,54 +1,42 @@
 package com.astrazoey.indexed.mixin;
 
-
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
-import net.minecraft.world.item.enchantment.EnchantedItemInUse;
-import net.minecraft.world.item.enchantment.effects.SummonEntityEffect;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(SummonEntityEffect.class)
+/** Channeling II and higher: more lightning around the target. */
+@Mixin(ThrownTrident.class)
 public class ChannelingMixin {
+    @Shadow private ItemStack tridentItem;
 
-    @Inject(method = "apply", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LightningBolt;setCause(Lnet/minecraft/server/level/ServerPlayer;)V", shift = At.Shift.AFTER))
-    protected void onEntityHit(ServerLevel world, int level, EnchantedItemInUse context, Entity user, Vec3 pos, CallbackInfo ci) {
-
-
-        if(level > 1) {
-            BlockPos blockPos = BlockPos.containing(pos);
-
-
-            for(int i = 2; i <= (level-1)*2; i++) {
-
-                BlockPos randPos = blockPos;
-                int blockOffset = (int) (level*1.5f);
-
-                int addRandX = (int) (Math.random() * (blockOffset + blockOffset)) - blockOffset;
-                int addRandZ = (int) (Math.random() * (blockOffset + blockOffset)) - blockOffset;
-
-                randPos = randPos.offset(addRandX, 0, addRandZ);
-
-                LightningBolt lightningEntity = EntityType.LIGHTNING_BOLT.spawn(world, blockPos, MobSpawnType.TRIGGERED);
-                if (lightningEntity != null) {
-                    lightningEntity.moveTo(Vec3.atBottomCenterOf(randPos));
-                    lightningEntity.setCause((ServerPlayer)context.owner());
-                }
+    @Inject(method = "onHitEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LightningBolt;setCause(Lnet/minecraft/server/level/ServerPlayer;)V", shift = At.Shift.AFTER))
+    private void indexed$moreLightning(EntityHitResult hit, CallbackInfo ci, @Local BlockPos blockPos) {
+        ThrownTrident trident = (ThrownTrident) (Object) this;
+        ServerLevel world = (ServerLevel) trident.level();
+        int level = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.CHANNELING, this.tridentItem);
+        int range = (int) (level * 1.5F);
+        for (int i = 2; i <= (level - 1) * 2; i++) {
+            BlockPos target = blockPos.offset(world.random.nextInt(range * 2) - range, 0, world.random.nextInt(range * 2) - range);
+            LightningBolt bolt = EntityType.LIGHTNING_BOLT.spawn(world, blockPos, MobSpawnType.TRIGGERED);
+            if (bolt != null) {
+                bolt.moveTo(Vec3.atBottomCenterOf(target));
+                bolt.setCause(trident.getOwner() instanceof ServerPlayer player ? player : null);
             }
-
         }
-
-
     }
-
 }

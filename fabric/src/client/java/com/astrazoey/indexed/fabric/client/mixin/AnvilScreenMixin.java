@@ -7,7 +7,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AnvilScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.CommonColors;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -33,7 +32,7 @@ class AnvilScreenMixin {
         if (MaxEnchantingSlots.getEnchantType(indexed$itemStack) != null && config.getMaxEnchantingSlots() < MaxEnchantingSlots.getCurrent(indexed$itemStack)) {
             text = Component.translatable("container.indexed.overcharged");
             x += 100 - font.width(text);
-            color = CommonColors.SOFT_RED;
+            color = 0xFFDF5050;
         }
         return graphics.drawString(font, text, x, y, color);
     }

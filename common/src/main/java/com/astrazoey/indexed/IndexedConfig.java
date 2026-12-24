@@ -30,8 +30,6 @@ public class IndexedConfig {
     private boolean enable_villager_nerfs = true;
     private boolean enable_linear_xp = true;
     private int linear_xp_amount = 30;
-    /** Dungeons and Taverns compatibility: rescales its enchantments to Indexed's I-V system. No effect without D&T. */
-    private boolean enable_dnt_compat = true;
     private MechanicSettings mechanics = new MechanicSettings();
 
     private LinkedHashMap<String, EnchantabilityConfig> item_enchanting = new LinkedHashMap<>();
@@ -43,8 +41,6 @@ public class IndexedConfig {
     private float loot_gear_chance_multiplier = 1.0f;
     /** Multiplies every tier's gear_enchant_chance and existing_gear_enchant_chance (result capped at 1). */
     private float loot_enchant_chance_multiplier = 1.0f;
-    /** Lowest tier whose gear can roll Dungeons and Taverns enchantments (0 = never). No effect without D&T. */
-    private int loot_dnt_enchantments_min_tier = 4;
     /** Tier "1".."5" -> settings. */
     private LinkedHashMap<String, LootTierSettings> loot_tiers = new LinkedHashMap<>();
     /** Chest loot table id -> tier 1..5 (0 = leave that table alone). */
@@ -91,7 +87,7 @@ public class IndexedConfig {
                 config.loot_tiers.replaceAll((tier, settings) -> settings != null ? settings : ChestLootTiers.defaultTierSettings().get(tier));
                 ChestLootTiers.defaultTableTiers().forEach(config.loot_table_tiers::putIfAbsent);
                 // Options added without a version bump keep their field default; write them out once so they're visible
-                if (!json.contains("\"enable_dnt_compat\"") || !json.contains("\"loot_gear_enabled\"") || !json.contains("\"mechanics\"")) {
+                if (!json.contains("\"loot_gear_enabled\"") || !json.contains("\"mechanics\"")) {
                     config.save();
                 }
                 return config;
@@ -147,7 +143,7 @@ public class IndexedConfig {
             int maxSlots = enchantConfig.maxEnchantingSlots;
             float repairScale = enchantConfig.repairScaling;
 
-            ResourceLocation itemIdentifier = ResourceLocation.parse(itemName);
+            ResourceLocation itemIdentifier = new ResourceLocation(itemName);
             if (!BuiltInRegistries.ITEM.containsKey(itemIdentifier)) {
                 continue; // from another mod or Minecraft version
             }
@@ -163,12 +159,10 @@ public class IndexedConfig {
     public boolean isEnableVillagerNerfs() { return enable_villager_nerfs; }
     public boolean isEnableLinearXp() { return enable_linear_xp; }
     public int getLinearXpAmount() { return linear_xp_amount; }
-    public boolean isEnableDntCompat() { return enable_dnt_compat; }
     public MechanicSettings getMechanics() { return mechanics; }
     public boolean isLootGearEnabled() { return loot_gear_enabled; }
     public float getLootGearChanceMultiplier() { return Math.max(0f, loot_gear_chance_multiplier); }
     public float getLootEnchantChanceMultiplier() { return Math.max(0f, loot_enchant_chance_multiplier); }
-    public int getLootDntEnchantmentsMinTier() { return loot_dnt_enchantments_min_tier; }
 
     /** Tier 1..5 of a chest loot table id, or 0 if it isn't tiered. */
     public int getLootTier(String lootTableId) {
@@ -187,7 +181,6 @@ public class IndexedConfig {
     public void setEnableLinearXp(boolean value) { enable_linear_xp = value; }
     public void setLinearXpAmount(int value) { linear_xp_amount = value; }
     public void setEnableVillagerNerfs(boolean value) { enable_villager_nerfs = value; }
-    public void setEnableDntCompat(boolean value) { enable_dnt_compat = value; }
     public void setLootGearEnabled(boolean value) { loot_gear_enabled = value; }
     public void setLootGearChanceMultiplier(float value) { loot_gear_chance_multiplier = value; }
     public void setLootEnchantChanceMultiplier(float value) { loot_enchant_chance_multiplier = value; }

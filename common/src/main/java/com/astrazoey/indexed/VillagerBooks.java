@@ -1,10 +1,8 @@
 package com.astrazoey.indexed;
 
 import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
-import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -17,18 +15,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 /**
- * A villager's enchanted book trade. Trades are code in 1.21.1, data files since 26.1.
+ * A villager's enchanted book trade. Trades are code in this version, data files since 26.1.
  *
  * @param options            enchantments to pick from; null for the ones sold in the villager's biome
  * @param avoidNearbyMasters prefer books that no other master librarian nearby sells as their final book
@@ -39,6 +35,8 @@ public record VillagerBooks(TagKey<Enchantment> options, int minLevel, int maxLe
     public interface Vanilla {
     }
 
+    /** Every enchantment villagers can trade; 1.20.1 has no tag for them. */
+    private static final TagKey<Enchantment> RANDOM = tag("random");
     private static final double MASTER_RANGE = 48;
     private static final int MASTER_LEVEL = 5;
     private static final int MAX_USES = 3;
@@ -52,7 +50,7 @@ public record VillagerBooks(TagKey<Enchantment> options, int minLevel, int maxLe
             trades.removeIf(trade -> trade instanceof Vanilla);
             switch (villager.getLevel()) {
                 case 2 -> trades.add(new VillagerBooks(null, 1, 1, false, 5));
-                case 4 -> trades.add(new VillagerBooks(tag("random"), 1, 2, false, 15));
+                case 4 -> trades.add(new VillagerBooks(RANDOM, 1, 2, false, 15));
                 case 5 -> trades.add(new VillagerBooks(null, 2, 3, true, 30));
                 default -> { }
             }
@@ -70,11 +68,11 @@ public record VillagerBooks(TagKey<Enchantment> options, int minLevel, int maxLe
         if (!(entity instanceof Villager villager)) {
             return null;
         }
-        Optional<HolderSet.Named<Enchantment>> books = options == null ? biomeBooks(villager)
-                : villager.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(options);
-        List<Holder<Enchantment>> pool = new ArrayList<>(books.map(set -> set.stream().filter(e -> !IndexedEnchantmentTags.isLootOnly(e)).toList()).orElse(List.of()));
+        List<Enchantment> pool = new ArrayList<>(options == null ? biomeBooks(villager)
+                : options == RANDOM ? BuiltInRegistries.ENCHANTMENT.stream().filter(Enchantment::isTradeable).toList() : Enchants.in(options));
+        pool.removeIf(IndexedEnchantmentTags::isLootOnly);
         if (avoidNearbyMasters) {
-            Set<Holder<Enchantment>> taken = nearbyMasterBooks(villager);
+            Set<Enchantment> taken = nearbyMasterBooks(villager);
             if (!taken.containsAll(pool)) {
                 pool.removeAll(taken);
             }
@@ -82,34 +80,35 @@ public record VillagerBooks(TagKey<Enchantment> options, int minLevel, int maxLe
         if (pool.isEmpty()) {
             return null;
         }
-        Holder<Enchantment> enchantment = pool.get(random.nextInt(pool.size()));
-        int bookLevel = Math.min(Mth.nextInt(random, minLevel, maxLevel), enchantment.value().getMaxLevel());
+        Enchantment enchantment = pool.get(random.nextInt(pool.size()));
+        int bookLevel = Math.min(Mth.nextInt(random, minLevel, maxLevel), enchantment.getMaxLevel());
         ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
-        book.enchant(enchantment, bookLevel);
+        Enchants.add(book, enchantment, bookLevel);
         // Same price as vanilla's enchanted book trades
         int price = 2 + random.nextInt(5 + bookLevel * 10) + 3 * bookLevel;
-        if (enchantment.is(EnchantmentTags.DOUBLE_TRADE_PRICE)) {
+        if (enchantment.isTreasureOnly()) {
             price *= 2;
         }
-        return new MerchantOffer(new ItemCost(Items.EMERALD, Math.min(price, 64)), Optional.of(new ItemCost(Items.BOOK)), book, MAX_USES, villagerXp, 0.2F);
+        return new MerchantOffer(new ItemStack(Items.EMERALD, Math.min(price, 64)), new ItemStack(Items.BOOK), book, MAX_USES, villagerXp, 0.2F);
     }
 
-    private static Optional<HolderSet.Named<Enchantment>> biomeBooks(Villager villager) {
-        var enchantments = villager.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-        return enchantments.get(IndexedEnchantmentTags.biomeTrades(BiomeVillagers.name(villager.getVillagerData().getType())))
-                // Types added by other mods have no list
-                .or(() -> enchantments.get(IndexedEnchantmentTags.biomeTrades(
-                        BiomeVillagers.name(BiomeVillagers.typeOf(villager.level().getBiome(villager.blockPosition()))))));
+    private static List<Enchantment> biomeBooks(Villager villager) {
+        List<Enchantment> books = Enchants.in(IndexedEnchantmentTags.biomeTrades(BiomeVillagers.name(villager.getVillagerData().getType())));
+        // Types added by other mods have no list
+        return !books.isEmpty() ? books : Enchants.in(IndexedEnchantmentTags.biomeTrades(
+                BiomeVillagers.name(BiomeVillagers.typeOf(villager.level().getBiome(villager.blockPosition())))));
     }
 
-    private static Set<Holder<Enchantment>> nearbyMasterBooks(Villager villager) {
-        Set<Holder<Enchantment>> books = new HashSet<>();
+    private static Set<Enchantment> nearbyMasterBooks(Villager villager) {
+        Set<Enchantment> books = new HashSet<>();
         for (Villager other : villager.level().getEntitiesOfClass(Villager.class, villager.getBoundingBox().inflate(MASTER_RANGE),
                 v -> v != villager && v.distanceTo(villager) <= MASTER_RANGE && v.getVillagerData().getLevel() >= MASTER_LEVEL
                         && v.getVillagerData().getProfession() == VillagerProfession.LIBRARIAN)) {
-            for (MerchantOffer offer : other.getOffers().reversed()) {
+            List<MerchantOffer> offers = other.getOffers();
+            for (int i = offers.size() - 1; i >= 0; i--) {
+                MerchantOffer offer = offers.get(i);
                 if (offer.getResult().is(Items.ENCHANTED_BOOK)) {
-                    books.addAll(EnchantmentHelper.getEnchantmentsForCrafting(offer.getResult()).keySet());
+                    books.addAll(EnchantmentHelper.getEnchantments(offer.getResult()).keySet());
                     break;
                 }
             }

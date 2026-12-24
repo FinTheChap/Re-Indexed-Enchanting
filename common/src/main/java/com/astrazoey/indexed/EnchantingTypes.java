@@ -1,6 +1,5 @@
 package com.astrazoey.indexed;
 
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 
@@ -53,7 +52,7 @@ public class EnchantingTypes {
     /** For gear of other mods that isn't in the config, null for anything else. */
     public static EnchantingType automatic(ItemStack stack) {
         String mod = BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace();
-        if (mod.equals("minecraft") || mod.equals(Constants.MOD_ID) || !stack.has(DataComponents.MAX_DAMAGE)) {
+        if (mod.equals("minecraft") || mod.equals(Constants.MOD_ID) || !stack.getItem().canBeDepleted()) {
             return null;
         }
         return new EnchantingType(new EnchantingType.Settings().maxEnchantingSlots(automaticSlots(stack.getItem().getEnchantmentValue())).repairScaling(0.5f));

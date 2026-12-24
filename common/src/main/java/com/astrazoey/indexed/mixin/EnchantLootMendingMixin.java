@@ -1,9 +1,8 @@
 package com.astrazoey.indexed.mixin;
 
+import com.astrazoey.indexed.Enchants;
 import com.astrazoey.indexed.Overcharge;
 import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
-import net.minecraft.core.Holder;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.storage.loot.LootContext;
@@ -28,10 +27,7 @@ public class EnchantLootMendingMixin {
         ItemStack result = cir.getReturnValue();
         if (Overcharge.isOvercharged(result) && Overcharge.hasMending(result)) {
             // Loot-only enchantments (e.g. Dungeons and Taverns') never show up as a replacement in other loot
-            List<Holder<Enchantment>> pool = context.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).listElements()
-                    .<Holder<Enchantment>>map(h -> h)
-                    .filter(h -> !IndexedEnchantmentTags.isLootOnly(h))
-                    .toList();
+            List<Enchantment> pool = Enchants.onRandomLoot().stream().filter(e -> !IndexedEnchantmentTags.isLootOnly(e)).toList();
             Overcharge.removeMendingIfOvercharged(result, pool, context.getRandom());
         }
     }

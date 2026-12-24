@@ -2,15 +2,12 @@ package com.astrazoey.indexed.fabric;
 
 import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.CommonClass;
+import com.astrazoey.indexed.Enchants;
 import com.astrazoey.indexed.loot.LootDrops;
 import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
-import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
-import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
+import net.fabricmc.fabric.api.loot.v2.LootTableEvents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.tags.EnchantmentTags;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -18,9 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
-import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 
 import java.util.HashMap;
@@ -29,15 +24,13 @@ import java.util.Map;
 
 /**
  * Enchanted books found in structures: half (configurable) have one of the structure's own enchantments
- * (tags indexed:structure_books/...), half a random one; 65% and 35% in Trail Ruins. With Dungeons and Taverns, 1 in 4 of a structure's own
- * books is one of its D&T enchantments (tags indexed:structure_books/dnt/...).
+ * (tags indexed:structure_books/...), half a random one; 65% and 35% in Trail Ruins.
  */
 public final class StructureBooks {
 
-    static final Map<ResourceKey<LootTable>, String> THEMES = new HashMap<>();
+    static final Map<ResourceLocation, String> THEMES = new HashMap<>();
 
     private static final float TRAIL_RUINS_THEMED_CHANCE = 0.65F;
-    private static final float DNT_CHANCE = 0.25F;
 
     static {
         theme("dungeon", BuiltInLootTables.SIMPLE_DUNGEON);
@@ -54,7 +47,6 @@ public final class StructureBooks {
         theme("igloo", BuiltInLootTables.IGLOO_CHEST);
         theme("ancient_city", BuiltInLootTables.ANCIENT_CITY);
         theme("stronghold", BuiltInLootTables.STRONGHOLD_LIBRARY, BuiltInLootTables.STRONGHOLD_CORRIDOR, BuiltInLootTables.STRONGHOLD_CROSSING);
-        theme("trial_chamber", BuiltInLootTables.TRIAL_CHAMBERS_REWARD_RARE, BuiltInLootTables.TRIAL_CHAMBERS_REWARD_OMINOUS_RARE);
         theme("ruined_portal", BuiltInLootTables.RUINED_PORTAL);
         theme("end_city", BuiltInLootTables.END_CITY_TREASURE);
         theme("swamp_hut", CommonClass.SWAMP_HUT_CHEST);
@@ -64,9 +56,8 @@ public final class StructureBooks {
     private StructureBooks() {
     }
 
-    @SafeVarargs
-    private static void theme(String theme, ResourceKey<LootTable>... tables) {
-        for (ResourceKey<LootTable> table : tables) {
+    private static void theme(String theme, ResourceLocation... tables) {
+        for (ResourceLocation table : tables) {
             THEMES.put(table, theme);
         }
     }
@@ -81,7 +72,7 @@ public final class StructureBooks {
 
     public static void register() {
         // Trail Ruins have no chests: a book joins the rare brushing finds, as likely as each of the others
-        LootTableEvents.MODIFY.register((key, table, source, registries) -> {
+        LootTableEvents.MODIFY.register((resourceManager, lootManager, key, table, source) -> {
             if (MechanicSettings.get().structure_books && BuiltInLootTables.TRAIL_RUINS_ARCHAEOLOGY_RARE.equals(key)) {
                 table.modifyPools(pool -> pool.add(LootItem.lootTableItem(Items.ENCHANTED_BOOK))); // enchanted below
             }
@@ -89,38 +80,31 @@ public final class StructureBooks {
         LootDrops.LISTENERS.add((table, context, drops) -> {
             String theme = THEMES.get(table);
             if (theme != null) {
-                var enchantments = context.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-                drops.stream().filter(stack -> stack.is(Items.ENCHANTED_BOOK)).forEach(book -> reroll(book, theme, enchantments, context.getRandom()));
+                drops.stream().filter(stack -> stack.is(Items.ENCHANTED_BOOK)).forEach(book -> reroll(book, theme, context.getRandom()));
             }
         });
     }
 
-    private static void reroll(ItemStack book, String theme, HolderLookup.RegistryLookup<Enchantment> enchantments, RandomSource random) {
-        ItemEnchantments current = EnchantmentHelper.getEnchantmentsForCrafting(book);
+    private static void reroll(ItemStack book, String theme, RandomSource random) {
+        Map<Enchantment, Integer> current = EnchantmentHelper.getEnchantments(book);
         if (!MechanicSettings.get().structure_books && !current.isEmpty()) {
             return; // Trail Ruins books are still blank until the next /reload
         }
         if (current.keySet().stream().anyMatch(IndexedEnchantmentTags::isLootOnly)) {
-            return; // placed there by Dungeons and Taverns itself
+            return; // placed there by another datapack itself
         }
         if (random.nextFloat() < themedChance(theme)) {
-            List<Holder<Enchantment>> dnt = options(enchantments, tag("dnt/" + theme));
-            set(book, !dnt.isEmpty() && random.nextFloat() < DNT_CHANCE ? dnt : options(enchantments, tag(theme)), random);
+            set(book, Enchants.in(tag(theme)), random);
         } else if (current.size() <= 1) { // vanilla's random books with several enchantments stay
-            set(book, options(enchantments, EnchantmentTags.ON_RANDOM_LOOT).stream().filter(e -> !IndexedEnchantmentTags.isLootOnly(e)).toList(), random);
+            set(book, Enchants.onRandomLoot().stream().filter(e -> !IndexedEnchantmentTags.isLootOnly(e)).toList(), random);
         }
     }
 
-    private static List<Holder<Enchantment>> options(HolderLookup.RegistryLookup<Enchantment> enchantments, TagKey<Enchantment> tag) {
-        return enchantments.get(tag).map(set -> set.stream().toList()).orElse(List.of());
-    }
-
-    private static void set(ItemStack book, List<Holder<Enchantment>> options, RandomSource random) {
+    private static void set(ItemStack book, List<Enchantment> options, RandomSource random) {
         if (options.isEmpty()) {
             return;
         }
-        Holder<Enchantment> enchantment = options.get(random.nextInt(options.size()));
-        book.set(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
-        book.enchant(enchantment, Mth.nextInt(random, enchantment.value().getMinLevel(), enchantment.value().getMaxLevel()));
+        Enchantment enchantment = options.get(random.nextInt(options.size()));
+        Enchants.set(book, new HashMap<>(Map.of(enchantment, Mth.nextInt(random, enchantment.getMinLevel(), enchantment.getMaxLevel()))));
     }
 }

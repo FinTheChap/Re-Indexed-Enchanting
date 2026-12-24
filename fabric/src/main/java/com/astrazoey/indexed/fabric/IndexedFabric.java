@@ -1,34 +1,29 @@
 package com.astrazoey.indexed.fabric;
 
+import com.astrazoey.indexed.loot.LootDrops;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions;
+import net.minecraft.util.GsonHelper;
+import net.minecraft.world.level.storage.loot.LootDataType;
 import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.Constants;
 import com.astrazoey.indexed.network.ConfigS2CPayload;
-import com.astrazoey.indexed.network.EnchantingPreviewS2CPayload;
 import com.astrazoey.indexed.registry.IndexedItems;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.item.v1.DefaultItemComponentEvents;
-import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.loot.v2.LootTableEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootPool;
-import net.minecraft.world.level.storage.loot.entries.NestedLootTable;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.storage.loot.entries.LootTableReference;
 import net.minecraft.world.level.storage.loot.LootTable;
 
 
@@ -46,25 +41,8 @@ public class IndexedFabric implements ModInitializer {
             output.addAfter(Items.LAPIS_LAZULI, new ItemStack(IndexedItems.VITALIS));
         });
 
-        // Vanilla enchantment changes (level V, exclusivity, rarity, nerfs)
-        IndexedEnchantmentModifications.register();
-
-        // Chainmail: 1 more armor point per piece
-        DefaultItemComponentEvents.MODIFY.register(context -> {
-            if (!MechanicSettings.startup().chainmail_bonus) {
-                return;
-            }
-            for (Item item : new Item[]{Items.CHAINMAIL_HELMET, Items.CHAINMAIL_CHESTPLATE, Items.CHAINMAIL_LEGGINGS, Items.CHAINMAIL_BOOTS}) {
-                context.modify(item, builder -> builder.set(DataComponents.ATTRIBUTE_MODIFIERS, new ItemAttributeModifiers(
-                        item.getDefaultAttributeModifiers().modifiers().stream()
-                                .map(entry -> !entry.attribute().is(Attributes.ARMOR) ? entry : new ItemAttributeModifiers.Entry(entry.attribute(),
-                                        new AttributeModifier(entry.modifier().id(), entry.modifier().amount() + 1, entry.modifier().operation()),
-                                        entry.slot()))
-                                .toList(), true)));
-            }
-        });
-
-        net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions.register(SettingCondition.TYPE);
+        // Loads a recipe only while its switch in the config is on
+        ResourceConditions.register(CommonClass.id("setting"), json -> MechanicSettings.get().isRecipeOn(GsonHelper.getAsString(json, "setting")));
 
         // Loot table injection
         registerLootTableModifications();
@@ -74,7 +52,7 @@ public class IndexedFabric implements ModInitializer {
         StructureBooks.register();
 
         // Config reload on server events
-        ResourceLocation identifier = ResourceLocation.parse(Constants.MOD_ID);
+        ResourceLocation identifier = new ResourceLocation(Constants.MOD_ID);
         ServerLifecycleEvents.SERVER_STARTING.register(identifier, callbacks -> {
             Constants.LOG.info("Server starting. Loading config.");
             initializeConfig();
@@ -92,13 +70,10 @@ public class IndexedFabric implements ModInitializer {
         }
 
         // Config sync networking
-        PayloadTypeRegistry.playS2C().register(ConfigS2CPayload.ID, ConfigS2CPayload.CODEC);
-        PayloadTypeRegistry.playS2C().register(EnchantingPreviewS2CPayload.ID, EnchantingPreviewS2CPayload.CODEC);
-
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayer player = handler.player;
             Constants.LOG.info("Server player join. Sending config to player.");
-            ServerPlayNetworking.send(player, ConfigS2CPayload.fromConfig(CommonClass.getConfig()));
+            sendConfig(player);
         });
 
         // /reload re-reads config/indexed.json (START_DATA_PACK_RELOAD above); resend it to everyone online
@@ -108,24 +83,29 @@ public class IndexedFabric implements ModInitializer {
     }
 
     public static void sendConfig(net.minecraft.server.MinecraftServer server) {
-        ConfigS2CPayload payload = ConfigS2CPayload.fromConfig(CommonClass.getConfig());
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            ServerPlayNetworking.send(player, payload);
+            sendConfig(player);
         }
+    }
+
+    private static void sendConfig(ServerPlayer player) {
+        ServerPlayNetworking.send(player, ConfigS2CPayload.ID, ConfigS2CPayload.fromConfig(CommonClass.getConfig()).write(PacketByteBufs.create()));
     }
 
     private static void initializeConfig() {
         CommonClass.loadConfig();
     }
 
-    private static void addLootTable(LootTable.Builder tableBuilder, HolderLookup.Provider registries, ResourceKey<LootTable> lootTableKey) {
+    private static void addLootTable(LootTable.Builder tableBuilder, ResourceLocation lootTableKey) {
         LootPool.Builder poolBuilder = LootPool.lootPool()
-                .add(NestedLootTable.lootTableReference(lootTableKey));
+                .add(LootTableReference.lootTableReference(lootTableKey));
         tableBuilder.pool(poolBuilder.build());
     }
 
     private static void registerLootTableModifications() {
-        LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
+        LootTableEvents.ALL_LOADED.register((resourceManager, lootManager) -> lootManager.getKeys(LootDataType.TABLE)
+                .forEach(id -> LootDrops.IDS.put(lootManager.getLootTable(id), id)));
+        LootTableEvents.MODIFY.register((resourceManager, lootManager, key, tableBuilder, source) -> {
             if (BuiltInLootTables.END_CITY_TREASURE.equals(key) ||
                     BuiltInLootTables.ABANDONED_MINESHAFT.equals(key) ||
                     BuiltInLootTables.STRONGHOLD_LIBRARY.equals(key) ||
@@ -135,7 +115,7 @@ public class IndexedFabric implements ModInitializer {
                     BuiltInLootTables.PILLAGER_OUTPOST.equals(key) ||
                     BuiltInLootTables.SIMPLE_DUNGEON.equals(key) ||
                     BuiltInLootTables.RUINED_PORTAL.equals(key)) {
-                addLootTable(tableBuilder, registries, CommonClass.INDEXED_LOOT);
+                addLootTable(tableBuilder, CommonClass.INDEXED_LOOT);
             }
 
             // The rest are books
@@ -144,49 +124,49 @@ public class IndexedFabric implements ModInitializer {
             }
 
             if (BuiltInLootTables.NETHER_BRIDGE.equals(key) || BuiltInLootTables.BASTION_OTHER.equals(key)) {
-                addLootTable(tableBuilder, registries, CommonClass.INDEXED_NETHER_BRIDGE);
+                addLootTable(tableBuilder, CommonClass.INDEXED_NETHER_BRIDGE);
             }
 
             if (BuiltInLootTables.PILLAGER_OUTPOST.equals(key)) {
-                addLootTable(tableBuilder, registries, CommonClass.INDEXED_OUTPOST);
+                addLootTable(tableBuilder, CommonClass.INDEXED_OUTPOST);
             }
 
             if (BuiltInLootTables.IGLOO_CHEST.equals(key)) {
-                addLootTable(tableBuilder, registries, CommonClass.INDEXED_IGLOO);
+                addLootTable(tableBuilder, CommonClass.INDEXED_IGLOO);
             }
 
             if (BuiltInLootTables.WOODLAND_MANSION.equals(key)) {
-                addLootTable(tableBuilder, registries, CommonClass.INDEXED_MANSION);
+                addLootTable(tableBuilder, CommonClass.INDEXED_MANSION);
             }
 
             if (BuiltInLootTables.ABANDONED_MINESHAFT.equals(key)) {
-                addLootTable(tableBuilder, registries, CommonClass.INDEXED_MINESHAFT);
+                addLootTable(tableBuilder, CommonClass.INDEXED_MINESHAFT);
             }
 
             if (BuiltInLootTables.SHIPWRECK_TREASURE.equals(key)) {
-                addLootTable(tableBuilder, registries, CommonClass.INDEXED_SHIPWRECK);
+                addLootTable(tableBuilder, CommonClass.INDEXED_SHIPWRECK);
             }
 
             if (BuiltInLootTables.BURIED_TREASURE.equals(key)) {
-                addLootTable(tableBuilder, registries, CommonClass.INDEXED_BURIED_TREASURE);
+                addLootTable(tableBuilder, CommonClass.INDEXED_BURIED_TREASURE);
             }
 
             if (BuiltInLootTables.UNDERWATER_RUIN_BIG.equals(key) ||
                     BuiltInLootTables.UNDERWATER_RUIN_SMALL.equals(key)) {
-                addLootTable(tableBuilder, registries, CommonClass.INDEXED_WATER_RUIN);
+                addLootTable(tableBuilder, CommonClass.INDEXED_WATER_RUIN);
             }
 
             if (BuiltInLootTables.JUNGLE_TEMPLE.equals(key) ||
                     BuiltInLootTables.DESERT_PYRAMID.equals(key)) {
-                addLootTable(tableBuilder, registries, CommonClass.INDEXED_TEMPLE);
+                addLootTable(tableBuilder, CommonClass.INDEXED_TEMPLE);
             }
 
             if (BuiltInLootTables.SIMPLE_DUNGEON.equals(key)) {
-                addLootTable(tableBuilder, registries, CommonClass.INDEXED_DUNGEON);
+                addLootTable(tableBuilder, CommonClass.INDEXED_DUNGEON);
             }
 
             if (BuiltInLootTables.RUINED_PORTAL.equals(key) || BuiltInLootTables.END_CITY_TREASURE.equals(key)) {
-                addLootTable(tableBuilder, registries, CommonClass.INDEXED_STRUCTURE_BOOKS);
+                addLootTable(tableBuilder, CommonClass.INDEXED_STRUCTURE_BOOKS);
             }
         });
     }

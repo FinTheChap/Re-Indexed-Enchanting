@@ -34,29 +34,29 @@ public final class BiomeVillagers {
         // Convention of the Biome Tag Villagers mod, also shipped by Terralith
         for (VillagerType type : TYPES) {
             String name = type == VillagerType.SNOW ? "snowy" : name(type);
-            if (biome.is(tag(ResourceLocation.fromNamespaceAndPath("biome_tag_villagers", "villager_" + name)))) {
+            if (biome.is(tag(new ResourceLocation("biome_tag_villagers", "villager_" + name)))) {
                 return type;
             }
         }
-        if (biome.is(BiomeTags.IS_NETHER) || biome.is(BiomeTags.IS_END) || biome.is(common("cave"))) {
+        if (biome.is(BiomeTags.IS_NETHER) || biome.is(BiomeTags.IS_END) || isCommon(biome, "cave")) {
             return VillagerType.PLAINS; // like vanilla's
         }
-        if (biome.is(common("snowy"))) {
+        if (isCommon(biome, "snowy")) {
             return VillagerType.SNOW;
         }
-        if (biome.is(BiomeTags.IS_JUNGLE) || biome.is(common("jungle"))) {
+        if (biome.is(BiomeTags.IS_JUNGLE) || isCommon(biome, "jungle")) {
             return VillagerType.JUNGLE;
         }
-        if (biome.is(common("swamp"))) {
+        if (isCommon(biome, "swamp")) {
             return VillagerType.SWAMP;
         }
-        if (biome.is(common("desert")) || biome.is(BiomeTags.IS_BADLANDS) || biome.is(common("badlands"))) {
+        if (isCommon(biome, "desert") || biome.is(BiomeTags.IS_BADLANDS) || isCommon(biome, "badlands")) {
             return VillagerType.DESERT;
         }
-        if (biome.is(BiomeTags.IS_SAVANNA) || biome.is(common("savanna"))) {
+        if (biome.is(BiomeTags.IS_SAVANNA) || isCommon(biome, "savanna")) {
             return VillagerType.SAVANNA;
         }
-        if (biome.is(BiomeTags.IS_TAIGA) || biome.is(common("taiga"))) {
+        if (biome.is(BiomeTags.IS_TAIGA) || isCommon(biome, "taiga")) {
             return VillagerType.TAIGA;
         }
         return byTemperature(biome.value().getBaseTemperature());
@@ -83,8 +83,9 @@ public final class BiomeVillagers {
         return BuiltInRegistries.VILLAGER_TYPE.getKey(type).getPath();
     }
 
-    private static TagKey<Biome> common(String name) {
-        return tag(ResourceLocation.fromNamespaceAndPath("c", "is_" + name));
+    /** Fabric's tags have no "is_" in this version, those of newer mods and NeoForge do. */
+    private static boolean isCommon(Holder<Biome> biome, String name) {
+        return biome.is(tag(new ResourceLocation("c", name))) || biome.is(tag(new ResourceLocation("c", "is_" + name)));
     }
 
     private static TagKey<Biome> tag(ResourceLocation id) {

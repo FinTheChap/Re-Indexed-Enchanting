@@ -3,7 +3,6 @@ package com.astrazoey.indexed.mixin;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.EnchantingType;
 import com.astrazoey.indexed.MaxEnchantingSlots;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -15,14 +14,14 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 // Grants the max_gold and max_knockback advancements when hitting with such an item
 @Mixin(ItemStack.class)
 public class ItemStackMixin {
 
     @Inject(method = "hurtEnemy", at = @At(value = "HEAD"))
-    private void indexed$checkItemUse(LivingEntity target, Player attacker, CallbackInfoReturnable<Boolean> cir) {
+    private void indexed$checkItemUse(LivingEntity target, Player attacker, CallbackInfo ci) {
         if (attacker instanceof ServerPlayer player) {
             indexed$grantAdvancementOnUse((ItemStack) (Object) this, player);
         }
@@ -38,7 +37,7 @@ public class ItemStackMixin {
             }
         }
 
-        if (EnchantmentHelper.getItemEnchantmentLevel(user.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.KNOCKBACK), stack) >= 5) {
+        if (EnchantmentHelper.getItemEnchantmentLevel(Enchantments.KNOCKBACK, stack) >= 5) {
             CommonClass.MAX_KNOCKBACK.trigger(user);
         }
     }

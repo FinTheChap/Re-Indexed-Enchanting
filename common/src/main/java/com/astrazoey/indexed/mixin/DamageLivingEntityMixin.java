@@ -1,5 +1,8 @@
 package com.astrazoey.indexed.mixin;
 
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.At;
+import com.astrazoey.indexed.EnchantmentChanges;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -23,4 +26,9 @@ public class DamageLivingEntityMixin {
         return invulnerableTime;
     }
 
+
+    @ModifyArg(method = "getDamageAfterMagicAbsorb", index = 1, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/damagesource/CombatRules;getDamageAfterMagicAbsorb(FF)F"))
+    private float indexed$protection(float points, @Local(argsOnly = true) DamageSource source) {
+        return EnchantmentChanges.protection(points, ((LivingEntity) (Object) this).getArmorSlots(), source);
+    }
 }

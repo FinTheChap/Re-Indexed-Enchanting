@@ -2,13 +2,12 @@ package com.astrazoey.indexed.fabric.client;
 
 import com.astrazoey.indexed.MechanicSettings;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.minecraft.client.DeltaTracker;
 import com.astrazoey.indexed.fabric.client.mixin.ChiseledBookShelfBlockAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.ChiseledBookShelfBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -19,7 +18,7 @@ import java.util.List;
 public class ChiseledShelfOverlay implements HudRenderCallback {
 
     @Override
-    public void onHudRender(GuiGraphics graphics, DeltaTracker deltaTracker) {
+    public void onHudRender(GuiGraphics graphics, float tickDelta) {
         Minecraft minecraft = Minecraft.getInstance();
         ItemStack book = lookedAtBook(minecraft);
         if (!MechanicSettings.get().shelf_overlay || book.isEmpty() || minecraft.options.hideGui) {
@@ -32,7 +31,11 @@ public class ChiseledShelfOverlay implements HudRenderCallback {
         List<Component> lines = ClientEnchantingPreview.describe(book);
         for (Component line : lines) {
             int width = minecraft.font.width(line);
-            graphics.drawStringWithBackdrop(minecraft.font, line, x - width / 2, y, width, 0xFFFFFFFF);
+            int backdrop = minecraft.options.getBackgroundColor(0.0F);
+            if (backdrop != 0) {
+                graphics.fill(x - width / 2 - 2, y - 2, x - width / 2 + width + 2, y + 11, backdrop);
+            }
+            graphics.drawString(minecraft.font, line, x - width / 2, y, 0xFFFFFFFF);
             y += 11;
         }
     }
@@ -41,9 +44,9 @@ public class ChiseledShelfOverlay implements HudRenderCallback {
         if (minecraft.level != null && minecraft.hitResult instanceof BlockHitResult hit
                 && minecraft.level.getBlockEntity(hit.getBlockPos()) instanceof ChiseledBookShelfBlockEntity shelf) {
             BlockState state = shelf.getBlockState();
-            var slot = ((ChiseledBookShelfBlockAccessor) state.getBlock()).indexed$getHitSlot(hit, state);
-            if (slot.isPresent()) {
-                return shelf.getItem(slot.getAsInt());
+            var position = ChiseledBookShelfBlockAccessor.indexed$getRelativeHit(hit, state.getValue(HorizontalDirectionalBlock.FACING));
+            if (position.isPresent()) {
+                return shelf.getItem(ChiseledBookShelfBlockAccessor.indexed$getHitSlot(position.get()));
             }
         }
         return ItemStack.EMPTY;

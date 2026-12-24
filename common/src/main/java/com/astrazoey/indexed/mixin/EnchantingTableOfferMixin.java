@@ -1,18 +1,18 @@
 package com.astrazoey.indexed.mixin;
 
+import net.minecraft.network.FriendlyByteBuf;
+import io.netty.buffer.Unpooled;
+import net.minecraft.core.registries.BuiltInRegistries;
+import com.astrazoey.indexed.Enchants;
 import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.EnchantingTableOffer;
 import com.astrazoey.indexed.network.EnchantingPreviewS2CPayload;
-import com.astrazoey.indexed.registry.IndexedDataComponents;
 import com.astrazoey.indexed.registry.IndexedItems;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.Unit;
 import net.minecraft.world.Container;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Inventory;
@@ -23,7 +23,6 @@ import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
-import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -32,7 +31,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -108,27 +106,27 @@ public abstract class EnchantingTableOfferMixin {
         }
         ci.cancel();
         this.access.execute((level, pos) -> {
-            var ids = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).asHolderIdMap();
             this.indexed$shownBoost = indexed$boost();
             List<ItemStack> results = new ArrayList<>();
             for (int slot = 0; slot < 3; slot++) {
                 EnchantingTableOffer offer = indexed$roll(level, pos, stack, slot);
                 this.indexed$offers[slot] = offer;
                 this.costs[slot] = offer.requiredLevels();
-                EnchantmentInstance clue = offer.enchantments().isEmpty() ? null : offer.enchantments().getFirst();
-                this.enchantClue[slot] = clue == null ? -1 : ids.getId(clue.enchantment);
+                EnchantmentInstance clue = offer.enchantments().isEmpty() ? null : offer.enchantments().get(0);
+                this.enchantClue[slot] = clue == null ? -1 : BuiltInRegistries.ENCHANTMENT.getId(clue.enchantment);
                 this.levelClue[slot] = clue == null ? -1 : clue.level;
-                results.add(EnchantingTableOffer.result(stack, EnchantingTableOffer.boost(level.registryAccess(), stack, offer.enchantments(), this.indexed$shownBoost, this.random)));
+                results.add(EnchantingTableOffer.result(stack, EnchantingTableOffer.boost(stack, offer.enchantments(), this.indexed$shownBoost, this.random)));
             }
             if (this.indexed$player instanceof ServerPlayer player) {
-                player.connection.send(new ClientboundCustomPayloadPacket(new EnchantingPreviewS2CPayload(((EnchantmentMenu) (Object) this).containerId, results)));
+                player.connection.send(new ClientboundCustomPayloadPacket(EnchantingPreviewS2CPayload.ID,
+                        new EnchantingPreviewS2CPayload(((EnchantmentMenu) (Object) this).containerId, results).write(new FriendlyByteBuf(Unpooled.buffer()))));
             }
             ((EnchantmentMenu) (Object) this).broadcastChanges();
         });
     }
 
     @Inject(method = "getEnchantmentList", at = @At("HEAD"), cancellable = true)
-    private void indexed$useOffer(RegistryAccess registryAccess, ItemStack stack, int slot, int cost, CallbackInfoReturnable<List<EnchantmentInstance>> cir) {
+    private void indexed$useOffer(ItemStack stack, int slot, int cost, CallbackInfoReturnable<List<EnchantmentInstance>> cir) {
         if (indexed$isOn()) {
             cir.setReturnValue(this.indexed$offers[slot].enchantments());
         }
@@ -137,7 +135,7 @@ public abstract class EnchantingTableOfferMixin {
     /** Lapis and levels paid: a tenth of the required levels, rounded up. */
     @ModifyVariable(method = "clickMenuButton", at = @At("STORE"), index = 5)
     private int indexed$payTenth(int enchantmentCost) {
-        return !indexed$isOn() ? enchantmentCost : Math.ceilDiv(this.costs[enchantmentCost - 1], 10);
+        return !indexed$isOn() ? enchantmentCost : Enchants.ceilDiv(this.costs[enchantmentCost - 1], 10);
     }
 
     /** If the shelves changed since the offer was shown, show the new offer instead of enchanting. */
@@ -154,9 +152,12 @@ public abstract class EnchantingTableOfferMixin {
         if (!indexed$isOn()) {
             return;
         }
-        stack.set(IndexedDataComponents.TABLE_ENCHANTED, cost); // books keep it when they turn into enchanted books
+        Enchants.setTableLevelsPaid(stack, cost); // books keep both marks when they turn into enchanted books
+        if (stack.is(Items.BOOK) && MechanicSettings.get().weak_table_books) {
+            Enchants.markTableBook(stack);
+        }
         EnchantingTableOffer offer = this.indexed$offers[slot];
-        boolean wornOut = !player.hasInfiniteMaterials() && offer.wearBooks(level, level.getRandom());
+        boolean wornOut = !player.getAbilities().instabuild && offer.wearBooks(level, level.getRandom());
         if (player instanceof ServerPlayer serverPlayer && !offer.copies().isEmpty()) {
             CommonClass.COPY_SHELF_BOOK.trigger(serverPlayer);
             if (offer.copies().stream().anyMatch(copy -> copy.level() > EnchantingTableOffer.MAX_LEVEL_WITHOUT_BOOK)) {
@@ -166,14 +167,5 @@ public abstract class EnchantingTableOfferMixin {
                 CommonClass.WEAR_OUT_BOOK.trigger(serverPlayer);
             }
         }
-    }
-
-    @Redirect(method = CLICK_LAMBDA, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;transmuteCopy(Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/item/ItemStack;"))
-    private ItemStack indexed$markPlainBook(ItemStack stack, ItemLike item) {
-        ItemStack book = stack.transmuteCopy(item);
-        if (stack.is(Items.BOOK) && indexed$isOn() && MechanicSettings.get().weak_table_books) {
-            book.set(IndexedDataComponents.TABLE_BOOK, Unit.INSTANCE);
-        }
-        return book;
     }
 }

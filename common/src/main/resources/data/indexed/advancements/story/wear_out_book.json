@@ -1,0 +1,28 @@
+{
+  "parent": "indexed:story/copy_shelf_book",
+  "display": {
+    "icon": {
+      "item": "minecraft:paper"
+    },
+    "title": {
+      "translate": "advancements.indexed.story.wear_out_book.title"
+    },
+    "description": {
+      "translate": "advancements.indexed.story.wear_out_book.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "wear_out_book": {
+      "trigger": "minecraft:wear_out_book"
+    }
+  },
+  "requirements": [
+    [
+      "wear_out_book"
+    ]
+  ]
+}

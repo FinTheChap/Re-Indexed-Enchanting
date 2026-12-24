@@ -1,12 +1,14 @@
 package com.astrazoey.indexed.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
+import com.astrazoey.indexed.EnchantmentChanges;
+import com.astrazoey.indexed.Enchants;
 import com.astrazoey.indexed.EnchantingTableOffer;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.MaxEnchantingSlots;
 import com.astrazoey.indexed.Overcharge;
-import com.astrazoey.indexed.registry.IndexedEnchantmentComponents;
 import com.astrazoey.indexed.registry.IndexedItems;
-import net.minecraft.server.level.ServerLevel;
 import com.google.common.collect.Lists;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -16,11 +18,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
-import java.util.stream.Stream;
 import net.minecraft.advancements.critereon.EnchantedItemTrigger;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
@@ -44,45 +43,21 @@ public class EnchantmentHelperMixin {
     private static ThreadLocal<ItemStack> generatedItemType = new ThreadLocal<ItemStack>();
 
 
-    // Special Infinity behaviour: Infinity I has a 60% chance to keep the arrow, +10% per level (100% at V)
-    @Inject(method = "processAmmoUse", at = @At(value = "HEAD"), cancellable = true)
-    private static void indexed$replenishProjectile(ServerLevel level, ItemStack weapon, ItemStack projectile, int baseAmmoUse, CallbackInfoReturnable<Integer> cir) {
-        int infinityLevel = IndexedEnchantmentComponents.getListValue(IndexedEnchantmentComponents.REPLENISH_PROJECTILE, level.getRandom(), weapon);
-        double infinityChance = 0.5d + (infinityLevel * 0.1d);
-        if (infinityLevel > 0 && infinityChance > level.getRandom().nextDouble()) {
-            cir.setReturnValue(0);
-        }
-    }
-
     @Inject(method = "selectEnchantment", at = @At(value = "HEAD"))
-    private static void getItemStack(RandomSource random, ItemStack stack, int level, Stream<Holder<Enchantment>> possibleEnchantments, CallbackInfoReturnable<List<EnchantmentInstance>> cir) {
+    private static void getItemStack(RandomSource random, ItemStack stack, int level, boolean treasure, CallbackInfoReturnable<List<EnchantmentInstance>> cir) {
         generatedItemType.set(stack);
-    }
-
-    // Candidate pool of the current selectEnchantment call, kept so Mending can be swapped for another candidate
-    @Unique
-    private static final ThreadLocal<List<Holder<Enchantment>>> indexed$selectionPool = new ThreadLocal<>();
-
-    @ModifyVariable(method = "selectEnchantment", at = @At("HEAD"), argsOnly = true)
-    private static Stream<Holder<Enchantment>> indexed$capturePool(Stream<Holder<Enchantment>> possibleEnchantments) {
-        List<Holder<Enchantment>> pool = possibleEnchantments.toList();
-        indexed$selectionPool.set(pool);
-        return pool.stream();
     }
 
     // Enchanting table / enchant_with_levels: a selection that would make gear Overcharged never includes Mending.
     // Mending is replaced by another candidate at the same level, so the slot count stays the same.
-    @Inject(method = "selectEnchantment", at = @At("RETURN"), cancellable = true)
-    private static void indexed$noMendingOnOvercharged(RandomSource random, ItemStack stack, int level, Stream<Holder<Enchantment>> possibleEnchantments, CallbackInfoReturnable<List<EnchantmentInstance>> cir) {
-        List<Holder<Enchantment>> pool = indexed$selectionPool.get();
-        indexed$selectionPool.remove();
-        List<EnchantmentInstance> picked = cir.getReturnValue();
-        if (pool != null) {
-            List<EnchantmentInstance> result = Overcharge.replaceMendingIfOvercharged(stack, picked, pool, random);
-            if (result != picked) {
-                cir.setReturnValue(result);
-            }
-        }
+    @ModifyReturnValue(method = "selectEnchantment", at = @At("RETURN"))
+    private static List<EnchantmentInstance> indexed$noMendingOnOvercharged(List<EnchantmentInstance> picked, RandomSource random, ItemStack stack, int level, boolean treasure) {
+        return Overcharge.replaceMendingIfOvercharged(stack, picked, indexed$pool(treasure), random);
+    }
+
+    @Unique
+    private static List<Enchantment> indexed$pool(boolean treasure) {
+        return (treasure ? Enchants.onRandomLoot() : Enchants.inEnchantingTable()).stream().filter(e -> !IndexedEnchantmentTags.isLootOnly(e)).toList();
     }
 
     @ModifyConstant(method = "selectEnchantment", constant = @Constant(intValue = 50, ordinal = 0))
@@ -95,45 +70,36 @@ public class EnchantmentHelperMixin {
     }
 
     @Inject(method = "getAvailableEnchantmentResults", at = @At(value = "HEAD"), cancellable = true)
-    private static void checkAcceptableEnchantments(int level, ItemStack stack, Stream<Holder<Enchantment>> possibleEnchantments, CallbackInfoReturnable<List<EnchantmentInstance>> cir) {
-
-        List<EnchantmentInstance> returnList = Lists.<EnchantmentInstance>newArrayList();
-
-        boolean bl = stack.is(Items.BOOK) || stack.is(IndexedItems.GOLD_BOUND_BOOK);
-
-        possibleEnchantments.filter(enchantment -> doStuff(enchantment, stack) || bl).forEach(enchantmentx -> {
-            Enchantment enchantment = (Enchantment)enchantmentx.value();
-
+    private static void checkAcceptableEnchantments(int level, ItemStack stack, boolean treasure, CallbackInfoReturnable<List<EnchantmentInstance>> cir) {
+        List<EnchantmentInstance> returnList = Lists.newArrayList();
+        boolean gilded = stack.is(IndexedItems.GOLD_BOUND_BOOK);
+        boolean book = gilded || stack.is(Items.BOOK);
+        for (Enchantment enchantment : indexed$pool(treasure)) {
+            if (!book && !enchantment.category.canEnchant(stack.getItem())) {
+                continue;
+            }
             // Forgery, Unbreaking and Mending are limited in the enchanting table (the Enchanted effect can still boost them)
-            int maxLevel = EnchantingTableOffer.maxLevel(enchantmentx);
-            int minLevel = enchantment.getMinLevel();
-
-            for (int j = maxLevel; j >= minLevel; j--) {
+            for (int j = EnchantingTableOffer.maxLevel(enchantment); j >= enchantment.getMinLevel(); j--) {
                 if (level >= enchantment.getMinCost(j) && level <= enchantment.getMaxCost(j)) {
-                    returnList.add(new EnchantmentInstance(enchantmentx, j));
+                    returnList.add(new EnchantmentInstance(enchantment, j));
                     break;
                 }
             }
-        });
-
-
+        }
         cir.setReturnValue(returnList);
     }
 
+    /** Gilded Books turn into enchanted books like plain ones (enchant_with_levels loot). */
+    @Redirect(method = "enchantItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;is(Lnet/minecraft/world/item/Item;)Z"))
+    private static boolean indexed$isGoldBoundBookWhenEnchanting(ItemStack itemStack, net.minecraft.world.item.Item item) {
+        return itemStack.is(Items.BOOK) || itemStack.is(IndexedItems.GOLD_BOUND_BOOK);
+    }
 
-    //Exclude unbreaking from Gold Bound Book enchantments
-    @Unique
-    private static boolean doStuff(Holder<Enchantment> enchantment, ItemStack stack) {
-        if(stack.is(IndexedItems.GOLD_BOUND_BOOK)) {
-            if(enchantment.is(Enchantments.UNBREAKING)) {
-                return false;
-            }
-        }
-
-        return enchantment.value().isPrimaryItem(stack);
+    @ModifyReturnValue(method = "getSneakingSpeedBonus", at = @At("RETURN"))
+    private static float indexed$swiftSneak(float bonus) {
+        return EnchantmentChanges.areNerfsOn() ? bonus * 2 / 3 : bonus; // 10% per level instead of 15%
     }
 }
-
 
 @Mixin(EnchantmentMenu.class)
 class TakeEnchantment {
@@ -145,7 +111,7 @@ class TakeEnchantment {
     private RandomSource random;
 
     @Shadow
-    private List<EnchantmentInstance> getEnchantmentList(RegistryAccess registryAccess, ItemStack stack, int slot, int cost) {
+    private List<EnchantmentInstance> getEnchantmentList(ItemStack stack, int slot, int cost) {
         throw new AssertionError();
     }
 
@@ -175,9 +141,9 @@ class TakeEnchantment {
     }
 
     //Take Enchanted Status Effect Into Account
-    @Redirect(method = "method_17410", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/EnchantmentMenu;getEnchantmentList(Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/item/ItemStack;II)Ljava/util/List;"))
-    public List<EnchantmentInstance> enchantedStatusEffect(EnchantmentMenu instance, RegistryAccess registryAccess, ItemStack stack, int slot, int cost) {
-        return EnchantingTableOffer.boost(registryAccess, stack, getEnchantmentList(registryAccess, stack, slot, cost), effectLevel.get(), this.random);
+    @Redirect(method = "method_17410", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/EnchantmentMenu;getEnchantmentList(Lnet/minecraft/world/item/ItemStack;II)Ljava/util/List;"))
+    public List<EnchantmentInstance> enchantedStatusEffect(EnchantmentMenu instance, ItemStack stack, int slot, int cost) {
+        return EnchantingTableOffer.boost(stack, getEnchantmentList(stack, slot, cost), effectLevel.get(), this.random);
     }
 
     //Grant Overcharged Advancement

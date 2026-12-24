@@ -1,7 +1,6 @@
 package com.astrazoey.indexed.mixin;
 
 import com.astrazoey.indexed.FortuneBalance;
-import net.minecraft.core.Holder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -18,8 +17,8 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(BonusLevelTableCondition.class)
 public class FortuneTableBonusMixin {
     @Redirect(method = "test(Lnet/minecraft/world/level/storage/loot/LootContext;)Z", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getItemEnchantmentLevel(Lnet/minecraft/core/Holder;Lnet/minecraft/world/item/ItemStack;)I"))
-    private int indexed$scaleFortune(Holder<Enchantment> enchantment, ItemStack tool, LootContext context) {
+            target = "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getItemEnchantmentLevel(Lnet/minecraft/world/item/enchantment/Enchantment;Lnet/minecraft/world/item/ItemStack;)I"))
+    private int indexed$scaleFortune(Enchantment enchantment, ItemStack tool, LootContext context) {
         int level = EnchantmentHelper.getItemEnchantmentLevel(enchantment, tool);
         return FortuneBalance.isActive(enchantment) ? FortuneBalance.scaledLevel(context.getRandom(), level) : level;
     }

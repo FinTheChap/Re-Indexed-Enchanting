@@ -1,14 +1,13 @@
 package com.astrazoey.indexed.fabric;
 
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.core.registries.BuiltInRegistries;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.IndexedConfig;
 import com.astrazoey.indexed.Overcharge;
-import com.astrazoey.indexed.compat.DungeonsAndTaverns;
 import com.mojang.brigadier.context.CommandContext;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -42,15 +41,11 @@ final class IndexedLootDebug {
             "minecraft:chests/desert_pyramid",
             "minecraft:chests/pillager_outpost",
             "minecraft:chests/woodland_mansion",
-            "minecraft:chests/trial_chambers/reward",
             "minecraft:chests/end_city_treasure",
-            "minecraft:chests/trial_chambers/reward_ominous",
             // Dungeons and Taverns (skipped when not loaded)
-            "nova_structures:chests/surface_dungeon/main_loot",   // T2, nests minecraft:chests/simple_dungeon (T1)
-            "nova_structures:chests/jungle_ruins/jungle_ruins_house", // T2, nests minecraft:chests/jungle_temple (T2)
             "nova_structures:chests/illager_camp",
-            "minecraft:chests/illager_mansion/vindicator_chest",
-            "nova_structures:chests/shrine/combat_shrine/vault_ominous");
+            "nova_structures:chests/jungle_ruins/jungle_ruins_main_temple",
+            "nova_structures:chests/undead_crypts_grave");
 
     private IndexedLootDebug() {
     }
@@ -63,19 +58,18 @@ final class IndexedLootDebug {
         ServerLevel level = ctx.getSource().getLevel();
         IndexedConfig config = CommonClass.getConfig();
         var server = level.getServer();
-        var lootRegistry = server.reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE);
         LootParams chestParams = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST);
         say(ctx, "lootsim: loot_gear_enabled=" + config.isLootGearEnabled() + ", " + chests + " chests per table");
 
         for (String id : SAMPLES) {
-            ResourceKey<LootTable> key = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(id));
-            if (lootRegistry.get(key).isEmpty()) {
+            ResourceLocation key = new ResourceLocation(id);
+            if (!server.getLootData().getKeys(net.minecraft.world.level.storage.loot.LootDataType.TABLE).contains(key)) {
                 say(ctx, id + ": not loaded, skipped");
                 continue;
             }
-            LootTable table = server.reloadableRegistries().getLootTable(key);
+            LootTable table = server.getLootData().getLootTable(key);
             int withGear = 0, gear = 0, enchanted = 0, indexedGear = 0, indexedEnchanted = 0, existingGear = 0, existingEnchanted = 0;
-            int overcharged = 0, overchargedMending = 0, dntGear = 0, multiRoll = 0, mending = 0;
+            int overcharged = 0, overchargedMending = 0, multiRoll = 0, mending = 0;
             long enchantmentCount = 0, levelSum = 0, totalSum = 0;
             int maxLevel = 0, maxTotal = 0;
             for (int i = 0; i < chests; i++) {
@@ -94,19 +88,15 @@ final class IndexedLootDebug {
                     enchanted++;
                     if (fromIndexed) indexedEnchanted++; else existingEnchanted++;
                     int total = 0;
-                    boolean dnt = false;
-                    for (var entry : stack.getEnchantments().entrySet()) {
-                        Holder<Enchantment> enchantment = entry.getKey();
-                        int lvl = entry.getIntValue();
+                    for (var entry : EnchantmentHelper.getEnchantments(stack).entrySet()) {
+                        int lvl = entry.getValue();
                         enchantmentCount++;
                         levelSum += lvl;
                         total += lvl;
                         maxLevel = Math.max(maxLevel, lvl);
-                        dnt |= enchantment.unwrapKey().map(DungeonsAndTaverns::isDntEnchantment).orElse(false);
                     }
                     totalSum += total;
                     maxTotal = Math.max(maxTotal, total);
-                    if (dnt) dntGear++;
                     if (Overcharge.hasMending(stack)) mending++;
                     if (Overcharge.isOvercharged(stack)) {
                         overcharged++;
@@ -118,12 +108,12 @@ final class IndexedLootDebug {
             int tier = config.getLootTier(id);
             say(ctx, String.format("%s T%d: chests with gear %.1f%%, gear/chest %.2f, enchanted %.1f%% (Indexed gear %d: %.1f%%, chest's own gear %d: %.1f%%), "
                             + "avg lvl/enchantment %.2f, max lvl %d, avg total lvl %.2f, max total %d, Overcharged %.1f%% of enchanted, "
-                            + "with Mending %d, Overcharged with Mending %d, with D&T enchantment %d, chests with >1 Indexed gear roll %d",
+                            + "with Mending %d, Overcharged with Mending %d, chests with >1 Indexed gear roll %d",
                     id, tier, 100.0 * withGear / chests, (double) gear / chests, pct(enchanted, gear),
                     indexedGear, pct(indexedEnchanted, indexedGear), existingGear, pct(existingEnchanted, existingGear),
                     enchantmentCount == 0 ? 0 : (double) levelSum / enchantmentCount, maxLevel,
                     enchanted == 0 ? 0 : (double) totalSum / enchanted, maxTotal, pct(overcharged, enchanted),
-                    mending, overchargedMending, dntGear, multiRoll));
+                    mending, overchargedMending, multiRoll));
         }
 
         // Non-chest tables: the tiered pass must never run, and no Indexed gear may appear
@@ -141,7 +131,7 @@ final class IndexedLootDebug {
         String[][] others = {{"indexed:gameplay/fishing", "f"}, {"indexed:gameplay/fishing/treasure", "f"},
                 {"minecraft:blocks/iron_ore", "b"}, {"minecraft:entities/zombie", "e"}, {"minecraft:entities/wither_skeleton", "e"}};
         for (String[] other : others) {
-            LootTable table = server.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(other[0])));
+            LootTable table = server.getLootData().getLootTable(new ResourceLocation(other[0]));
             LootParams params = switch (other[1]) { case "f" -> fishing; case "b" -> block; default -> entity; };
             int unenchantedGear = 0, gear = 0;
             for (int i = 0; i < chests; i++) {
@@ -159,7 +149,7 @@ final class IndexedLootDebug {
         LootParams chestAsBlock = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.ZERO)
                 .withParameter(LootContextParams.BLOCK_STATE, Blocks.CHEST.defaultBlockState())
                 .withParameter(LootContextParams.TOOL, ItemStack.EMPTY).create(LootContextParamSets.BLOCK);
-        server.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse("minecraft:chests/village/village_weaponsmith")))
+        server.getLootData().getLootTable(new ResourceLocation("minecraft:chests/village/village_weaponsmith"))
                 .getRandomItems(chestAsBlock);
         say(ctx, "tiered pass ran for non-chest contexts/tables: " + IndexedChestLoot.PASS_COUNTS + " (expected {}), Indexed gear outside chests: " + indexedOutside);
         if (zombie != null) zombie.discard();

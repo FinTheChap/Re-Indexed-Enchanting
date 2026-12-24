@@ -1,7 +1,7 @@
 package com.astrazoey.indexed.mixin;
 
-import com.astrazoey.indexed.BiomeVillagers;
 import net.minecraft.core.Holder;
+import com.astrazoey.indexed.BiomeVillagers;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.npc.VillagerType;

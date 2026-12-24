@@ -1,7 +1,7 @@
 package com.astrazoey.indexed;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.dispenser.BlockSource;
+import net.minecraft.core.BlockSource;
 import net.minecraft.core.dispenser.OptionalDispenseItemBehavior;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -40,13 +40,13 @@ public final class AnvilRepair {
         DispenserBlock.registerBehavior(Items.IRON_BLOCK, new OptionalDispenseItemBehavior() {
             @Override
             protected ItemStack execute(BlockSource source, ItemStack stack) {
-                BlockPos target = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
-                BlockState state = source.level().getBlockState(target);
+                BlockPos target = source.getPos().relative(source.getBlockState().getValue(DispenserBlock.FACING));
+                BlockState state = source.getLevel().getBlockState(target);
                 if (!MechanicSettings.get().anvil_block_repair || !(state.getBlock() instanceof AnvilBlock)) {
                     setSuccess(true);
                     return super.execute(source, stack); // vanilla: drop the item
                 }
-                setSuccess(repair(source.level(), target));
+                setSuccess(repair(source.getLevel(), target));
                 if (isSuccess()) {
                     stack.shrink(1);
                 }

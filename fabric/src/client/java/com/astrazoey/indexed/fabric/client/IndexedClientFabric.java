@@ -17,12 +17,18 @@ public class IndexedClientFabric implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         BookCovers.register();
-        ClientPlayNetworking.registerGlobalReceiver(ConfigS2CPayload.ID, (payload, context) -> {
-            ClientEnchantingConfigHolder.setConfig(payload.configList());
-            com.astrazoey.indexed.SyncedXpSettings.set(payload.linearXp(), payload.linearXpAmount());
-            com.astrazoey.indexed.MechanicSettings.setSynced(payload.mechanics());
+        ClientPlayNetworking.registerGlobalReceiver(ConfigS2CPayload.ID, (client, handler, buf, sender) -> {
+            ConfigS2CPayload payload = ConfigS2CPayload.read(buf);
+            client.execute(() -> {
+                ClientEnchantingConfigHolder.setConfig(payload.configList());
+                com.astrazoey.indexed.SyncedXpSettings.set(payload.linearXp(), payload.linearXpAmount());
+                com.astrazoey.indexed.MechanicSettings.setSynced(payload.mechanics());
+            });
         });
-        ClientPlayNetworking.registerGlobalReceiver(EnchantingPreviewS2CPayload.ID, (payload, context) -> ClientEnchantingPreview.set(payload));
+        ClientPlayNetworking.registerGlobalReceiver(EnchantingPreviewS2CPayload.ID, (client, handler, buf, sender) -> {
+            EnchantingPreviewS2CPayload payload = EnchantingPreviewS2CPayload.read(buf);
+            client.execute(() -> ClientEnchantingPreview.set(payload));
+        });
         HudRenderCallback.EVENT.register(new ChiseledShelfOverlay());
         // Back to the local config once disconnected
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
@@ -30,10 +36,14 @@ public class IndexedClientFabric implements ClientModInitializer {
             com.astrazoey.indexed.MechanicSettings.setSynced(null);
         });
 
-        ResourceLocation identifier = ResourceLocation.parse(com.astrazoey.indexed.Constants.MOD_ID);
+        ResourceLocation identifier = new ResourceLocation(com.astrazoey.indexed.Constants.MOD_ID);
         ClientLifecycleEvents.CLIENT_STARTED.register(identifier, callbacks -> {
             com.astrazoey.indexed.Constants.LOG.info("Client started. Loading config.");
             CommonClass.loadConfig();
+            // Fabric only switches the book covers on once, but the game doesn't save that by itself: they'd be off after a restart
+            if (callbacks.options.resourcePacks.contains("indexed:book_covers")) {
+                callbacks.options.save();
+            }
         });
 
         // Book covers, can be switched off in the resource pack menu

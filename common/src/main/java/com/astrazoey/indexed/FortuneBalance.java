@@ -1,6 +1,5 @@
 package com.astrazoey.indexed;
 
-import net.minecraft.core.Holder;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -31,8 +30,8 @@ public final class FortuneBalance {
     private FortuneBalance() {
     }
 
-    public static boolean isActive(Holder<Enchantment> enchantment) {
-        return enchantment.is(Enchantments.FORTUNE) && CommonClass.getConfig() != null && CommonClass.getConfig().isEnableEnchantmentNerfs();
+    public static boolean isActive(Enchantment enchantment) {
+        return enchantment == Enchantments.BLOCK_FORTUNE && CommonClass.getConfig() != null && CommonClass.getConfig().isEnableEnchantmentNerfs();
     }
 
     public static void setFortuneBonus(boolean active) {

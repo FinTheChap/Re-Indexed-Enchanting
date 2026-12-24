@@ -10,10 +10,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.EnchantingTableBlock;
+import net.minecraft.world.level.block.EnchantmentTableBlock;
 
 // Allows enchanting tables to see bookshelves from further away
-@Mixin(EnchantingTableBlock.class)
+@Mixin(EnchantmentTableBlock.class)
 public class EnchantingTableBlockMixin {
 
     @Mutable
