@@ -340,6 +340,8 @@ final class IndexedDntDebug {
         anvilCase(ctx, level, registry, "Spiteful I + III book -> IV", book(registry, DungeonsAndTaverns.SPITEFUL, 1), book(registry, DungeonsAndTaverns.SPITEFUL, 3), DungeonsAndTaverns.SPITEFUL, 4);
         anvilCase(ctx, level, registry, "Ghasted II + II book -> III (stays III)", book(registry, DungeonsAndTaverns.GHASTED, 2), book(registry, DungeonsAndTaverns.GHASTED, 2), DungeonsAndTaverns.GHASTED, 3);
         anvilCase(ctx, level, registry, "Wither Coated III + II book -> V", book(registry, DungeonsAndTaverns.WITHER_COATED, 3), book(registry, DungeonsAndTaverns.WITHER_COATED, 2), DungeonsAndTaverns.WITHER_COATED, 5);
+        anvilCase(ctx, level, registry, "Swift Soar III + II book -> V", book(registry, DungeonsAndTaverns.SWIFT_SOAR, 3), book(registry, DungeonsAndTaverns.SWIFT_SOAR, 2), DungeonsAndTaverns.SWIFT_SOAR, 5);
+        anvilCase(ctx, level, registry, "Hydro Veil III + II book -> V", book(registry, DungeonsAndTaverns.HYDRO_VEIL, 3), book(registry, DungeonsAndTaverns.HYDRO_VEIL, 2), DungeonsAndTaverns.HYDRO_VEIL, 5);
         anvilCase(ctx, level, registry, "Antidote I + I book -> I", book(registry, DungeonsAndTaverns.ANTIDOTE, 1), book(registry, DungeonsAndTaverns.ANTIDOTE, 1), DungeonsAndTaverns.ANTIDOTE, 1);
         anvilCase(ctx, level, registry, "Bow Power V + Blowthrough II book (compatible)", gear(registry, Items.BOW, Enchantments.POWER, 5), book(registry, DungeonsAndTaverns.BLOWTHROUGH, 2), DungeonsAndTaverns.BLOWTHROUGH, 2);
         anvilCase(ctx, level, registry, "Bow Infinity I + Tri-Shot III book (compatible)", gear(registry, Items.BOW, Enchantments.INFINITY, 1), book(registry, DungeonsAndTaverns.TRI_SHOT, 3), DungeonsAndTaverns.TRI_SHOT, 3);
