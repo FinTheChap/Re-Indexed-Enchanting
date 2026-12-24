@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 @Mixin(LivingEntity.class)
 public class DamageLivingEntityMixin {
 
-    @ModifyConstant(method = "hurtServer", constant = @Constant(intValue = 20, ordinal = 0))
+    @ModifyConstant(method = "hurt", constant = @Constant(intValue = 20, ordinal = 0))
     public int changeIFrames(int constant, @Local(ordinal = 0, argsOnly = true) final DamageSource source, @Local(ordinal = 0, argsOnly = true) final float amount) {
 
         int invulnerableTime = constant;

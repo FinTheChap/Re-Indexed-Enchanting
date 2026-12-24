@@ -30,7 +30,7 @@ public record FishingBiomeCheck(String biome) implements LootItemCondition {
 
     @Override
     public boolean test(LootContext context) {
-        var origin = context.getOptionalParameter(LootContextParams.ORIGIN);
+        var origin = context.getParamOrNull(LootContextParams.ORIGIN);
         return origin != null && Fishing.biome(context.getLevel().getBiome(BlockPos.containing(origin))).equals(biome);
     }
 }

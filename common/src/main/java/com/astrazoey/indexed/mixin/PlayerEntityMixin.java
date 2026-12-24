@@ -34,7 +34,7 @@ public class PlayerEntityMixin {
 
         Player player = ((Player) (Object) this);
 
-        ItemStack itemStack = player.getInventory().getSelectedItem();
+        ItemStack itemStack = player.getInventory().getSelected();
         int silkTouchLevel = EnchantmentHelper.getItemEnchantmentLevel(player.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), itemStack);
 
 

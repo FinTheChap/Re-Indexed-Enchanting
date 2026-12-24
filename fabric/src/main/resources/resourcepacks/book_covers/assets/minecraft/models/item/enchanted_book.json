@@ -1,0 +1,344 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "minecraft:item/enchanted_book"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "indexed:cover": 0.01
+      },
+      "model": "carl:item/wind_burst"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.02
+      },
+      "model": "carl:item/vanishing_curse"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.03
+      },
+      "model": "carl:item/breach"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.04
+      },
+      "model": "carl:item/density"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.05
+      },
+      "model": "carl:item/fortune"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.06
+      },
+      "model": "carl:item/silk_touch"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.07
+      },
+      "model": "carl:item/efficiency"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.08
+      },
+      "model": "carl:item/infinity"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.09
+      },
+      "model": "carl:item/smite"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.1
+      },
+      "model": "carl:item/fire_aspect"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.11
+      },
+      "model": "carl:item/aqua_affinity"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.12
+      },
+      "model": "carl:item/sharpness"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.13
+      },
+      "model": "carl:item/knockback"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.14
+      },
+      "model": "carl:item/channeling"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.15
+      },
+      "model": "carl:item/flame"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.16
+      },
+      "model": "carl:item/punch"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.17
+      },
+      "model": "carl:item/power"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.18
+      },
+      "model": "carl:item/riptide"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.19
+      },
+      "model": "carl:item/loyalty"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.2
+      },
+      "model": "carl:item/impaling"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.21
+      },
+      "model": "carl:item/looting"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.22
+      },
+      "model": "carl:item/sweeping_edge"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.23
+      },
+      "model": "carl:item/binding_curse"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.24
+      },
+      "model": "carl:item/respiration"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.25
+      },
+      "model": "carl:item/mending"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.26
+      },
+      "model": "carl:item/frost_walker"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.27
+      },
+      "model": "carl:item/depth_strider"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.28
+      },
+      "model": "carl:item/thorns"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.29
+      },
+      "model": "carl:item/swift_sneak"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.3
+      },
+      "model": "carl:item/fire_protection"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.31
+      },
+      "model": "carl:item/blast_protection"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.32
+      },
+      "model": "carl:item/soul_speed"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.33
+      },
+      "model": "carl:item/feather_falling"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.34
+      },
+      "model": "carl:item/projectile_protection"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.35
+      },
+      "model": "carl:item/protection"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.36
+      },
+      "model": "carl:item/bane_of_arthropods"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.37
+      },
+      "model": "carl:item/multishot"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.38
+      },
+      "model": "carl:item/piercing"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.39
+      },
+      "model": "carl:item/quick_charge"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.4
+      },
+      "model": "carl:item/lure"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.41
+      },
+      "model": "carl:item/luck_of_the_sea"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.42
+      },
+      "model": "carl:item/unbreaking"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.43
+      },
+      "model": "nova_structures:item/enchanted_book/antidote"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.44
+      },
+      "model": "nova_structures:item/enchanted_book/conductivity_curse"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.45
+      },
+      "model": "nova_structures:item/enchanted_book/ghasted"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.46
+      },
+      "model": "nova_structures:item/enchanted_book/gravity"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.47
+      },
+      "model": "nova_structures:item/enchanted_book/illagers_bane"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.48
+      },
+      "model": "nova_structures:item/enchanted_book/multishot"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.49
+      },
+      "model": "nova_structures:item/enchanted_book/outreach"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.5
+      },
+      "model": "nova_structures:item/enchanted_book/photosynthesis"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.51
+      },
+      "model": "nova_structures:item/enchanted_book/piercing"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.52
+      },
+      "model": "nova_structures:item/enchanted_book/power"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.53
+      },
+      "model": "nova_structures:item/enchanted_book/traveler"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.54
+      },
+      "model": "nova_structures:item/enchanted_book/wax_wings"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.55
+      },
+      "model": "nova_structures:item/enchanted_book/wither_coated"
+    },
+    {
+      "predicate": {
+        "indexed:cover": 0.56
+      },
+      "model": "indexed:item/enchanted_book_pack/forgery"
+    }
+  ]
+}

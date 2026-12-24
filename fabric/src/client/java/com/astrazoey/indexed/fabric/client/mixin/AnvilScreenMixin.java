@@ -27,14 +27,14 @@ class AnvilScreenMixin {
         return slot;
     }
 
-    @Redirect(method = "renderLabels(Lnet/minecraft/client/gui/GuiGraphics;II)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"))
-    private void indexed$renderCost(GuiGraphics graphics, Font font, Component text, int x, int y, int color) {
+    @Redirect(method = "renderLabels(Lnet/minecraft/client/gui/GuiGraphics;II)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)I"))
+    private int indexed$renderCost(GuiGraphics graphics, Font font, Component text, int x, int y, int color) {
         EnchantabilityConfig config = ClientEnchantingConfigHolder.get(indexed$itemStack.getItem());
         if (MaxEnchantingSlots.getEnchantType(indexed$itemStack) != null && config.getMaxEnchantingSlots() < MaxEnchantingSlots.getCurrent(indexed$itemStack)) {
             text = Component.translatable("container.indexed.overcharged");
             x += 100 - font.width(text);
             color = CommonColors.SOFT_RED;
         }
-        graphics.drawString(font, text, x, y, color);
+        return graphics.drawString(font, text, x, y, color);
     }
 }

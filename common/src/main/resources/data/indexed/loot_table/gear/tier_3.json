@@ -29,11 +29,6 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:iron_spear",
-          "weight": 4
-        },
-        {
-          "type": "minecraft:item",
           "name": "minecraft:iron_helmet",
           "weight": 4
         },

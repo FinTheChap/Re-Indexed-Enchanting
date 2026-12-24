@@ -48,7 +48,7 @@ public record FishingBookFunction(int maxLevel) implements LootItemFunction {
     @Override
     public ItemStack apply(ItemStack stack, LootContext context) {
         RandomSource random = context.getRandom();
-        var origin = context.getOptionalParameter(LootContextParams.ORIGIN);
+        var origin = context.getParamOrNull(LootContextParams.ORIGIN);
         boolean fromBiome = origin != null && random.nextFloat() < BIOME_CHANCE;
         String biome = fromBiome ? Fishing.biome(context.getLevel().getBiome(BlockPos.containing(origin))) : "";
         List<Holder<Enchantment>> pool = context.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
@@ -57,7 +57,7 @@ public record FishingBookFunction(int maxLevel) implements LootItemFunction {
         if (pool.isEmpty()) {
             return ItemStack.EMPTY;
         }
-        float power = context.getOptionalParameter(LootContextParams.THIS_ENTITY) instanceof FishingHook hook ? Fishing.power(hook) : 0;
+        float power = context.getParamOrNull(LootContextParams.THIS_ENTITY) instanceof FishingHook hook ? Fishing.power(hook) : 0;
         Holder<Enchantment> enchantment = pool.get(random.nextInt(pool.size()));
         int level = Mth.nextInt(random, Fishing.minBookLevel(power), Fishing.maxBookLevel(power));
         ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);

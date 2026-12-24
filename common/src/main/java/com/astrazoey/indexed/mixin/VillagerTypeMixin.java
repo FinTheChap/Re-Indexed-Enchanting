@@ -2,9 +2,9 @@ package com.astrazoey.indexed.mixin;
 
 import com.astrazoey.indexed.BiomeVillagers;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.entity.npc.villager.VillagerType;
+import net.minecraft.world.entity.npc.VillagerType;
 import net.minecraft.world.level.biome.Biome;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,12 +20,12 @@ import java.util.Map;
 public class VillagerTypeMixin {
 
     @Shadow @Final
-    private static Map<ResourceKey<Biome>, ResourceKey<VillagerType>> BY_BIOME;
+    private static Map<ResourceKey<Biome>, VillagerType> BY_BIOME;
 
     @Inject(method = "byBiome", at = @At("HEAD"), cancellable = true)
-    private static void indexed$moddedBiomes(Holder<Biome> biome, CallbackInfoReturnable<ResourceKey<VillagerType>> cir) {
+    private static void indexed$moddedBiomes(Holder<Biome> biome, CallbackInfoReturnable<VillagerType> cir) {
         ResourceKey<Biome> key = biome.unwrapKey().orElse(null);
-        if (key != null && !key.identifier().getNamespace().equals(Identifier.DEFAULT_NAMESPACE) && !BY_BIOME.containsKey(key)) {
+        if (key != null && !key.location().getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE) && !BY_BIOME.containsKey(key)) {
             cir.setReturnValue(BiomeVillagers.typeOf(biome));
         }
     }

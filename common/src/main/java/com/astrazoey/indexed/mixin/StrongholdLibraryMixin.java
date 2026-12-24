@@ -16,6 +16,7 @@ import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChiseledBookShelfBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -58,7 +59,7 @@ public abstract class StrongholdLibraryMixin extends StructurePiece {
         this.placeBlock(level, Blocks.BOOKSHELF.defaultBlockState(), x, 1, 13, chunkBB);
         this.placeBlock(level, Blocks.BOOKSHELF.defaultBlockState(), x, 3, 13, chunkBB);
 
-        BlockState shelf = Blocks.CHISELED_BOOKSHELF.defaultBlockState().setValue(ChiseledBookShelfBlock.FACING, facing);
+        BlockState shelf = Blocks.CHISELED_BOOKSHELF.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, facing);
         int firstSlot = random.nextInt(ChiseledBookShelfBlockEntity.MAX_BOOKS_IN_STORAGE - books + 1);
         for (int i = 0; i < books; i++) {
             shelf = shelf.setValue(ChiseledBookShelfBlock.SLOT_OCCUPIED_PROPERTIES.get(firstSlot + i), true);
@@ -72,7 +73,7 @@ public abstract class StrongholdLibraryMixin extends StructurePiece {
                 ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
                 Holder<Enchantment> enchantment = options.get(random.nextInt(options.size()));
                 book.enchant(enchantment, Math.min(1 + random.nextInt(2), enchantment.value().getMaxLevel()));
-                blockEntity.getItems().set(firstSlot + i, book); // setItem would update the world, which isn't there yet
+                ((ChiseledBookShelfAccessor) blockEntity).indexed$getItems().set(firstSlot + i, book); // setItem would update the world, which isn't there yet
             }
         }
     }

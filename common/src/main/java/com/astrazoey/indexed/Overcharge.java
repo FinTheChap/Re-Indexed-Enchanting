@@ -58,12 +58,12 @@ public final class Overcharge {
      */
     public static List<EnchantmentInstance> replaceMendingIfOvercharged(ItemStack stack, List<EnchantmentInstance> picked,
                                                                        Collection<Holder<Enchantment>> pool, RandomSource random) {
-        if (!hasCap(stack) || picked.stream().noneMatch(e -> isMending(e.enchantment()))) {
+        if (!hasCap(stack) || picked.stream().noneMatch(e -> isMending(e.enchantment))) {
             return picked;
         }
         int total = MaxEnchantingSlots.getCurrent(stack);
         for (EnchantmentInstance e : picked) {
-            total += slotValue(e.enchantment(), e.level());
+            total += slotValue(e.enchantment, e.level);
         }
         if (total <= MaxEnchantingSlots.getEnchantType(stack).getMaxEnchantingSlots()) {
             return picked;
@@ -71,17 +71,17 @@ public final class Overcharge {
 
         List<EnchantmentInstance> result = new ArrayList<>(picked.size());
         for (EnchantmentInstance e : picked) {
-            if (!isMending(e.enchantment())) {
+            if (!isMending(e.enchantment)) {
                 result.add(e);
             }
         }
         for (EnchantmentInstance e : picked) {
-            if (isMending(e.enchantment())) {
+            if (isMending(e.enchantment)) {
                 Set<Holder<Enchantment>> present = new HashSet<>(stack.getEnchantments().keySet());
-                result.forEach(r -> present.add(r.enchantment()));
+                result.forEach(r -> present.add(r.enchantment));
                 Holder<Enchantment> replacement = pickReplacement(stack, present, pool, random);
                 if (replacement != null) {
-                    result.add(new EnchantmentInstance(replacement, Math.min(e.level(), replacement.value().getMaxLevel())));
+                    result.add(new EnchantmentInstance(replacement, Math.min(e.level, replacement.value().getMaxLevel())));
                 }
             }
         }

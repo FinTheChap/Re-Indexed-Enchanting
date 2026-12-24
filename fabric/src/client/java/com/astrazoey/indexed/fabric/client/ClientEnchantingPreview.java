@@ -45,10 +45,10 @@ public final class ClientEnchantingPreview {
     /** Item name, enchantments and used slots. */
     public static List<Component> describe(ItemStack stack) {
         List<Component> lines = new ArrayList<>();
-        lines.add(stack.getStyledHoverName());
+        lines.add(Component.empty().append(stack.getHoverName()).withStyle(stack.getRarity().color()));
         Item.TooltipContext context = Item.TooltipContext.of(Minecraft.getInstance().level);
         for (var type : List.of(DataComponents.STORED_ENCHANTMENTS, DataComponents.ENCHANTMENTS)) {
-            stack.getOrDefault(type, ItemEnchantments.EMPTY).addToTooltip(context, lines::add, TooltipFlag.NORMAL, stack);
+            stack.getOrDefault(type, ItemEnchantments.EMPTY).addToTooltip(context, lines::add, TooltipFlag.NORMAL);
         }
         if (Overcharge.hasCap(stack)) {
             int max = ClientEnchantingConfigHolder.get(stack.getItem()).getMaxEnchantingSlots();

@@ -1,8 +1,9 @@
 package com.astrazoey.indexed.fabric.client;
 
 import com.astrazoey.indexed.MechanicSettings;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.DeltaTracker;
+import com.astrazoey.indexed.fabric.client.mixin.ChiseledBookShelfBlockAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -15,13 +16,13 @@ import net.minecraft.world.phys.BlockHitResult;
 import java.util.List;
 
 /** Shows the book you're looking at in a chiseled bookshelf, below the crosshair. */
-public class ChiseledShelfOverlay implements HudElement {
+public class ChiseledShelfOverlay implements HudRenderCallback {
 
     @Override
-    public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+    public void onHudRender(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         ItemStack book = lookedAtBook(minecraft);
-        if (!MechanicSettings.get().shelf_overlay || book.isEmpty()) {
+        if (!MechanicSettings.get().shelf_overlay || book.isEmpty() || minecraft.options.hideGui) {
             return;
         }
         int x = graphics.guiWidth() / 2;
@@ -40,7 +41,7 @@ public class ChiseledShelfOverlay implements HudElement {
         if (minecraft.level != null && minecraft.hitResult instanceof BlockHitResult hit
                 && minecraft.level.getBlockEntity(hit.getBlockPos()) instanceof ChiseledBookShelfBlockEntity shelf) {
             BlockState state = shelf.getBlockState();
-            var slot = ((ChiseledBookShelfBlock) state.getBlock()).getHitSlot(hit, state.getValue(ChiseledBookShelfBlock.FACING));
+            var slot = ((ChiseledBookShelfBlockAccessor) state.getBlock()).indexed$getHitSlot(hit, state);
             if (slot.isPresent()) {
                 return shelf.getItem(slot.getAsInt());
             }

@@ -5,6 +5,7 @@ import com.astrazoey.indexed.Constants;
 import com.astrazoey.indexed.IndexedConfig;
 import com.astrazoey.indexed.Overcharge;
 import com.astrazoey.indexed.loot.ChestLootTiers;
+import com.astrazoey.indexed.loot.LootDrops;
 import com.astrazoey.indexed.loot.LootTierSettings;
 import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
 import com.astrazoey.indexed.registry.IndexedItems;
@@ -14,7 +15,7 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.tags.ItemTags;
@@ -85,7 +86,7 @@ public final class IndexedChestLoot {
     }
 
     /** 1..5 for {@code indexed:gear/tier_N}, else 0. */
-    static int gearTableTier(Identifier id) {
+    static int gearTableTier(ResourceLocation id) {
         if (!Constants.MOD_ID.equals(id.getNamespace()) || !id.getPath().startsWith(GEAR_TABLE_PREFIX)) {
             return 0;
         }
@@ -103,7 +104,7 @@ public final class IndexedChestLoot {
             if (config == null || !config.isLootGearEnabled()) {
                 return;
             }
-            int gearTier = gearTableTier(key.identifier());
+            int gearTier = gearTableTier(key.location());
             if (gearTier > 0) {
                 LootTierSettings settings = config.getLootTierSettings(gearTier);
                 float chance = Math.min(1f, settings.gear_enchant_chance * config.getLootEnchantChanceMultiplier());
@@ -120,7 +121,7 @@ public final class IndexedChestLoot {
                 return;
             }
 
-            int tier = config.getLootTier(key.identifier().toString());
+            int tier = config.getLootTier(key.location().toString());
             if (tier == 0) {
                 return;
             }
@@ -137,16 +138,12 @@ public final class IndexedChestLoot {
             tableBuilder.pool(pool.build());
         });
 
-        LootTableEvents.MODIFY_DROPS.register((table, context, drops) -> {
+        LootDrops.LISTENERS.add((table, context, drops) -> {
             IndexedConfig config = CommonClass.getConfig();
             if (config == null || !config.isLootGearEnabled() || drops.isEmpty()) {
                 return;
             }
-            Optional<ResourceKey<LootTable>> key = table.unwrapKey();
-            if (key.isEmpty()) {
-                return;
-            }
-            Identifier id = key.get().identifier();
+            ResourceLocation id = table.location();
             Map<ItemStack, Object> tracked = TRACKED.get();
 
             if (gearTableTier(id) > 0) {
@@ -181,13 +178,13 @@ public final class IndexedChestLoot {
 
     /** Chests, barrels, vaults, /loot ... loot: an origin, but no block being broken and no entity being killed. */
     static boolean isContainerContext(LootContext context) {
-        return context.hasParameter(LootContextParams.ORIGIN)
-                && !context.hasParameter(LootContextParams.BLOCK_STATE)
-                && !context.hasParameter(LootContextParams.DAMAGE_SOURCE);
+        return context.hasParam(LootContextParams.ORIGIN)
+                && !context.hasParam(LootContextParams.BLOCK_STATE)
+                && !context.hasParam(LootContextParams.DAMAGE_SOURCE);
     }
 
     /**
-     * Nested tables finish (and fire MODIFY_DROPS) before their parent, so a gear roll from a nested tiered table is
+     * Nested tables finish (and call LootDrops) before their parent, so a gear roll from a nested tiered table is
      * already claimed when the parent sees it: the parent drops it and keeps only its own, unclaimed roll.
      */
     private static void keepOnlyOwnGearRoll(List<ItemStack> drops, Map<ItemStack, Object> tracked) {
@@ -237,7 +234,7 @@ public final class IndexedChestLoot {
             return false;
         }
         return stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES) || stack.is(ItemTags.PICKAXES)
-                || stack.is(ItemTags.SHOVELS) || stack.is(ItemTags.HOES) || stack.is(ItemTags.SPEARS)
+                || stack.is(ItemTags.SHOVELS) || stack.is(ItemTags.HOES)
                 || stack.is(ItemTags.HEAD_ARMOR) || stack.is(ItemTags.CHEST_ARMOR)
                 || stack.is(ItemTags.LEG_ARMOR) || stack.is(ItemTags.FOOT_ARMOR)
                 || stack.is(Items.BOW) || stack.is(Items.CROSSBOW) || stack.is(Items.TRIDENT)

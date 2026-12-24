@@ -18,13 +18,14 @@ import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -43,7 +44,7 @@ import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.item.enchantment.LevelBasedValue;
-import net.minecraft.world.item.enchantment.effects.ChangeItemDamage;
+import net.minecraft.world.item.enchantment.effects.DamageItem;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -126,15 +127,15 @@ final class IndexedDntDebug {
     }
 
     private static String name(Holder<Enchantment> h) {
-        return h.unwrapKey().map(k -> k.identifier().toString()).orElse("?");
+        return h.unwrapKey().map(k -> k.location().toString()).orElse("?");
     }
 
     static int run(CommandContext<CommandSourceStack> ctx, int rolls) {
         ServerLevel level = ctx.getSource().getLevel();
-        Registry<Enchantment> registry = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        HolderLookup.RegistryLookup<Enchantment> registry = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         List<Holder<Enchantment>> dnt = registry.listElements().<Holder<Enchantment>>map(h -> h).filter(IndexedDntDebug::isDnt)
                 .sorted((a, b) -> name(a).compareTo(name(b))).toList();
-        say(ctx, "== D&T enchantments registered: " + dnt.size() + " (expect 18 with D&T, 0 without)");
+        say(ctx, "== D&T enchantments registered: " + dnt.size() + " (expect 16 with D&T, 0 without)");
         try {
             definitions(ctx, level, dnt);
             tableRolls(ctx, level, registry, rolls);
@@ -217,7 +218,7 @@ final class IndexedDntDebug {
 
     // ---------------------------------------------------------------- 2) enchanting table + Gilded Book rolls
 
-    private static void tableRolls(CommandContext<CommandSourceStack> ctx, ServerLevel level, Registry<Enchantment> registry, int rolls) throws ReflectiveOperationException {
+    private static void tableRolls(CommandContext<CommandSourceStack> ctx, ServerLevel level, HolderLookup.RegistryLookup<Enchantment> registry, int rolls) throws ReflectiveOperationException {
         long inTable = registry.get(EnchantmentTags.IN_ENCHANTING_TABLE).map(s -> s.stream().filter(IndexedDntDebug::isDnt).count()).orElse(0L);
         long lootOnly = registry.get(IndexedEnchantmentTags.LOOT_ONLY).map(HolderSet::size).orElse(0);
         say(ctx, "== #minecraft:in_enchanting_table contains " + inTable + " D&T enchantments (expect 0); #indexed:loot_only has " + lootOnly + " entries");
@@ -243,7 +244,7 @@ final class IndexedDntDebug {
                 List<EnchantmentInstance> picked = EnchantingTableOffer.roll(level, table, new ItemStack(item), random).enchantments();
                 for (EnchantmentInstance e : picked) {
                     itemPicks++;
-                    if (isDnt(e.enchantment()) || e.enchantment().is(IndexedEnchantmentTags.LOOT_ONLY)) {
+                    if (isDnt(e.enchantment) || e.enchantment.is(IndexedEnchantmentTags.LOOT_ONLY)) {
                         itemDnt++;
                     }
                 }
@@ -258,7 +259,7 @@ final class IndexedDntDebug {
 
     // ---------------------------------------------------------------- 3) D&T loot tables
 
-    private static void lootRolls(CommandContext<CommandSourceStack> ctx, ServerLevel level, Registry<Enchantment> registry, List<Holder<Enchantment>> dnt, int rolls) {
+    private static void lootRolls(CommandContext<CommandSourceStack> ctx, ServerLevel level, HolderLookup.RegistryLookup<Enchantment> registry, List<Holder<Enchantment>> dnt, int rolls) {
         FakePlayer player = FakePlayer.get(level);
         LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.ZERO)
                 .withOptionalParameter(LootContextParams.THIS_ENTITY, player).create(LootContextParamSets.CHEST);
@@ -268,7 +269,7 @@ final class IndexedDntDebug {
         int errors = 0;
         int dntOnGearOverchargedWithMending = 0;
         for (String id : DNT_LOOT_TABLES) {
-            ResourceKey<LootTable> key = ResourceKey.create(Registries.LOOT_TABLE, Identifier.parse(id));
+            ResourceKey<LootTable> key = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(id));
             LootTable table = level.getServer().reloadableRegistries().getLootTable(key);
             if (table == LootTable.EMPTY) {
                 say(ctx, "loot " + id + ": missing");
@@ -333,15 +334,12 @@ final class IndexedDntDebug {
 
     // ---------------------------------------------------------------- 5) anvil combines
 
-    private static void anvil(CommandContext<CommandSourceStack> ctx, ServerLevel level, Registry<Enchantment> registry) {
+    private static void anvil(CommandContext<CommandSourceStack> ctx, ServerLevel level, HolderLookup.RegistryLookup<Enchantment> registry) {
         say(ctx, "== anvil combines (real AnvilMenu, Indexed linear addition)");
         anvilCase(ctx, level, registry, "Outreach II + III book -> V", book(registry, DungeonsAndTaverns.OUTREACH, 2), book(registry, DungeonsAndTaverns.OUTREACH, 3), DungeonsAndTaverns.OUTREACH, 5);
         anvilCase(ctx, level, registry, "Outreach III + III book -> V (clamped)", book(registry, DungeonsAndTaverns.OUTREACH, 3), book(registry, DungeonsAndTaverns.OUTREACH, 3), DungeonsAndTaverns.OUTREACH, 5);
-        anvilCase(ctx, level, registry, "Spiteful I + III book -> IV", book(registry, DungeonsAndTaverns.SPITEFUL, 1), book(registry, DungeonsAndTaverns.SPITEFUL, 3), DungeonsAndTaverns.SPITEFUL, 4);
         anvilCase(ctx, level, registry, "Ghasted II + II book -> III (stays III)", book(registry, DungeonsAndTaverns.GHASTED, 2), book(registry, DungeonsAndTaverns.GHASTED, 2), DungeonsAndTaverns.GHASTED, 3);
-        anvilCase(ctx, level, registry, "Wither Coated III + II book -> V", book(registry, DungeonsAndTaverns.WITHER_COATED, 3), book(registry, DungeonsAndTaverns.WITHER_COATED, 2), DungeonsAndTaverns.WITHER_COATED, 5);
-        anvilCase(ctx, level, registry, "Swift Soar III + II book -> V", book(registry, DungeonsAndTaverns.SWIFT_SOAR, 3), book(registry, DungeonsAndTaverns.SWIFT_SOAR, 2), DungeonsAndTaverns.SWIFT_SOAR, 5);
-        anvilCase(ctx, level, registry, "Hydro Veil III + II book -> V", book(registry, DungeonsAndTaverns.HYDRO_VEIL, 3), book(registry, DungeonsAndTaverns.HYDRO_VEIL, 2), DungeonsAndTaverns.HYDRO_VEIL, 5);
+        anvilCase(ctx, level, registry, "Wither Coated I + I book -> I", book(registry, DungeonsAndTaverns.WITHER_COATED, 1), book(registry, DungeonsAndTaverns.WITHER_COATED, 1), DungeonsAndTaverns.WITHER_COATED, 1);
         anvilCase(ctx, level, registry, "Antidote I + I book -> I", book(registry, DungeonsAndTaverns.ANTIDOTE, 1), book(registry, DungeonsAndTaverns.ANTIDOTE, 1), DungeonsAndTaverns.ANTIDOTE, 1);
         anvilCase(ctx, level, registry, "Bow Power V + Blowthrough II book (compatible)", gear(registry, Items.BOW, Enchantments.POWER, 5), book(registry, DungeonsAndTaverns.BLOWTHROUGH, 2), DungeonsAndTaverns.BLOWTHROUGH, 2);
         anvilCase(ctx, level, registry, "Bow Infinity I + Tri-Shot III book (compatible)", gear(registry, Items.BOW, Enchantments.INFINITY, 1), book(registry, DungeonsAndTaverns.TRI_SHOT, 3), DungeonsAndTaverns.TRI_SHOT, 3);
@@ -350,7 +348,7 @@ final class IndexedDntDebug {
         anvilCase(ctx, level, registry, "Crossbow Ghasted I + Multishot I book (exclusive)", gear(registry, Items.CROSSBOW, DungeonsAndTaverns.GHASTED, 1), book(registry, Enchantments.MULTISHOT, 1), Enchantments.MULTISHOT, 0);
         anvilCase(ctx, level, registry, "Chestplate Protection II + Antidote book (compatible)", gear(registry, Items.IRON_CHESTPLATE, Enchantments.PROTECTION, 2), book(registry, DungeonsAndTaverns.ANTIDOTE, 1), DungeonsAndTaverns.ANTIDOTE, 1);
         anvilCase(ctx, level, registry, "Pickaxe Mending I + Photosynthesis book (exclusive)", gear(registry, Items.IRON_PICKAXE, Enchantments.MENDING, 1), book(registry, DungeonsAndTaverns.PHOTOSYNTHESIS, 1), DungeonsAndTaverns.PHOTOSYNTHESIS, 0);
-        anvilCase(ctx, level, registry, "Elytra Unbreaking I + Wax Wings book (compatible in D&T 5)", gear(registry, Items.ELYTRA, Enchantments.UNBREAKING, 1), book(registry, DungeonsAndTaverns.WAX_WINGS, 1), DungeonsAndTaverns.WAX_WINGS, 1);
+        anvilCase(ctx, level, registry, "Elytra Unbreaking I + Wax Wings book (exclusive)", gear(registry, Items.ELYTRA, Enchantments.UNBREAKING, 1), book(registry, DungeonsAndTaverns.WAX_WINGS, 1), DungeonsAndTaverns.WAX_WINGS, 0);
         anvilCase(ctx, level, registry, "Sword Sharpness V + Illager's Bane II book (compatible)", gear(registry, Items.IRON_SWORD, Enchantments.SHARPNESS, 5), book(registry, DungeonsAndTaverns.ILLAGERS_BANE, 2), DungeonsAndTaverns.ILLAGERS_BANE, 2);
         anvilCase(ctx, level, registry, "Boots Soul Speed I + Traveler II book (compatible)", gear(registry, Items.IRON_BOOTS, Enchantments.SOUL_SPEED, 1), book(registry, DungeonsAndTaverns.TRAVELER, 2), DungeonsAndTaverns.TRAVELER, 2);
 
@@ -368,18 +366,18 @@ final class IndexedDntDebug {
             sword.enchant(registry.getOrThrow(key), lvl);
             remaining -= lvl;
         }
-        ItemStack result = combine(level, sword, book(registry, DungeonsAndTaverns.SPITEFUL, 2));
-        say(ctx, String.format("  Golden sword at cap %d (slots %d) + Spiteful II book: result slots %d, Overcharged %s, can take %s (expect Overcharged=true, can take=false)",
+        ItemStack result = combine(level, sword, book(registry, DungeonsAndTaverns.ILLAGERS_BANE, 2));
+        say(ctx, String.format("  Golden sword at cap %d (slots %d) + Illager's Bane II book: result slots %d, Overcharged %s, can take %s (expect Overcharged=true, can take=false)",
                 cap, MaxEnchantingSlots.getCurrent(sword), MaxEnchantingSlots.getCurrent(result), Overcharge.isOvercharged(result), lastMayPickup));
     }
 
     private static boolean lastMayPickup;
 
-    private static void anvilCase(CommandContext<CommandSourceStack> ctx, ServerLevel level, Registry<Enchantment> registry, String label, ItemStack left, ItemStack right,
+    private static void anvilCase(CommandContext<CommandSourceStack> ctx, ServerLevel level, HolderLookup.RegistryLookup<Enchantment> registry, String label, ItemStack left, ItemStack right,
                                   ResourceKey<Enchantment> check, int expectedLevel) {
         ItemStack result = combine(level, left, right);
         int got = result.isEmpty() ? 0 : EnchantmentHelper.getEnchantmentsForCrafting(result).getLevel(registry.getOrThrow(check));
-        say(ctx, "  " + label + ": result " + (result.isEmpty() ? "(none)" : check.identifier().getPath() + " " + got) + (got == expectedLevel ? " PASS" : " FAIL (expected " + expectedLevel + ")"));
+        say(ctx, "  " + label + ": result " + (result.isEmpty() ? "(none)" : check.location().getPath() + " " + got) + (got == expectedLevel ? " PASS" : " FAIL (expected " + expectedLevel + ")"));
     }
 
     private static ItemStack combine(ServerLevel level, ItemStack left, ItemStack right) {
@@ -396,13 +394,13 @@ final class IndexedDntDebug {
         return result;
     }
 
-    private static ItemStack book(Registry<Enchantment> registry, ResourceKey<Enchantment> key, int lvl) {
+    private static ItemStack book(HolderLookup.RegistryLookup<Enchantment> registry, ResourceKey<Enchantment> key, int lvl) {
         ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
         EnchantmentHelper.updateEnchantments(book, m -> m.set(registry.getOrThrow(key), lvl));
         return book;
     }
 
-    private static ItemStack gear(Registry<Enchantment> registry, Item item, ResourceKey<Enchantment> key, int lvl) {
+    private static ItemStack gear(HolderLookup.RegistryLookup<Enchantment> registry, Item item, ResourceKey<Enchantment> key, int lvl) {
         ItemStack stack = new ItemStack(item);
         stack.enchant(registry.getOrThrow(key), lvl);
         return stack;
@@ -410,10 +408,10 @@ final class IndexedDntDebug {
 
     // ---------------------------------------------------------------- 6) enchantment-driven repair on Overcharged gear
 
-    private static void overchargedRepair(CommandContext<CommandSourceStack> ctx, ServerLevel level, Registry<Enchantment> registry) {
+    private static void overchargedRepair(CommandContext<CommandSourceStack> ctx, ServerLevel level, HolderLookup.RegistryLookup<Enchantment> registry) {
         FakePlayer player = FakePlayer.get(level);
-        ChangeItemDamage repair = new ChangeItemDamage(LevelBasedValue.constant(-1));
-        ChangeItemDamage wear = new ChangeItemDamage(LevelBasedValue.constant(1));
+        DamageItem repair = new DamageItem(LevelBasedValue.constant(-1));
+        DamageItem wear = new DamageItem(LevelBasedValue.constant(1));
         for (boolean overcharged : new boolean[]{false, true}) {
             ItemStack pick = new ItemStack(Items.IRON_PICKAXE);
             pick.enchant(registry.getOrThrow(DungeonsAndTaverns.PHOTOSYNTHESIS), 1);
@@ -438,25 +436,26 @@ final class IndexedDntDebug {
 
     // ---------------------------------------------------------------- 7) non-D&T loot never gets D&T enchantments
 
-    private static void otherLootStaysClean(CommandContext<CommandSourceStack> ctx, ServerLevel level, Registry<Enchantment> registry, int rolls) {
+    private static void otherLootStaysClean(CommandContext<CommandSourceStack> ctx, ServerLevel level, HolderLookup.RegistryLookup<Enchantment> registry, int rolls) {
         LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST);
-        var lootRegistry = level.getServer().reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE);
+        var lootRegistry = level.getServer().reloadableRegistries().get().registryOrThrow(Registries.LOOT_TABLE);
         int[] dntFound = {0};
         int[] stacks = {0};
         int tableRolls = Math.max(1, rolls / 10);
-        lootRegistry.listElementIds().filter(k -> k.identifier().getNamespace().equals("indexed")
-                && (CommonClass.getConfig().getLootDntEnchantmentsMinTier() == 0 || IndexedChestLoot.gearTableTier(k.identifier()) < CommonClass.getConfig().getLootDntEnchantmentsMinTier())
+        lootRegistry.registryKeySet().stream().filter(k -> k.location().getNamespace().equals("indexed")
+                && (CommonClass.getConfig().getLootDntEnchantmentsMinTier() == 0 || IndexedChestLoot.gearTableTier(k.location()) < CommonClass.getConfig().getLootDntEnchantmentsMinTier())
                 && !k.equals(CommonClass.SWAMP_HUT_CHEST)).forEach(key -> {
             LootTable table = level.getServer().reloadableRegistries().getLootTable(key);
             for (int i = 0; i < tableRolls; i++) {
                 for (ItemStack stack : table.getRandomItems(params)) {
                     stacks[0]++;
-                    if (EnchantmentHelper.getEnchantmentsForCrafting(stack).keySet().stream().anyMatch(IndexedDntDebug::isDnt)) dntFound[0]++;
+                    if (EnchantmentHelper.getEnchantmentsForCrafting(stack).keySet().stream().anyMatch(e -> isDnt(e) && !e.is(EnchantmentTags.ON_RANDOM_LOOT))) dntFound[0]++;
                 }
             }
         });
         say(ctx, "== Indexed loot tables (without gear tiers and chests that include D&T on purpose) x" + tableRolls + ": " + stacks[0] + " stacks, with D&T enchantments " + dntFound[0] + (dntFound[0] == 0 ? " (PASS)" : " (FAIL)"));
 
+        // (D&T 4 itself adds Conductivity to all random loot)
         // Mending swap on Overcharged loot picks from the full registry minus #indexed:loot_only
         LootItemFunction addMending = EnchantRandomlyFunction.randomEnchantment().withOneOf(HolderSet.direct(registry.getOrThrow(Enchantments.MENDING))).build();
         LootContext lootContext = new LootContext.Builder(params).create(Optional.empty());

@@ -7,7 +7,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.EnchantmentMenu;
 import org.spongepowered.asm.mixin.Mixin;
@@ -33,8 +33,8 @@ public abstract class EnchantmentScreenMixin extends AbstractContainerScreen<Enc
         return MechanicSettings.forSide(true).new_enchanting_table ? Math.ceilDiv(this.menu.costs[button], 10) : button + 1;
     }
 
-    @ModifyArg(method = "renderBg", index = 1, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
-    private Identifier indexed$slotIcon(Identifier sprite, @Local(index = 8) int button) {
+    @ModifyArg(method = "renderBg", index = 0, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;blitSprite(Lnet/minecraft/resources/ResourceLocation;IIII)V"))
+    private ResourceLocation indexed$slotIcon(ResourceLocation sprite, @Local(index = 8) int button) {
         if (!MechanicSettings.forSide(true).new_enchanting_table || !sprite.getPath().startsWith("container/enchanting_table/level_")) {
             return sprite;
         }
@@ -48,13 +48,13 @@ public abstract class EnchantmentScreenMixin extends AbstractContainerScreen<Enc
         return indexed$price(button) - button;
     }
 
-    @ModifyVariable(method = "render", at = @At("STORE"), index = 12)
+    @ModifyVariable(method = "render", at = @At("STORE"), index = 11)
     private int indexed$tooltipPrice(int vanilla) {
         return indexed$price(vanilla - 1);
     }
 
-    @ModifyArg(method = "render", index = 1, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;setComponentTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Ljava/util/List;II)V"))
-    private List<Component> indexed$fullPreview(List<Component> texts, @Local(index = 8) int button) {
+    @ModifyArg(method = "render", index = 1, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;renderComponentTooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;II)V"))
+    private List<Component> indexed$fullPreview(List<Component> texts, @Local(index = 7) int button) {
         return ClientEnchantingPreview.tooltip(ClientEnchantingPreview.get(this.menu.containerId, button), texts);
     }
 }

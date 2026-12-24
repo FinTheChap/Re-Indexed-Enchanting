@@ -6,21 +6,21 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
+import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TridentItem;
@@ -47,11 +47,11 @@ public class RiptideMixin extends Item {
     }
 
     @Inject(method="use", at = @At(value="RETURN", ordinal = 1), cancellable = true)
-    public void allowRiptideUsage(Level world, Player user, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
+    public void allowRiptideUsage(Level world, Player user, InteractionHand hand, CallbackInfoReturnable<InteractionResultHolder<ItemStack>> cir) {
         ItemStack itemStack = user.getItemInHand(hand);
         if(EnchantmentHelper.getTridentSpinAttackStrength(itemStack, user) > 0) {
             user.startUsingItem(hand);
-            cir.setReturnValue(InteractionResult.CONSUME);
+            cir.setReturnValue(InteractionResultHolder.consume(itemStack));
 
         }
     }
@@ -62,7 +62,7 @@ public class RiptideMixin extends Item {
     }
 
     @Inject(method="releaseUsing", at = @At(value = "HEAD"))
-    public void getVariables(ItemStack stack, Level world, LivingEntity user, int remainingUseTicks, CallbackInfoReturnable<Boolean> cir) {
+    public void getVariables(ItemStack stack, Level world, LivingEntity user, int remainingUseTicks, CallbackInfo ci) {
         tridentItem.set(stack);
         tridentOwner.set(user);
     }
@@ -85,8 +85,8 @@ public class RiptideMixin extends Item {
         }
     }
 
-    @Inject(method="releaseUsing", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;hurtWithoutBreaking(ILnet/minecraft/world/entity/player/Player;)V"), cancellable = true)
-    public void useRiptideIfDry(ItemStack stack, Level world, LivingEntity user, int remainingUseTicks, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method="releaseUsing", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;hurtAndBreak(ILnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/EquipmentSlot;)V"), cancellable = true)
+    public void useRiptideIfDry(ItemStack stack, Level world, LivingEntity user, int remainingUseTicks, CallbackInfo ci) {
         Player playerEntity = (Player)user;
 
         float riptideLevel = EnchantmentHelper.getTridentSpinAttackStrength(stack, user);
@@ -96,15 +96,18 @@ public class RiptideMixin extends Item {
             //System.out.println("Trident has riptide but isn't touching water!");
             playerEntity.awardStat(Stats.ITEM_USED.get(this));
 
-            ItemStack itemStack = stack.consumeAndReturn(1, playerEntity);
-            ThrownTrident tridentEntity = Projectile.spawnProjectileFromRotation(ThrownTrident::new, (ServerLevel)world, itemStack, playerEntity, 0.0F, riptideLevel * 0.25f + 2.5f, 1.0F);
+            ThrownTrident tridentEntity = new ThrownTrident(world, playerEntity, stack);
+            tridentEntity.shootFromRotation(playerEntity, playerEntity.getXRot(), playerEntity.getYRot(), 0.0F, riptideLevel * 0.25f + 2.5f, 1.0F);
             if (playerEntity.hasInfiniteMaterials()) {
                 tridentEntity.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
+            } else {
+                playerEntity.getInventory().removeItem(stack);
             }
+            world.addFreshEntity(tridentEntity);
 
             world.playSound((Player)null, tridentEntity, SoundEvents.TRIDENT_THROW.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
             //System.out.println("Method cancelled");
-            cir.cancel();
+            ci.cancel();
         }
     }
 }
@@ -119,11 +122,11 @@ class RiptideChannelingMixin {
 
         Entity entity = (Entity) (Object) this;
 
-        if(EnchantmentHelper.getEnchantmentLevel(entity.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.CHANNELING), entity.asLivingEntity()) > 0) {
+        if(EnchantmentHelper.getEnchantmentLevel(entity.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.CHANNELING), (LivingEntity) entity) > 0) {
             if (((LivingEntity) (Object) this).level().canSeeSky(((LivingEntity) (Object) this).blockPosition())) {
-                LightningBolt lightningEntity = ((EntityType<LightningBolt>) (Object) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("lightning_bolt"))).create(((LivingEntity) (Object) this).level(), EntitySpawnReason.TRIGGERED);
+                LightningBolt lightningEntity = EntityType.LIGHTNING_BOLT.create(((LivingEntity) (Object) this).level());
                 assert lightningEntity != null;
-                lightningEntity.snapTo(Vec3.atBottomCenterOf(((LivingEntity) (Object) this).blockPosition()));
+                lightningEntity.moveTo(Vec3.atBottomCenterOf(((LivingEntity) (Object) this).blockPosition()));
                 lightningEntity.setCause(entity instanceof ServerPlayer ? (ServerPlayer)entity : null);
                 ((LivingEntity) (Object) this).level().addFreshEntity(lightningEntity);
                 SoundEvent soundEvent = SoundEvents.TRIDENT_THUNDER.value();

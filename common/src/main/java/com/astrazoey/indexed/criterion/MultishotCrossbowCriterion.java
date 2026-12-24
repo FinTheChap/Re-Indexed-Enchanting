@@ -2,8 +2,8 @@ package com.astrazoey.indexed.criterion;
 
 
 import com.mojang.serialization.Codec;
-import net.minecraft.advancements.criterion.*;
-import net.minecraft.advancements.criterion.SimpleCriterionTrigger;
+import net.minecraft.advancements.critereon.*;
+import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
 import net.minecraft.server.level.ServerPlayer;
 import java.util.Optional;
 

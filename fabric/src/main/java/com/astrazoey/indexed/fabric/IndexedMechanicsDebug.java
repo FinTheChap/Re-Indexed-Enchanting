@@ -12,6 +12,7 @@ import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
@@ -45,9 +46,9 @@ import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 
 import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.npc.villager.Villager;
-import net.minecraft.world.entity.npc.villager.VillagerProfession;
-import net.minecraft.world.entity.npc.villager.VillagerType;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.npc.VillagerType;
 import net.minecraft.world.item.trading.MerchantOffer;
 
 import com.astrazoey.indexed.CommonClass;
@@ -65,7 +66,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.Mob;
@@ -86,7 +87,7 @@ final class IndexedMechanicsDebug {
 
     private static CommandContext<CommandSourceStack> ctx;
     private static ServerLevel level;
-    private static Registry<Enchantment> registry;
+    private static HolderLookup.RegistryLookup<Enchantment> registry;
     private static int failures;
 
     private IndexedMechanicsDebug() {
@@ -183,7 +184,7 @@ final class IndexedMechanicsDebug {
         check("new_grindstone (" + ground + ")", settings.new_grindstone, !ground.startsWith("0/"));
 
         int books = 0;
-        var brush = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).withParameter(LootContextParams.TOOL, new ItemStack(Items.BRUSH))
+        var brush = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.ZERO)
                 .withParameter(LootContextParams.THIS_ENTITY, player).create(LootContextParamSets.ARCHAEOLOGY);
         for (int i = 0; i < 400; i++) {
             for (ItemStack stack : lootTable("minecraft:archaeology/trail_ruins_rare").getRandomItems(brush, level.getRandom().nextLong())) if (stack.is(Items.ENCHANTED_BOOK)) books++;
@@ -203,11 +204,11 @@ final class IndexedMechanicsDebug {
             if (level.getBlockEntity(p) instanceof net.minecraft.world.Clearable clearable) clearable.clearContent();
             level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
         }
-        Runnable clearChests = () -> BlockPos.betweenClosedStream(-2, level.getMinY(), -2, 12, level.getMaxY(), 12).filter(p -> level.getBlockState(p).is(Blocks.CHEST)).map(BlockPos::immutable).toList().forEach(p -> level.removeBlock(p, false));
+        Runnable clearChests = () -> BlockPos.betweenClosedStream(-2, level.getMinBuildHeight(), -2, 12, level.getMaxBuildHeight() - 1, 12).filter(p -> level.getBlockState(p).is(Blocks.CHEST)).map(BlockPos::immutable).toList().forEach(p -> level.removeBlock(p, false));
         clearChests.run();
         new SwampHutPiece(RandomSource.create(3L), 0, 0).postProcess(level, level.structureManager(), generator, RandomSource.create(3L), BoundingBox.infinite(), new ChunkPos(0, 0), BlockPos.ZERO);
-        check("a swamp hut was placed", true, BlockPos.betweenClosedStream(-2, level.getMinY(), -2, 12, level.getMaxY(), 12).anyMatch(p -> level.getBlockState(p).is(Blocks.CRAFTING_TABLE)));
-        check("swamp_hut_chest", settings.swamp_hut_chest, BlockPos.betweenClosedStream(-2, level.getMinY(), -2, 12, level.getMaxY(), 12).anyMatch(p -> level.getBlockState(p).is(Blocks.CHEST)));
+        check("a swamp hut was placed", true, BlockPos.betweenClosedStream(-2, level.getMinBuildHeight(), -2, 12, level.getMaxBuildHeight() - 1, 12).anyMatch(p -> level.getBlockState(p).is(Blocks.CRAFTING_TABLE)));
+        check("swamp_hut_chest", settings.swamp_hut_chest, BlockPos.betweenClosedStream(-2, level.getMinBuildHeight(), -2, 12, level.getMaxBuildHeight() - 1, 12).anyMatch(p -> level.getBlockState(p).is(Blocks.CHEST)));
         clearChests.run();
 
         // Real catches: vanilla fishing never gives these
@@ -245,12 +246,12 @@ final class IndexedMechanicsDebug {
         for (BlockPos p : BlockPos.betweenClosed(water.offset(-3, -2, -3), water.offset(3, 0, 3))) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         collectXp(new AABB(water).inflate(8));
 
-        boolean night = level.isDarkOutside() && !level.environmentAttributes().getDimensionValue(net.minecraft.world.attribute.EnvironmentAttributes.MONSTERS_BURN);
-        check("night_xp" + (night ? "" : " (day)"), settings.night_xp && night ? 5 * settings.night_xp_multiplier : 5, spawnXp(EntityType.ZOMBIE, EntitySpawnReason.NATURAL, 250));
+        boolean night = level.isNight() && level.getDayTime() % 24000 >= 12542 && level.getDayTime() % 24000 < 23460;
+        check("night_xp" + (night ? "" : " (day)"), settings.night_xp && night ? 5 * settings.night_xp_multiplier : 5, spawnXp(EntityType.ZOMBIE, MobSpawnType.NATURAL, 250));
         check("natural_sculk_xp", settings.natural_sculk_xp ? 1 : 0, sculkXp(Blocks.SCULK.defaultBlockState(), stack(Items.DIAMOND_HOE, Enchantments.SILK_TOUCH, 1)));
         for (String recipe : new String[]{"experience_bottle", "netherite_scrap"}) {
             check("recipe " + recipe, settings.isRecipeOn(recipe.startsWith("exp") ? "xp_bottle_recipes" : "netherite_scrap_recipe"),
-                    level.recipeAccess().byKey(ResourceKey.create(Registries.RECIPE, CommonClass.id(recipe))).isPresent());
+                    level.getRecipeManager().byKey(CommonClass.id(recipe)).isPresent());
         }
 
         check("recipe brewing", settings.xp_bottle_recipes, level.potionBrewing().hasMix(PotionContents.createItemStack(Items.SPLASH_POTION, Potions.AWKWARD), new ItemStack(Items.SCULK)));
@@ -260,9 +261,9 @@ final class IndexedMechanicsDebug {
             if (com.astrazoey.indexed.MobGear.maybeTrim(new ItemStack(Items.IRON_HELMET), level.registryAccess(), level.getRandom()).has(DataComponents.TRIM)) trims++;
         }
         check("varied_mob_gear", settings.varied_mob_gear && settings.armor_trim_chance > 0, trims > 0);
-        check("higher_drop_chance", startup.higher_drop_chance ? startup.mob_drop_chance / 100F : 0.085F, EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND).getDropChances().byEquipment(EquipmentSlot.HEAD));
+        check("higher_drop_chance", startup.higher_drop_chance ? startup.mob_drop_chance / 100F : 0.085F, headDropChance());
         ItemStack helmet = new ItemStack(Items.CHAINMAIL_HELMET);
-        check("chainmail_bonus", startup.chainmail_bonus ? 3 : 2, (int) helmet.get(DataComponents.ATTRIBUTE_MODIFIERS).compute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 0, EquipmentSlot.HEAD));
+        check("chainmail_bonus", startup.chainmail_bonus ? 3 : 2, armorPoints(helmet));
         check("blast_protection_change", settings.blast_protection_change, registry.getOrThrow(Enchantments.BLAST_PROTECTION).value().getEffects(EnchantmentEffectComponents.ATTRIBUTES).isEmpty());
     }
 
@@ -421,7 +422,7 @@ final class IndexedMechanicsDebug {
     }
 
     private static int highestLevel(int boost) {
-        return offered(boost).stream().mapToInt(EnchantmentInstance::level).max().orElse(0);
+        return offered(boost).stream().mapToInt(e -> e.level).max().orElse(0);
     }
 
     private static int level(ItemStack stack, ResourceKey<Enchantment> key) {
@@ -436,16 +437,16 @@ final class IndexedMechanicsDebug {
     private static void table() {
         placeTable(level, TABLE, 0, 0, i -> ItemStack.EMPTY);
         check("no shelves: always exactly one level I enchantment", true,
-                rolls(Items.DIAMOND_SWORD, 2000).stream().allMatch(o -> o.enchantments().size() == 1 && o.enchantments().getFirst().level() == 1));
+                rolls(Items.DIAMOND_SWORD, 2000).stream().allMatch(o -> o.enchantments().size() == 1 && o.enchantments().getFirst().level == 1));
 
         placeTable(level, TABLE, 15, 0, i -> ItemStack.EMPTY);
         check("15 shelves: one enchantment, 10% per shelf", true, near(2.43, rolls(Items.BOW, 5000).stream()
-                .filter(o -> EnchantingTableOffer.maxLevel(o.enchantments().getFirst().enchantment()) == 5)
-                .mapToInt(o -> o.enchantments().getFirst().level()).average().orElse(0), 0.1));
+                .filter(o -> EnchantingTableOffer.maxLevel(o.enchantments().getFirst().enchantment) == 5)
+                .mapToInt(o -> o.enchantments().getFirst().level).average().orElse(0), 0.1));
         placeTable(level, TABLE, 30, 0, i -> ItemStack.EMPTY);
         check("30 shelves count as 15", true, near(2.43, rolls(Items.BOW, 5000).stream()
-                .filter(o -> EnchantingTableOffer.maxLevel(o.enchantments().getFirst().enchantment()) == 5)
-                .mapToInt(o -> o.enchantments().getFirst().level()).average().orElse(0), 0.1));
+                .filter(o -> EnchantingTableOffer.maxLevel(o.enchantments().getFirst().enchantment) == 5)
+                .mapToInt(o -> o.enchantments().getFirst().level).average().orElse(0), 0.1));
         clearTable(level, TABLE);
 
         // Level V needs a level V book, with and without the Enchanted effect
@@ -459,20 +460,20 @@ final class IndexedMechanicsDebug {
             List<EnchantingTableOffer> offers = rolls(book, 3000);
             check(book + " never copies from shelves: enchantments/copies/highest level", book == Items.BOOK ? "1/0/2" : "1/0/4",
                     offers.stream().mapToInt(o -> o.enchantments().size()).max().orElse(0) + "/" + offers.stream().mapToInt(o -> o.copies().size()).sum()
-                            + "/" + offers.stream().flatMap(o -> o.enchantments().stream()).mapToInt(EnchantmentInstance::level).max().orElse(0));
+                            + "/" + offers.stream().flatMap(o -> o.enchantments().stream()).mapToInt(e -> e.level).max().orElse(0));
         }
-        check("a Looting V book only gives V for Looting", true, offered(4).stream().filter(e -> e.level() > 4).allMatch(e -> e.enchantment().is(Enchantments.LOOTING)));
+        check("a Looting V book only gives V for Looting", true, offered(4).stream().filter(e -> e.level > 4).allMatch(e -> e.enchantment.is(Enchantments.LOOTING)));
         clearTable(level, TABLE);
 
         // Two books that can be copied to a sword (Mending limited to II), one that can't
         placeTable(level, TABLE, 15, 5, i -> i % 3 == 0 ? stack(Items.ENCHANTED_BOOK, Enchantments.MENDING, 5)
                 : i % 3 == 1 ? stack(Items.ENCHANTED_BOOK, Enchantments.LOOTING, 5) : stack(Items.ENCHANTED_BOOK, Enchantments.POWER, 5));
         List<EnchantingTableOffer> offers = rolls(Items.DIAMOND_SWORD, 2000);
-        check("copies Looting V", true, offers.stream().anyMatch(o -> o.enchantments().stream().anyMatch(e -> e.enchantment().is(Enchantments.LOOTING) && e.level() == 5)));
-        check("copied Mending stays II", 2, offers.stream().flatMap(o -> o.enchantments().stream()).filter(e -> e.enchantment().is(Enchantments.MENDING))
-                .mapToInt(EnchantmentInstance::level).max().orElse(0));
-        check("never copies Power to a sword", true, offers.stream().flatMap(o -> o.enchantments().stream()).noneMatch(e -> e.enchantment().is(Enchantments.POWER)));
-        check("no enchantment twice", true, offers.stream().allMatch(o -> o.enchantments().stream().map(EnchantmentInstance::enchantment).distinct().count() == o.enchantments().size()));
+        check("copies Looting V", true, offers.stream().anyMatch(o -> o.enchantments().stream().anyMatch(e -> e.enchantment.is(Enchantments.LOOTING) && e.level == 5)));
+        check("copied Mending stays II", 2, offers.stream().flatMap(o -> o.enchantments().stream()).filter(e -> e.enchantment.is(Enchantments.MENDING))
+                .mapToInt(e -> e.level).max().orElse(0));
+        check("never copies Power to a sword", true, offers.stream().flatMap(o -> o.enchantments().stream()).noneMatch(e -> e.enchantment.is(Enchantments.POWER)));
+        check("no enchantment twice", true, offers.stream().allMatch(o -> o.enchantments().stream().map(e -> e.enchantment).distinct().count() == o.enchantments().size()));
 
         clickButtons();
         clearTable(level, TABLE);
@@ -509,7 +510,7 @@ final class IndexedMechanicsDebug {
                 int required = menu.costs[button];
                 int price = Math.ceilDiv(required, 10);
                 int clue = menu.levelClue[button];
-                var clueEnchantment = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).asHolderIdMap().byId(menu.enchantClue[button]);
+                var clueEnchantment = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).asHolderIdMap().byId(menu.enchantClue[button]);
 
                 player.experienceLevel = required - 1;
                 refusedWhenPoor &= !menu.clickMenuButton(player, button);
@@ -534,7 +535,7 @@ final class IndexedMechanicsDebug {
         var enchantments = registry.listElements().filter(IndexedEnchantmentTags::isShelfOnly).toList();
         say("  D&T and other modded enchantments: " + enchantments.size());
         for (var enchantment : enchantments) {
-            String name = enchantment.key().identifier().getPath();
+            String name = enchantment.key().location().getPath();
             int max = enchantment.value().getMaxLevel();
             ItemStack source = new ItemStack(Items.ENCHANTED_BOOK);
             source.enchant(enchantment, max);
@@ -544,9 +545,11 @@ final class IndexedMechanicsDebug {
             for (Item item : new Item[]{gear, Items.BOOK, IndexedItems.GOLD_BOUND_BOOK}) {
                 placeTable(level, TABLE, 15, 5, i -> source.copy());
                 got.append(item == null ? "no gear" : rolls(item, 300).stream().flatMap(o -> o.enchantments().stream())
-                        .filter(e -> e.enchantment().equals(enchantment)).mapToInt(EnchantmentInstance::level).max().orElse(0)).append(' ');
+                        .filter(e -> e.enchantment.equals(enchantment)).mapToInt(e -> e.level).max().orElse(0)).append(' ');
             }
-            check(name + " copied to " + gear + "/book/Gilded Book", (gear == null ? "no gear" : max) + " 0 0", got.toString().trim());
+            // Elytra can only roll Unbreaking, which D&T doesn't allow together with Wax Wings
+            int onGear = gear == Items.ELYTRA ? 0 : max;
+            check(name + " copied to " + gear + "/book/Gilded Book", (gear == null ? "no gear" : onGear) + " 0 0", got.toString().trim());
 
             // Every use costs a level, until the book is gone
             BlockPos shelfPos = BlockPos.betweenClosedStream(TABLE.offset(-3, 0, -3), TABLE.offset(3, 2, 3)).map(BlockPos::immutable)
@@ -567,7 +570,7 @@ final class IndexedMechanicsDebug {
         check("table III + table III stays III", "5/0/true", anvil(weak.copy(), weak.copy()));
         check("sword II + table III = III, not V", "5/0/true", anvil(stack(Items.IRON_SWORD, Enchantments.SHARPNESS, 2), weak.copy()));
         check("sword III + table III stays III", "5/0/true", anvil(stack(Items.IRON_SWORD, Enchantments.SHARPNESS, 3), weak.copy()));
-        check("halved plain book levels stay at II or below", true, rolls(Items.BOOK, 500).stream().flatMap(o -> o.enchantments().stream()).allMatch(e -> e.level() <= 2));
+        check("halved plain book levels stay at II or below", true, rolls(Items.BOOK, 500).stream().flatMap(o -> o.enchantments().stream()).allMatch(e -> e.level <= 2));
     }
 
     // ---------------------------------------------------------------- Villagers (needs chunk 0 0 loaded: /forceload add 0 0)
@@ -576,12 +579,12 @@ final class IndexedMechanicsDebug {
     private static List<List<ItemStack>> books(Villager villager) {
         List<List<ItemStack>> books = new ArrayList<>();
         try {
-            var updateTrades = Villager.class.getDeclaredMethod("updateTrades", ServerLevel.class);
+            var updateTrades = Villager.class.getDeclaredMethod("updateTrades");
             updateTrades.setAccessible(true);
             for (int l = 1; l <= 5; l++) {
                 int before = l == 1 ? 0 : villager.getOffers().size();
-                villager.setVillagerData(villager.getVillagerData().withLevel(l));
-                if (l == 1) villager.getOffers(); else updateTrades.invoke(villager, level);
+                villager.setVillagerData(villager.getVillagerData().setLevel(l));
+                if (l == 1) villager.getOffers(); else updateTrades.invoke(villager);
                 books.add(villager.getOffers().subList(before, villager.getOffers().size()).stream()
                         .filter(o -> o.getResult().is(Items.ENCHANTED_BOOK) && o.getMaxUses() == 3).map(MerchantOffer::getResult).toList());
             }
@@ -591,17 +594,17 @@ final class IndexedMechanicsDebug {
         return books;
     }
 
-    private static Villager villager(ResourceKey<VillagerType> type, ResourceKey<VillagerProfession> profession) {
+    private static Villager villager(VillagerType type, VillagerProfession profession) {
         Villager villager = new Villager(EntityType.VILLAGER, level);
         villager.setPos(8.5, 200, 8.5);
         villager.setNoAi(true);
-        villager.setVillagerData(villager.getVillagerData().withType(level.registryAccess(), type).withProfession(level.registryAccess(), profession));
+        villager.setVillagerData(villager.getVillagerData().setType(type).setProfession(profession));
         return villager;
     }
 
     private static void villagerBooks() {
         var types = List.of(VillagerType.DESERT, VillagerType.JUNGLE, VillagerType.PLAINS, VillagerType.SAVANNA, VillagerType.SNOW, VillagerType.SWAMP, VillagerType.TAIGA);
-        for (ResourceKey<VillagerType> type : types) {
+        for (VillagerType type : types) {
             boolean none = true, biome = true, levels = true, random = true;
             int two = 0, four = 0, five = 0;
             for (int i = 0; i < 150; i++) {
@@ -616,11 +619,11 @@ final class IndexedMechanicsDebug {
                         int max = l == 1 ? 1 : l == 3 ? 2 : 3;
                         levels &= e.getIntValue() <= max && e.getIntValue() >= Math.min(l == 4 ? 2 : 1, e.getKey().value().getMaxLevel());
                         if (l == 3) random &= !e.getKey().is(Enchantments.SOUL_SPEED) && !e.getKey().is(Enchantments.SWIFT_SNEAK) && !IndexedEnchantmentTags.isLootOnly(e.getKey());
-                        else biome &= e.getKey().is(IndexedEnchantmentTags.biomeTrades(type.identifier().getPath()));
+                        else biome &= e.getKey().is(IndexedEnchantmentTags.biomeTrades(com.astrazoey.indexed.BiomeVillagers.name(type)));
                     }
                 }
             }
-            String name = type.identifier().getPath();
+            String name = com.astrazoey.indexed.BiomeVillagers.name(type);
             say("  " + name + " books of 150 librarians: level 2 " + two + ", level 4 " + four + ", level 5 " + five);
             check(name + ": books only at levels 2, 4, 5, always at 5", true, none && two > 75 && two < 125 && four > 50 && four < 100 && five == 150);
             check(name + ": biome books and level ranges", true, biome && levels && random);
@@ -674,7 +677,7 @@ final class IndexedMechanicsDebug {
             boolean hasDnt = dntLoaded && registry.get(StructureBooks.tag("dnt/" + entry.getValue())).map(t -> t.size() > 0).orElse(false);
             double own = StructureBooks.themedChance(entry.getValue());
             double expected = own * (hasDnt ? 0.75 : 1) + (1 - own) * random / all;
-            say(String.format("  %s %s: %d books in %d chests, themed %.2f (expected %.2f), D&T %.2f", entry.getValue(), entry.getKey().identifier().getPath(),
+            say(String.format("  %s %s: %d books in %d chests, themed %.2f (expected %.2f), D&T %.2f", entry.getValue(), entry.getKey().location().getPath(),
                     books, chests, themed / (double) Math.max(1, books), expected, dnt / (double) Math.max(1, books)));
             if (books >= 300) { // too few books to measure otherwise
                 check(entry.getValue() + " split", true, Math.abs(themed / (double) books - expected) < 0.08 && Math.abs(dnt / (double) books - (hasDnt ? 0.125 : 0)) < 0.05);
@@ -697,7 +700,7 @@ final class IndexedMechanicsDebug {
                 if (state.is(Blocks.OBSIDIAN)) obsidian++;
                 if (level.getBlockEntity(pos) instanceof ChiseledBookShelfBlockEntity shelf) {
                     shelves++;
-                    facesObsidian &= pos.relative(state.getValue(ChiseledBookShelfBlock.FACING), 2).below().equals(obsidianPos);
+                    facesObsidian &= pos.relative(state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING), 2).below().equals(obsidianPos);
                     for (int slot = 0; slot < 6; slot++) {
                         ItemStack book = shelf.getItem(slot);
                         occupied &= state.getValue(ChiseledBookShelfBlock.SLOT_OCCUPIED_PROPERTIES.get(slot)) != book.isEmpty();
@@ -715,7 +718,7 @@ final class IndexedMechanicsDebug {
         }
 
         new SwampHutPiece(RandomSource.create(3L), 0, 0).postProcess(level, level.structureManager(), generator, RandomSource.create(3L), everywhere, new ChunkPos(0, 0), BlockPos.ZERO);
-        BlockPos chest = BlockPos.betweenClosedStream(-2, level.getMinY(), -2, 12, level.getMaxY(), 12).filter(p -> level.getBlockState(p).is(Blocks.CHEST)).map(BlockPos::immutable).findFirst().orElse(null);
+        BlockPos chest = BlockPos.betweenClosedStream(-2, level.getMinBuildHeight(), -2, 12, level.getMaxBuildHeight() - 1, 12).filter(p -> level.getBlockState(p).is(Blocks.CHEST)).map(BlockPos::immutable).findFirst().orElse(null);
         check("swamp hut has a chest with its own loot", CommonClass.SWAMP_HUT_CHEST, chest != null && level.getBlockEntity(chest) instanceof ChestBlockEntity c ? c.getLootTable() : null);
         check("chest next to the crafting table", true, chest != null && Direction.Plane.HORIZONTAL.stream().anyMatch(d -> level.getBlockState(chest.relative(d)).is(Blocks.CRAFTING_TABLE)));
     }
@@ -774,7 +777,7 @@ final class IndexedMechanicsDebug {
             FishingHook hook = hook(player, pos, 5);
             boolean rain = level.isRainingAt(pos.above());
             float moon = Fishing.power(hook);
-            check("moon power is 0 or 1, never by day", true, moon == 0 || moon == 1 && level.isDarkOutside());
+            check("moon power is 0 or 1, never by day", true, moon == 0 || moon == 1 && level.isNight());
             player.addEffect(new MobEffectInstance(MobEffects.LUCK, 2000, 4));
             check("Luck V counts for 2", 2F + moon, Fishing.power(hook));
             player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.GLOW_INK_SAC, 3));
@@ -844,11 +847,11 @@ final class IndexedMechanicsDebug {
         java.util.Map<String, List<String>> modded = new java.util.TreeMap<>();
         for (var biome : level.registryAccess().lookupOrThrow(Registries.BIOME).listElements().toList()) {
             var type = VillagerType.byBiome(biome);
-            if (biome.key().identifier().getNamespace().equals("minecraft")) {
+            if (biome.key().location().getNamespace().equals("minecraft")) {
                 Object before = vanilla.get(biome.key());
                 if (type != (before == null ? VillagerType.PLAINS : before)) changed++;
             } else {
-                modded.computeIfAbsent(Fishing.biome(biome), k -> new ArrayList<>()).add(biome.key().identifier().getPath() + (Fishing.biome(biome).equals("sea") ? "=" + type.identifier().getPath() : ""));
+                modded.computeIfAbsent(Fishing.biome(biome), k -> new ArrayList<>()).add(biome.key().location().getPath() + (Fishing.biome(biome).equals("sea") ? "=" + com.astrazoey.indexed.BiomeVillagers.name(type) : ""));
             }
         }
         check("vanilla biomes with another villager than before", 0, changed);
@@ -868,20 +871,6 @@ final class IndexedMechanicsDebug {
             check("vanilla " + group + " that can't be fished", "[]", missing.toString());
         }
         hook.discard();
-        // A villager type of another mod, in a taiga
-        setBiome(new BlockPos(8, 200, 8), "minecraft:taiga");
-        var taiga = registry.getOrThrow(com.astrazoey.indexed.registry.IndexedEnchantmentTags.biomeTrades("taiga"));
-        int unknownBooks = 0, unknownFitting = 0;
-        for (int i = 0; i < 40; i++) {
-            Villager unknown = villager(VillagerType.PLAINS, VillagerProfession.LIBRARIAN);
-            unknown.setVillagerData(unknown.getVillagerData().withType(net.minecraft.core.Holder.direct(new VillagerType())));
-            for (ItemStack book : books(unknown).get(1)) {
-                unknownBooks++;
-                if (EnchantmentHelper.getEnchantmentsForCrafting(book).keySet().stream().allMatch(e -> e.is(taiga.key()))) unknownFitting++;
-            }
-        }
-        check("unknown villager type in a taiga sells taiga books", true, unknownBooks > 0 && unknownFitting == unknownBooks);
-        setBiome(new BlockPos(8, 200, 8), "minecraft:plains");
         if (modded.values().stream().noneMatch(names -> names.contains("desert_canyon"))) {
             return;
         }
@@ -890,13 +879,13 @@ final class IndexedMechanicsDebug {
             setBiome(pos, "terralith:" + expected[0]);
             Villager villager = new Villager(EntityType.VILLAGER, level);
             villager.setPos(8.5, 200, 8.5);
-            villager.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.COMMAND, null);
-            check("villager spawned in " + expected[0], expected[1], villager.getVillagerData().type().unwrapKey().orElseThrow().identifier().getPath());
+            villager.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.COMMAND, null);
+            check("villager spawned in " + expected[0], expected[1], villager.getVillagerData().getType().toString());
             check("fishing in " + expected[0], expected[1], Fishing.biome(level.getBiome(pos)));
             var sold = registry.getOrThrow(com.astrazoey.indexed.registry.IndexedEnchantmentTags.biomeTrades(expected[1]));
             int books = 0, fitting = 0;
             for (int i = 0; i < 40; i++) {
-                Villager librarian = villager(villager.getVillagerData().type().unwrapKey().orElseThrow(), VillagerProfession.LIBRARIAN);
+                Villager librarian = villager(villager.getVillagerData().getType(), VillagerProfession.LIBRARIAN);
                 for (ItemStack book : books(librarian).get(1)) {
                     books++;
                     if (EnchantmentHelper.getEnchantmentsForCrafting(book).keySet().stream().allMatch(e -> e.is(sold.key()))) fitting++;
@@ -913,19 +902,19 @@ final class IndexedMechanicsDebug {
         placeTable(level, TABLE, 15, 0, i -> ItemStack.EMPTY);
         int modded = 0;
         for (Item item : new Item[]{Items.DIAMOND_SWORD, Items.DIAMOND_PICKAXE, Items.DIAMOND_BOOTS, Items.BOW, Items.BOOK, IndexedItems.GOLD_BOUND_BOOK}) {
-            modded += (int) rolls(item, 500).stream().flatMap(o -> o.enchantments().stream()).filter(e -> IndexedEnchantmentTags.isShelfOnly(e.enchantment())).count();
+            modded += (int) rolls(item, 500).stream().flatMap(o -> o.enchantments().stream()).filter(e -> IndexedEnchantmentTags.isShelfOnly(e.enchantment)).count();
         }
         clearTable(level, TABLE);
         check("modded enchantments the table rolls without a book", 0, modded);
 
         var tradeable = registry.listElements().filter(e -> IndexedEnchantmentTags.isShelfOnly(e) && !IndexedEnchantmentTags.isLootOnly(e)
-                && (e.is(EnchantmentTags.TRADEABLE) || e.is(EnchantmentTags.NON_TREASURE))).map(e -> e.key().identifier().getPath()).collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new));
+                && (e.is(EnchantmentTags.TRADEABLE) || e.is(EnchantmentTags.NON_TREASURE))).map(e -> e.key().location().getPath()).collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new));
         var unsold = new java.util.TreeSet<>(tradeable);
         boolean lootOnly = false;
         for (int i = 0; i < 3000 && (i < 300 || !unsold.isEmpty()); i++) {
             for (ItemStack book : books(villager(VillagerType.PLAINS, VillagerProfession.LIBRARIAN)).get(3)) {
                 for (var e : EnchantmentHelper.getEnchantmentsForCrafting(book).keySet()) {
-                    unsold.remove(e.unwrapKey().orElseThrow().identifier().getPath());
+                    unsold.remove(e.unwrapKey().orElseThrow().location().getPath());
                     lootOnly |= IndexedEnchantmentTags.isLootOnly(e);
                 }
             }
@@ -951,7 +940,7 @@ final class IndexedMechanicsDebug {
     }
 
     private static void setBiome(BlockPos pos, String id) {
-        var biome = level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(ResourceKey.create(Registries.BIOME, net.minecraft.resources.Identifier.parse(id)));
+        var biome = level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(ResourceKey.create(Registries.BIOME, net.minecraft.resources.ResourceLocation.parse(id)));
         net.minecraft.server.commands.FillBiomeCommand.fill(level, pos.offset(-4, -2, -4), pos.offset(3, 5, 3), biome);
     }
 
@@ -967,7 +956,7 @@ final class IndexedMechanicsDebug {
     }
 
     private static net.minecraft.world.level.storage.loot.LootTable lootTable(String id) {
-        return level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, net.minecraft.resources.Identifier.parse(id)));
+        return level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, net.minecraft.resources.ResourceLocation.parse(id)));
     }
 
     /** Fish and junk have items of their own, so their shares show in the whole table. */
@@ -1029,7 +1018,7 @@ final class IndexedMechanicsDebug {
         List<ItemStack> grid = new ArrayList<>(java.util.Collections.nCopies(8, new ItemStack(Items.SCULK)));
         grid.add(new ItemStack(Items.GLASS_BOTTLE));
         CraftingInput crafting = CraftingInput.of(3, 3, grid);
-        check("8 sculk + glass bottle", "1 minecraft:experience_bottle", level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, crafting, level).map(r -> r.value().assemble(crafting, level.registryAccess()).toString()).orElse("nothing"));
+        check("8 sculk + glass bottle", "1 minecraft:experience_bottle", level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, crafting, level).map(r -> r.value().assemble(crafting, level.registryAccess()).toString()).orElse("nothing"));
         for (Item bottle : new Item[]{Items.SPLASH_POTION, Items.POTION}) {
             ItemStack potion = PotionContents.createItemStack(bottle, Potions.AWKWARD);
             ItemStack reagent = new ItemStack(Items.SCULK);
@@ -1038,11 +1027,11 @@ final class IndexedMechanicsDebug {
         }
     }
 
-    private static int spawnXp(net.minecraft.world.entity.EntityType<? extends Mob> type, EntitySpawnReason reason, int y) {
-        Mob mob = type.create(level, reason);
-        mob.snapTo(8.5, y, 8.5, 0, 0);
+    private static int spawnXp(net.minecraft.world.entity.EntityType<? extends Mob> type, MobSpawnType reason, int y) {
+        Mob mob = type.create(level);
+        mob.moveTo(8.5, y, 8.5, 0, 0);
         mob.finalizeSpawn(level, new DifficultyInstance(Difficulty.EASY, 0, 0, 0), reason, null);
-        if (mob instanceof net.minecraft.world.entity.monster.zombie.Zombie zombie) zombie.setBaby(false);
+        if (mob instanceof net.minecraft.world.entity.monster.Zombie zombie) zombie.setBaby(false);
         for (EquipmentSlot slot : EquipmentSlot.values()) mob.setItemSlot(slot, ItemStack.EMPTY);
         int xp = mob.getExperienceReward(level, null);
         mob.discard();
@@ -1051,11 +1040,11 @@ final class IndexedMechanicsDebug {
 
     /** Uses the world's own time: run it at night, by day and in a daytime thunderstorm. */
     private static void nightXp() {
-        boolean night = !level.environmentAttributes().getDimensionValue(net.minecraft.world.attribute.EnvironmentAttributes.MONSTERS_BURN) && level.isDarkOutside();
-        say("  night: " + night + ", dark outside: " + level.isDarkOutside() + ", thundering: " + level.isThundering());
-        check("zombie under the sky", night ? 10 : 5, spawnXp(EntityType.ZOMBIE, EntitySpawnReason.NATURAL, 250));
-        check("zombie in a cave", 5, spawnXp(EntityType.ZOMBIE, EntitySpawnReason.NATURAL, level.getMinY() + 1));
-        check("zombie from a spawner", 5, spawnXp(EntityType.ZOMBIE, EntitySpawnReason.SPAWNER, 250));
+        boolean night = level.getDayTime() % 24000 >= 12542 && level.getDayTime() % 24000 < 23460 && level.isNight();
+        say("  night: " + night + ", dark outside: " + level.isNight() + ", thundering: " + level.isThundering());
+        check("zombie under the sky", night ? 10 : 5, spawnXp(EntityType.ZOMBIE, MobSpawnType.NATURAL, 250));
+        check("zombie in a cave", 5, spawnXp(EntityType.ZOMBIE, MobSpawnType.NATURAL, level.getMinBuildHeight() + 1));
+        check("zombie from a spawner", 5, spawnXp(EntityType.ZOMBIE, MobSpawnType.SPAWNER, 250));
     }
 
     /** "damage/XP" after grinding, with the menu a player would use. */
@@ -1139,6 +1128,18 @@ final class IndexedMechanicsDebug {
 
     // ---------------------------------------------------------------- Combat
 
+    private static int armorPoints(ItemStack stack) {
+        double[] points = {0};
+        stack.forEachModifier(((net.minecraft.world.item.ArmorItem) stack.getItem()).getEquipmentSlot(), (attribute, modifier) -> {
+            if (attribute.is(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR)) points[0] += modifier.amount();
+        });
+        return (int) points[0];
+    }
+
+    private static float headDropChance() {
+        return EntityType.ZOMBIE.create(level).saveWithoutId(new net.minecraft.nbt.CompoundTag()).getList("ArmorDropChances", net.minecraft.nbt.Tag.TAG_FLOAT).getFloat(EquipmentSlot.HEAD.getIndex());
+    }
+
     private static void combat() {
         var blast = registry.getOrThrow(Enchantments.BLAST_PROTECTION).value();
         check("Blast Protection: explosion knockback effects", 0, blast.getEffects(EnchantmentEffectComponents.ATTRIBUTES).size());
@@ -1147,21 +1148,21 @@ final class IndexedMechanicsDebug {
         StringBuilder armor = new StringBuilder();
         for (Item item : new Item[]{Items.CHAINMAIL_HELMET, Items.CHAINMAIL_CHESTPLATE, Items.CHAINMAIL_LEGGINGS, Items.CHAINMAIL_BOOTS, Items.IRON_HELMET}) {
             ItemStack stack = new ItemStack(item);
-            armor.append((int) stack.get(DataComponents.ATTRIBUTE_MODIFIERS).compute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 0, stack.get(DataComponents.EQUIPPABLE).slot())).append(' ');
+            armor.append(armorPoints(stack)).append(' ');
         }
         check("chainmail armor points (iron helmet unchanged)", "3 6 5 2 2", armor.toString().trim());
     }
 
     private static void mobGear() {
-        check("equipment drop chance", 0.15F, EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND).getDropChances().byEquipment(EquipmentSlot.HEAD));
+        check("equipment drop chance", 0.15F, headDropChance());
         var hard = new DifficultyInstance(Difficulty.HARD, 10_000_000L, 10_000_000L, 1);
         for (var type : List.of(EntityType.ZOMBIE, EntityType.SKELETON, EntityType.PIGLIN)) {
             int count = 6000, armored = 0, pieces = 0, trimmed = 0, mixed = 0, several = 0, bows = 0, armed = 0;
             java.util.Set<Item> weapons = new java.util.HashSet<>();
             for (int i = 0; i < count; i++) {
-                Mob mob = (Mob) type.create(level, EntitySpawnReason.COMMAND);
-                mob.snapTo(8.5, 250, 8.5, 0, 0);
-                mob.finalizeSpawn(level, hard, EntitySpawnReason.COMMAND, null);
+                Mob mob = (Mob) type.create(level);
+                mob.moveTo(8.5, 250, 8.5, 0, 0);
+                mob.finalizeSpawn(level, hard, MobSpawnType.COMMAND, null);
                 java.util.Set<Object> materials = new java.util.HashSet<>();
                 int worn = 0;
                 for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
@@ -1169,7 +1170,7 @@ final class IndexedMechanicsDebug {
                     if (piece.isEmpty() || !piece.isDamageableItem()) continue;
                     worn++;
                     if (piece.has(DataComponents.TRIM)) trimmed++;
-                    materials.add(piece.get(DataComponents.EQUIPPABLE).assetId());
+                    materials.add(((net.minecraft.world.item.ArmorItem) piece.getItem()).getMaterial());
                 }
                 pieces += worn;
                 if (worn > 0) armored++;
@@ -1191,7 +1192,7 @@ final class IndexedMechanicsDebug {
             }
             check(type.toShortString() + " armored as often as in vanilla (15%)", true, near(0.15, armored / (double) count, 0.02));
             check(type.toShortString() + " mixes materials", true, mixed > several / 2);
-            check(type.toShortString() + " weapon kinds", true, weapons.size() >= (type == EntityType.ZOMBIE ? 10 : 6));
+            check(type.toShortString() + " weapon kinds", true, weapons.size() >= (type == EntityType.ZOMBIE ? 8 : 5));
             if (type == EntityType.SKELETON) check("skeletons with a bow 90%", true, near(0.9, bows / (double) count, 0.02));
             else check("zombies armed as often as in vanilla", true, near(level.getDifficulty() == Difficulty.HARD ? 0.05 : 0.01, armed / (double) count, 0.01));
         }

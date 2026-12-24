@@ -6,7 +6,7 @@ import com.astrazoey.indexed.platform.Services;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 
 import java.io.IOException;
@@ -147,8 +147,11 @@ public class IndexedConfig {
             int maxSlots = enchantConfig.maxEnchantingSlots;
             float repairScale = enchantConfig.repairScaling;
 
-            Identifier itemIdentifier = Identifier.parse(itemName);
-            Item registerItem = BuiltInRegistries.ITEM.getValue(itemIdentifier);
+            ResourceLocation itemIdentifier = ResourceLocation.parse(itemName);
+            if (!BuiltInRegistries.ITEM.containsKey(itemIdentifier)) {
+                continue; // from another mod or Minecraft version
+            }
+            Item registerItem = BuiltInRegistries.ITEM.get(itemIdentifier);
 
             MaxEnchantingSlots.setEnchantType(registerItem, new EnchantingType(new EnchantingType.Settings().maxEnchantingSlots(maxSlots).repairScaling(repairScale)));
         }
@@ -263,17 +266,6 @@ public class IndexedConfig {
         map.put("minecraft:iron_leggings", EnchantingTypes.IRON_TIER.getEnchantabilityConfig());
         map.put("minecraft:iron_boots", EnchantingTypes.IRON_TIER.getEnchantabilityConfig());
 
-        //Copper
-        map.put("minecraft:copper_sword", EnchantingTypes.COPPER_TIER.getEnchantabilityConfig());
-        map.put("minecraft:copper_pickaxe", EnchantingTypes.COPPER_TIER.getEnchantabilityConfig());
-        map.put("minecraft:copper_axe", EnchantingTypes.COPPER_TIER.getEnchantabilityConfig());
-        map.put("minecraft:copper_hoe", EnchantingTypes.COPPER_TIER.getEnchantabilityConfig());
-        map.put("minecraft:copper_shovel", EnchantingTypes.COPPER_TIER.getEnchantabilityConfig());
-        map.put("minecraft:copper_helmet", EnchantingTypes.COPPER_TIER.getEnchantabilityConfig());
-        map.put("minecraft:copper_chestplate", EnchantingTypes.COPPER_TIER.getEnchantabilityConfig());
-        map.put("minecraft:copper_leggings", EnchantingTypes.COPPER_TIER.getEnchantabilityConfig());
-        map.put("minecraft:copper_boots", EnchantingTypes.COPPER_TIER.getEnchantabilityConfig());
-
         //Stone
         map.put("minecraft:stone_sword", EnchantingTypes.STONE_TIER.getEnchantabilityConfig());
         map.put("minecraft:stone_pickaxe", EnchantingTypes.STONE_TIER.getEnchantabilityConfig());
@@ -305,13 +297,6 @@ public class IndexedConfig {
         map.put("minecraft:crossbow", EnchantingTypes.CROSSBOW.getEnchantabilityConfig());
         map.put("minecraft:bow", EnchantingTypes.BOW.getEnchantabilityConfig());
         map.put("minecraft:trident", EnchantingTypes.TRIDENT.getEnchantabilityConfig());
-        map.put("minecraft:wooden_spear", EnchantingTypes.WOOD_TIER.getEnchantabilityConfig());
-        map.put("minecraft:stone_spear", EnchantingTypes.STONE_TIER.getEnchantabilityConfig());
-        map.put("minecraft:copper_spear", EnchantingTypes.COPPER_TIER.getEnchantabilityConfig());
-        map.put("minecraft:iron_spear", EnchantingTypes.IRON_TIER.getEnchantabilityConfig());
-        map.put("minecraft:golden_spear", EnchantingTypes.GOLD_TIER.getEnchantabilityConfig());
-        map.put("minecraft:diamond_spear", EnchantingTypes.DIAMOND_TIER.getEnchantabilityConfig());
-        map.put("minecraft:netherite_spear", EnchantingTypes.NETHERITE_TIER.getEnchantabilityConfig());
         map.put("minecraft:turtle_helmet", EnchantingTypes.TURTLE_HELMET.getEnchantabilityConfig());
         map.put("minecraft:mace", EnchantingTypes.MACE.getEnchantabilityConfig());
 

@@ -7,6 +7,7 @@ import com.astrazoey.indexed.fabric.IndexedFabric;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
+import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsSubScreen;
@@ -27,7 +28,7 @@ public class IndexedConfigScreen extends OptionsSubScreen {
     @Override
     protected void addOptions() {
         if (this.minecraft.level != null && !this.minecraft.hasSingleplayerServer()) {
-            this.list.addHeader(Component.translatable("indexed.config.remote"));
+            header(Component.translatable("indexed.config.remote"));
         }
         section("table", toggle("new_enchanting_table"), percent("bookshelf_level_chance"), toggle("shelf_copies"), toggle("level_five_needs_book"),
                 percent("book_wear_chance"), percent("dnt_book_wear_chance"), toggle("weak_table_books"));
@@ -50,8 +51,12 @@ public class IndexedConfigScreen extends OptionsSubScreen {
         section("client", toggle("extra_tooltips"), toggle("shelf_overlay"), toggle("coloured_letters"));
     }
 
+    private void header(Component text) {
+        this.list.addSmall(new StringWidget(310, 20, text, this.font), null);
+    }
+
     private void section(String name, OptionInstance<?>... options) {
-        this.list.addHeader(Component.translatable("indexed.config.section." + name));
+        header(Component.translatable("indexed.config.section." + name));
         this.list.addSmall(options);
     }
 

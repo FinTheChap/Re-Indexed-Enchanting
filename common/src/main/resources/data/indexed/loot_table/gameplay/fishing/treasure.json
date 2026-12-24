@@ -112,7 +112,7 @@
               "item_filter": {
                 "items": "minecraft:enchanted_book"
               },
-              "on_pass": {
+              "modifier": {
                 "function": "indexed:fishing_book",
                 "max_level": 5
               }

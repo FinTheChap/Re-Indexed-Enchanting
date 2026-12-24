@@ -5,16 +5,16 @@ import com.astrazoey.indexed.registry.IndexedParticles;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import net.minecraft.world.level.block.*;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -101,7 +101,7 @@ public class CrystalGlobeBlock extends Block {
 
 
     @Override
-    public @NotNull InteractionResult useItemOn(@NotNull ItemStack stack, @NotNull BlockState state, @NotNull Level world, @NotNull BlockPos pos, Player player, @NotNull InteractionHand hand, @NotNull BlockHitResult hit) {
+    public @NotNull ItemInteractionResult useItemOn(@NotNull ItemStack stack, @NotNull BlockState state, @NotNull Level world, @NotNull BlockPos pos, Player player, @NotNull InteractionHand hand, @NotNull BlockHitResult hit) {
         if((player.getItemInHand(hand).isEnchanted() || player.getItemInHand(hand).is(Items.ENCHANTED_BOOK))) {
             ItemStack heldItem = player.getItemInHand(hand);
             ItemEnchantments heldEnchantments = EnchantmentHelper.getEnchantmentsForCrafting(heldItem);
@@ -133,9 +133,9 @@ public class CrystalGlobeBlock extends Block {
             if(totalEnchants > 0) {
                 crystalUseEffects(state, world, pos);
 
-                return InteractionResult.SUCCESS;
+                return ItemInteractionResult.SUCCESS;
             } else {
-                return InteractionResult.FAIL;
+                return ItemInteractionResult.FAIL;
             }
         }
 
@@ -152,12 +152,12 @@ public class CrystalGlobeBlock extends Block {
                     player.getItemInHand(hand).shrink(1);
                 }
 
-                return InteractionResult.SUCCESS;
+                return ItemInteractionResult.SUCCESS;
             } else if (stack.isEmpty()) {
-                return InteractionResult.TRY_WITH_EMPTY_HAND;
+                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
             } else {
-                return InteractionResult.PASS;
+                return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
             }
         }
     }
@@ -165,9 +165,9 @@ public class CrystalGlobeBlock extends Block {
     private int getCrystalFuelValue(ItemStack stack) {
         Map<String, Integer> fuelMap = CommonClass.getConfig().getCrystalGlobeFuel();
         for (Map.Entry<String, Integer> entry : fuelMap.entrySet()) {
-            Identifier id = Identifier.parse(entry.getKey());
+            ResourceLocation id = ResourceLocation.parse(entry.getKey());
             if (BuiltInRegistries.ITEM.containsKey(id)) {
-                Item item = BuiltInRegistries.ITEM.getValue(id);
+                Item item = BuiltInRegistries.ITEM.get(id);
                 if (stack.is(item)) {
                     return entry.getValue();
                 }
@@ -215,7 +215,7 @@ public class CrystalGlobeBlock extends Block {
     }
 
     @Override
-    public int getAnalogOutputSignal(BlockState state, @NotNull Level world, @NotNull BlockPos pos, @NotNull Direction direction) {
+    public int getAnalogOutputSignal(BlockState state, @NotNull Level world, @NotNull BlockPos pos) {
         return state.getValue(LEVEL);
     }
 

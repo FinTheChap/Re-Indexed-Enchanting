@@ -2,6 +2,7 @@ package com.astrazoey.indexed.fabric;
 
 import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.CommonClass;
+import com.astrazoey.indexed.loot.LootDrops;
 import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.minecraft.core.Holder;
@@ -85,8 +86,8 @@ public final class StructureBooks {
                 table.modifyPools(pool -> pool.add(LootItem.lootTableItem(Items.ENCHANTED_BOOK))); // enchanted below
             }
         });
-        LootTableEvents.MODIFY_DROPS.register((table, context, drops) -> {
-            String theme = table.unwrapKey().map(THEMES::get).orElse(null);
+        LootDrops.LISTENERS.add((table, context, drops) -> {
+            String theme = THEMES.get(table);
             if (theme != null) {
                 var enchantments = context.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
                 drops.stream().filter(stack -> stack.is(Items.ENCHANTED_BOOK)).forEach(book -> reroll(book, theme, enchantments, context.getRandom()));

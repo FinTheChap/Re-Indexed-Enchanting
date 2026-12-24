@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
 import java.util.stream.Stream;
-import net.minecraft.advancements.criterion.EnchantedItemTrigger;
+import net.minecraft.advancements.critereon.EnchantedItemTrigger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
@@ -150,7 +150,7 @@ class TakeEnchantment {
     }
 
     //Grant Gold Book Enchantment
-    @Inject(method = "method_17410", at = @At(value = "INVOKE", target = "Lnet/minecraft/advancements/criterion/EnchantedItemTrigger;trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;I)V"))
+    @Inject(method = "method_17410", at = @At(value = "INVOKE", target = "Lnet/minecraft/advancements/critereon/EnchantedItemTrigger;trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;I)V"))
     public void grantGoldBookAdvancement(ItemStack itemStack, int i, Player playerEntity, int j, ItemStack itemStack2, Level world, BlockPos pos, CallbackInfo ci) {
         if(itemStack.is(IndexedItems.GOLD_BOUND_BOOK)) {
             CommonClass.ENCHANT_GOLD_BOOK.trigger((ServerPlayer) playerEntity);
@@ -181,7 +181,7 @@ class TakeEnchantment {
     }
 
     //Grant Overcharged Advancement
-    @Redirect(method = "method_17410", at = @At(value = "INVOKE", target = "Lnet/minecraft/advancements/criterion/EnchantedItemTrigger;trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;I)V"))
+    @Redirect(method = "method_17410", at = @At(value = "INVOKE", target = "Lnet/minecraft/advancements/critereon/EnchantedItemTrigger;trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;I)V"))
     public void grantOverchargedAdvancement(EnchantedItemTrigger instance, ServerPlayer player, ItemStack stack, int levels) {
 
         if(MaxEnchantingSlots.getEnchantType(stack) != null) {

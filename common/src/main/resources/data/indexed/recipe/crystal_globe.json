@@ -6,10 +6,18 @@
     "aia"
   ],
   "key": {
-    "g": "minecraft:glass",
-    "a": "minecraft:amethyst_shard",
-    "d": "minecraft:diamond",
-    "i": "minecraft:iron_ingot"
+    "g": {
+      "item": "minecraft:glass"
+    },
+    "a": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "d": {
+      "item": "minecraft:diamond"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    }
   },
   "result": {
     "id": "indexed:crystal_globe"

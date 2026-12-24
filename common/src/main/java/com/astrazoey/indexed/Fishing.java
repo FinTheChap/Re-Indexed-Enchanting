@@ -5,15 +5,13 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.npc.villager.VillagerType;
+import net.minecraft.world.entity.npc.VillagerType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.MoonPhase;
 import net.minecraft.world.level.biome.Biome;
 
 /** Bait power (bait, luck and a full moon) and the weather boosts to Luck of the Sea. Together they are the luck of a catch. */
@@ -78,7 +76,9 @@ public final class Fishing {
     }
 
     private static boolean isFullMoon(Level level, BlockPos pos) {
-        return level.isDarkOutside() && level.environmentAttributes().getValue(EnvironmentAttributes.MOON_PHASE, pos) == MoonPhase.FULL_MOON;
+        // By time: the client doesn't update isNight()
+        long time = level.getDayTime() % 24000;
+        return !level.dimensionType().hasFixedTime() && time >= 12542 && time < 23460 && level.getMoonPhase() == 0;
     }
 
     /** "sea" for oceans, beaches and rivers, otherwise the type of villager living there. */

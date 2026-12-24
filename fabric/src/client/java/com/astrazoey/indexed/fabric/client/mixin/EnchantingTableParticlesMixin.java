@@ -3,13 +3,14 @@ package com.astrazoey.indexed.fabric.client.mixin;
 import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.EnchantingTableOffer;
 import com.astrazoey.indexed.fabric.client.EnchantmentColors;
+import com.astrazoey.indexed.mixin.ChiseledBookShelfAccessor;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.particle.Particle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.server.level.ParticleStatus;
-import net.minecraft.util.ARGB;
+import net.minecraft.client.ParticleStatus;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -40,13 +41,13 @@ public class EnchantingTableParticlesMixin {
                     || !(level.getBlockEntity(pos.offset(offset)) instanceof ChiseledBookShelfBlockEntity shelf)) {
                 continue;
             }
-            List<Holder<Enchantment>> stored = shelf.getItems().stream().filter(book -> book.is(Items.ENCHANTED_BOOK))
+            List<Holder<Enchantment>> stored = ((ChiseledBookShelfAccessor) shelf).indexed$getItems().stream().filter(book -> book.is(Items.ENCHANTED_BOOK))
                     .flatMap(book -> EnchantmentHelper.getEnchantmentsForCrafting(book).keySet().stream()).toList();
             if (!stored.isEmpty() && minecraft.particleEngine.createParticle(ParticleTypes.ENCHANT,
                     pos.getX() + 0.5, pos.getY() + 2.0, pos.getZ() + 0.5,
-                    offset.getX() + random.nextFloat() - 0.5, offset.getY() - random.nextFloat() - 1.0F, offset.getZ() + random.nextFloat() - 0.5) instanceof SingleQuadParticle letter) {
+                    offset.getX() + random.nextFloat() - 0.5, offset.getY() - random.nextFloat() - 1.0F, offset.getZ() + random.nextFloat() - 0.5) instanceof Particle letter) {
                 int color = EnchantmentColors.get(stored.get(random.nextInt(stored.size())));
-                letter.setColor(ARGB.redFloat(color), ARGB.greenFloat(color), ARGB.blueFloat(color));
+                letter.setColor(FastColor.ARGB32.red(color) / 255F, FastColor.ARGB32.green(color) / 255F, FastColor.ARGB32.blue(color) / 255F);
             }
         }
     }

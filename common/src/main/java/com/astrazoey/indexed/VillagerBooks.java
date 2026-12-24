@@ -4,17 +4,15 @@ import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.npc.villager.Villager;
-import net.minecraft.world.entity.npc.villager.VillagerData;
-import net.minecraft.world.entity.npc.villager.VillagerProfession;
-import net.minecraft.world.entity.npc.villager.VillagerTrades;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerData;
+import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.npc.VillagerTrades;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -30,7 +28,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * A villager's enchanted book trade. Trades are code in 1.21.11, data files since 26.1.
+ * A villager's enchanted book trade. Trades are code in 1.21.1, data files since 26.1.
  *
  * @param options            enchantments to pick from; null for the ones sold in the villager's biome
  * @param avoidNearbyMasters prefer books that no other master librarian nearby sells as their final book
@@ -48,11 +46,11 @@ public record VillagerBooks(TagKey<Enchantment> options, int minLevel, int maxLe
     /** Librarians sell Indexed's biome books instead of vanilla's (other mods' trades stay), master fishermen sell fishing books. */
     public static VillagerTrades.ItemListing[] change(VillagerData villager, VillagerTrades.ItemListing[] vanilla) {
         List<VillagerTrades.ItemListing> trades = new ArrayList<>(Arrays.asList(vanilla));
-        if (villager.profession().is(VillagerProfession.FISHERMAN) && villager.level() == 5) {
+        if (villager.getProfession() == VillagerProfession.FISHERMAN && villager.getLevel() == 5) {
             trades.add(new VillagerBooks(tag("fisherman"), 2, 3, false, 30));
-        } else if (villager.profession().is(VillagerProfession.LIBRARIAN) && CommonClass.getConfig().isEnableVillagerNerfs()) {
+        } else if (villager.getProfession() == VillagerProfession.LIBRARIAN && CommonClass.getConfig().isEnableVillagerNerfs()) {
             trades.removeIf(trade -> trade instanceof Vanilla);
-            switch (villager.level()) {
+            switch (villager.getLevel()) {
                 case 2 -> trades.add(new VillagerBooks(null, 1, 1, false, 5));
                 case 4 -> trades.add(new VillagerBooks(tag("random"), 1, 2, false, 15));
                 case 5 -> trades.add(new VillagerBooks(null, 2, 3, true, 30));
@@ -68,12 +66,12 @@ public record VillagerBooks(TagKey<Enchantment> options, int minLevel, int maxLe
 
     /** No offer makes the villager pick another trade. */
     @Override
-    public MerchantOffer getOffer(ServerLevel level, Entity entity, RandomSource random) {
+    public MerchantOffer getOffer(Entity entity, RandomSource random) {
         if (!(entity instanceof Villager villager)) {
             return null;
         }
         Optional<HolderSet.Named<Enchantment>> books = options == null ? biomeBooks(villager)
-                : level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(options);
+                : villager.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(options);
         List<Holder<Enchantment>> pool = new ArrayList<>(books.map(set -> set.stream().filter(e -> !IndexedEnchantmentTags.isLootOnly(e)).toList()).orElse(List.of()));
         if (avoidNearbyMasters) {
             Set<Holder<Enchantment>> taken = nearbyMasterBooks(villager);
@@ -98,18 +96,17 @@ public record VillagerBooks(TagKey<Enchantment> options, int minLevel, int maxLe
 
     private static Optional<HolderSet.Named<Enchantment>> biomeBooks(Villager villager) {
         var enchantments = villager.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-        return villager.getVillagerData().type().unwrapKey().map(ResourceKey::identifier)
-                .flatMap(type -> enchantments.get(IndexedEnchantmentTags.biomeTrades(type.getPath())))
+        return enchantments.get(IndexedEnchantmentTags.biomeTrades(BiomeVillagers.name(villager.getVillagerData().getType())))
                 // Types added by other mods have no list
                 .or(() -> enchantments.get(IndexedEnchantmentTags.biomeTrades(
-                        BiomeVillagers.typeOf(villager.level().getBiome(villager.blockPosition())).identifier().getPath())));
+                        BiomeVillagers.name(BiomeVillagers.typeOf(villager.level().getBiome(villager.blockPosition()))))));
     }
 
     private static Set<Holder<Enchantment>> nearbyMasterBooks(Villager villager) {
         Set<Holder<Enchantment>> books = new HashSet<>();
         for (Villager other : villager.level().getEntitiesOfClass(Villager.class, villager.getBoundingBox().inflate(MASTER_RANGE),
-                v -> v != villager && v.distanceTo(villager) <= MASTER_RANGE && v.getVillagerData().level() >= MASTER_LEVEL
-                        && v.getVillagerData().profession().is(VillagerProfession.LIBRARIAN))) {
+                v -> v != villager && v.distanceTo(villager) <= MASTER_RANGE && v.getVillagerData().getLevel() >= MASTER_LEVEL
+                        && v.getVillagerData().getProfession() == VillagerProfession.LIBRARIAN)) {
             for (MerchantOffer offer : other.getOffers().reversed()) {
                 if (offer.getResult().is(Items.ENCHANTED_BOOK)) {
                     books.addAll(EnchantmentHelper.getEnchantmentsForCrafting(offer.getResult()).keySet());

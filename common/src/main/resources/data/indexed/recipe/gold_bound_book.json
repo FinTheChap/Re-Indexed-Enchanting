@@ -6,8 +6,12 @@
     " g "
   ],
   "key": {
-    "g": "minecraft:gold_ingot",
-    "B": "minecraft:book"
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "B": {
+      "item": "minecraft:book"
+    }
   },
   "result": {
     "id": "indexed:gold_bound_book",

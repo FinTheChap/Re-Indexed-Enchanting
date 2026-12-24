@@ -5,6 +5,7 @@ import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.EnchantCosts;
 import com.astrazoey.indexed.EnchantingType;
 import com.astrazoey.indexed.MaxEnchantingSlots;
+import com.astrazoey.indexed.RepairMaterials;
 import com.astrazoey.indexed.registry.IndexedDataComponents;
 import com.astrazoey.indexed.registry.IndexedEnchantmentComponents;
 import com.astrazoey.indexed.registry.IndexedItems;
@@ -20,8 +21,8 @@ import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.ItemCombinerMenu;
-import net.minecraft.world.inventory.ItemCombinerMenuSlotDefinition;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -59,8 +60,8 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
     @Unique
     int repairScaling = 6;
 
-    public AnvilScreenHandlerMixin(@Nullable MenuType<?> type, int syncId, Inventory playerInventory, ContainerLevelAccess context, ItemCombinerMenuSlotDefinition forgingSlotsManager) {
-        super(type, syncId, playerInventory, context, forgingSlotsManager);
+    public AnvilScreenHandlerMixin(@Nullable MenuType<?> type, int syncId, Inventory playerInventory, ContainerLevelAccess context) {
+        super(type, syncId, playerInventory, context);
     }
 
     //Get the items inside the anvil
@@ -236,9 +237,9 @@ public abstract class AnvilScreenHandlerMixin extends ItemCombinerMenu {
     }
 
     //Vitalis repairs everything; the item's own repair material works too
-    @Redirect(method = "createResult()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;isValidRepairItem(Lnet/minecraft/world/item/ItemStack;)Z"))
-    public boolean repairable(ItemStack stack, ItemStack ingredient) {
-        return stack.isDamageableItem() && (ingredient.is(IndexedItems.VITALIS) || indexed$settings().material_repairs && stack.isValidRepairItem(ingredient));
+    @Redirect(method = "createResult()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/Item;isValidRepairItem(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z"))
+    public boolean repairable(Item item, ItemStack stack, ItemStack ingredient) {
+        return stack.isDamageableItem() && (ingredient.is(IndexedItems.VITALIS) || indexed$settings().material_repairs && RepairMaterials.repairs(stack, ingredient));
     }
 
 }

@@ -3,7 +3,6 @@ package com.astrazoey.indexed;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantable;
 
 public class EnchantingTypes {
     public static final EnchantingType GENERIC;
@@ -57,8 +56,7 @@ public class EnchantingTypes {
         if (mod.equals("minecraft") || mod.equals(Constants.MOD_ID) || !stack.has(DataComponents.MAX_DAMAGE)) {
             return null;
         }
-        Enchantable enchantable = stack.get(DataComponents.ENCHANTABLE);
-        return new EnchantingType(new EnchantingType.Settings().maxEnchantingSlots(automaticSlots(enchantable == null ? 0 : enchantable.value())).repairScaling(0.5f));
+        return new EnchantingType(new EnchantingType.Settings().maxEnchantingSlots(automaticSlots(stack.getItem().getEnchantmentValue())).repairScaling(0.5f));
     }
 
     /** Close to the vanilla tiers: diamond (10) 13, iron (14) 15, gold (22 and 25) 19 and 20. */

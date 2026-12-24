@@ -17,20 +17,17 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.Enchantable;
-import net.minecraft.world.item.enchantment.Repairable;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.entries.NestedLootTable;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.HolderSet;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.storage.loot.LootTable;
 
@@ -52,22 +49,6 @@ public class IndexedFabric implements ModInitializer {
         // Vanilla enchantment changes (level V, exclusivity, rarity, nerfs)
         IndexedEnchantmentModifications.register();
 
-        // Make other tools enchantable
-        DefaultItemComponentEvents.MODIFY.register(context -> {
-            for (var item : new net.minecraft.world.item.Item[]{Items.ELYTRA, Items.FLINT_AND_STEEL, Items.SHEARS, Items.SHIELD, Items.BRUSH}) {
-                context.modify(item, builder -> builder.set(DataComponents.ENCHANTABLE, new Enchantable(1)));
-            }
-        });
-
-        // Repair materials besides Vitalis
-        DefaultItemComponentEvents.MODIFY.register(context -> {
-            setRepairItem(context, Items.NETHERITE_SCRAP, Items.NETHERITE_SWORD, Items.NETHERITE_PICKAXE, Items.NETHERITE_AXE,
-                    Items.NETHERITE_HOE, Items.NETHERITE_SHOVEL, Items.NETHERITE_SPEAR, Items.NETHERITE_HELMET,
-                    Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS);
-            setRepairItem(context, Items.PRISMARINE_SHARD, Items.TRIDENT);
-            setRepairItem(context, Items.STRING, Items.BOW, Items.CROSSBOW, Items.FISHING_ROD);
-        });
-
         // Chainmail: 1 more armor point per piece
         DefaultItemComponentEvents.MODIFY.register(context -> {
             if (!MechanicSettings.startup().chainmail_bonus) {
@@ -75,11 +56,11 @@ public class IndexedFabric implements ModInitializer {
             }
             for (Item item : new Item[]{Items.CHAINMAIL_HELMET, Items.CHAINMAIL_CHESTPLATE, Items.CHAINMAIL_LEGGINGS, Items.CHAINMAIL_BOOTS}) {
                 context.modify(item, builder -> builder.set(DataComponents.ATTRIBUTE_MODIFIERS, new ItemAttributeModifiers(
-                        builder.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers().stream()
+                        item.getDefaultAttributeModifiers().modifiers().stream()
                                 .map(entry -> !entry.attribute().is(Attributes.ARMOR) ? entry : new ItemAttributeModifiers.Entry(entry.attribute(),
                                         new AttributeModifier(entry.modifier().id(), entry.modifier().amount() + 1, entry.modifier().operation()),
-                                        entry.slot(), entry.display()))
-                                .toList())));
+                                        entry.slot()))
+                                .toList(), true)));
             }
         });
 
@@ -93,7 +74,7 @@ public class IndexedFabric implements ModInitializer {
         StructureBooks.register();
 
         // Config reload on server events
-        Identifier identifier = Identifier.parse(Constants.MOD_ID);
+        ResourceLocation identifier = ResourceLocation.parse(Constants.MOD_ID);
         ServerLifecycleEvents.SERVER_STARTING.register(identifier, callbacks -> {
             Constants.LOG.info("Server starting. Loading config.");
             initializeConfig();
@@ -130,12 +111,6 @@ public class IndexedFabric implements ModInitializer {
         ConfigS2CPayload payload = ConfigS2CPayload.fromConfig(CommonClass.getConfig());
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             ServerPlayNetworking.send(player, payload);
-        }
-    }
-
-    private static void setRepairItem(DefaultItemComponentEvents.ModifyContext context, Item material, Item... gear) {
-        for (Item item : gear) {
-            context.modify(item, builder -> builder.set(DataComponents.REPAIRABLE, new Repairable(HolderSet.direct(material.builtInRegistryHolder()))));
         }
     }
 

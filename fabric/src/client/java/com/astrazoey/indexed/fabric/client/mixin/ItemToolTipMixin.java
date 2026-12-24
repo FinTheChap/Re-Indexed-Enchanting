@@ -8,7 +8,8 @@ import com.astrazoey.indexed.EnchantingType;
 import com.astrazoey.indexed.Fishing;
 import com.astrazoey.indexed.MaxEnchantingSlots;
 import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
-import net.minecraft.client.Minecraft;
+import com.llamalad7.mixinextras.sugar.Local;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,7 +17,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -27,14 +27,13 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 
 @Mixin(ItemStack.class)
 public class ItemToolTipMixin {
 
     @Unique
     private static void indexed$addShelfRules(ItemStack stack, List<Component> list) {
-        if (!Minecraft.getInstance().hasShiftDown()) {
+        if (!Screen.hasShiftDown()) {
             list.add(Component.translatable("item.indexed.shelf.hint").withStyle(ChatFormatting.DARK_GRAY));
             return;
         }
@@ -52,8 +51,8 @@ public class ItemToolTipMixin {
         }
     }
 
-    @Inject(method="getTooltipLines", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;addDetailsToTooltip(Lnet/minecraft/world/item/Item$TooltipContext;Lnet/minecraft/world/item/component/TooltipDisplay;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/TooltipFlag;Ljava/util/function/Consumer;)V"), locals = LocalCapture.CAPTURE_FAILHARD)
-    public void appendTooltip(Item.TooltipContext context, @Nullable Player player, TooltipFlag type, CallbackInfoReturnable<List<Component>> cir, TooltipDisplay tooltipDisplayComponent, List list) {
+    @Inject(method = "getTooltipLines", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;has(Lnet/minecraft/core/component/DataComponentType;)Z", ordinal = 3))
+    public void appendTooltip(Item.TooltipContext context, @Nullable Player player, TooltipFlag type, CallbackInfoReturnable<List<Component>> cir, @Local List<Component> list) {
 
         ItemStack stack = (ItemStack) (Object) this;
         MechanicSettings settings = MechanicSettings.forSide(true);

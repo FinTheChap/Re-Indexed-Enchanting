@@ -7,8 +7,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
-import net.minecraft.world.attribute.EnvironmentAttributes;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.monster.Enemy;
@@ -25,13 +24,14 @@ public class MobMixin {
 
     /** Remembers hostile mobs that spawned naturally under the night sky (see NightSpawnMixin). */
     @Inject(method = "finalizeSpawn", at = @At("HEAD"))
-    private void indexed$tagNightSpawn(ServerLevelAccessor accessor, DifficultyInstance difficulty, EntitySpawnReason reason,
+    private void indexed$tagNightSpawn(ServerLevelAccessor accessor, DifficultyInstance difficulty, MobSpawnType reason,
                                        SpawnGroupData groupData, CallbackInfoReturnable<SpawnGroupData> cir) {
         Mob mob = (Mob) (Object) this;
         ServerLevel level = accessor.getLevel();
-        // Thunderstorms are dark too; monsters only burn by day, so that tells them apart
-        if (reason == EntitySpawnReason.NATURAL && mob instanceof Enemy && level.isDarkOutside()
-                && !level.environmentAttributes().getDimensionValue(EnvironmentAttributes.MONSTERS_BURN) && level.canSeeSky(mob.blockPosition())) {
+        // Thunderstorms are dark too; the time of day tells them apart
+        long time = level.getDayTime() % 24000;
+        if (reason == MobSpawnType.NATURAL && mob instanceof Enemy && level.isNight()
+                && time >= 12542 && time < 23460 && level.canSeeSky(mob.blockPosition())) {
             mob.addTag(CommonClass.NIGHT_SPAWN_TAG);
         }
     }

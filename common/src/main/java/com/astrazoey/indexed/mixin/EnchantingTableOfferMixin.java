@@ -91,7 +91,7 @@ public abstract class EnchantingTableOfferMixin {
 
     @Unique
     private static boolean indexed$canEnchant(ItemStack stack) {
-        return !stack.isEmpty() && (stack.is(IndexedItems.GOLD_BOUND_BOOK) ? !stack.isEnchanted() : stack.isEnchantable());
+        return !stack.isEmpty() && (stack.is(IndexedItems.GOLD_BOUND_BOOK) ? !stack.isEnchanted() : stack.isEnchantable() && stack.getItem().getEnchantmentValue() > 0);
     }
 
     @Unique
@@ -108,7 +108,7 @@ public abstract class EnchantingTableOfferMixin {
         }
         ci.cancel();
         this.access.execute((level, pos) -> {
-            var ids = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).asHolderIdMap();
+            var ids = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).asHolderIdMap();
             this.indexed$shownBoost = indexed$boost();
             List<ItemStack> results = new ArrayList<>();
             for (int slot = 0; slot < 3; slot++) {
@@ -116,8 +116,8 @@ public abstract class EnchantingTableOfferMixin {
                 this.indexed$offers[slot] = offer;
                 this.costs[slot] = offer.requiredLevels();
                 EnchantmentInstance clue = offer.enchantments().isEmpty() ? null : offer.enchantments().getFirst();
-                this.enchantClue[slot] = clue == null ? -1 : ids.getId(clue.enchantment());
-                this.levelClue[slot] = clue == null ? -1 : clue.level();
+                this.enchantClue[slot] = clue == null ? -1 : ids.getId(clue.enchantment);
+                this.levelClue[slot] = clue == null ? -1 : clue.level;
                 results.add(EnchantingTableOffer.result(stack, EnchantingTableOffer.boost(level.registryAccess(), stack, offer.enchantments(), this.indexed$shownBoost, this.random)));
             }
             if (this.indexed$player instanceof ServerPlayer player) {
@@ -143,7 +143,7 @@ public abstract class EnchantingTableOfferMixin {
     /** If the shelves changed since the offer was shown, show the new offer instead of enchanting. */
     @Inject(method = CLICK_LAMBDA, at = @At("HEAD"), cancellable = true)
     private void indexed$checkOffer(ItemStack stack, int slot, Player player, int cost, ItemStack currency, Level level, BlockPos pos, CallbackInfo ci) {
-        if (indexed$isOn() && !indexed$roll(level, pos, stack, slot).equals(this.indexed$offers[slot])) {
+        if (indexed$isOn() && !indexed$roll(level, pos, stack, slot).matches(this.indexed$offers[slot])) {
             this.slotsChanged(this.enchantSlots);
             ci.cancel();
         }

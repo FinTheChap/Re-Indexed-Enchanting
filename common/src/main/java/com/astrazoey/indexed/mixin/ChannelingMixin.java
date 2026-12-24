@@ -3,11 +3,11 @@ package com.astrazoey.indexed.mixin;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.item.enchantment.EnchantedItemInUse;
@@ -39,9 +39,9 @@ public class ChannelingMixin {
 
                 randPos = randPos.offset(addRandX, 0, addRandZ);
 
-                LightningBolt lightningEntity = ((EntityType<LightningBolt>) (Object) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("lightning_bolt"))).spawn(world, blockPos, EntitySpawnReason.TRIGGERED);
+                LightningBolt lightningEntity = EntityType.LIGHTNING_BOLT.spawn(world, blockPos, MobSpawnType.TRIGGERED);
                 if (lightningEntity != null) {
-                    lightningEntity.snapTo(Vec3.atBottomCenterOf(randPos));
+                    lightningEntity.moveTo(Vec3.atBottomCenterOf(randPos));
                     lightningEntity.setCause((ServerPlayer)context.owner());
                 }
             }

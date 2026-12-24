@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -70,7 +71,7 @@ public final class IndexedDebugCommand {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("indexeddebug").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+        dispatcher.register(Commands.literal("indexeddebug").requires(source -> source.hasPermission(2))
                 .then(Commands.literal("fortune")
                         .executes(ctx -> fortune(ctx, 10000))
                         .then(Commands.argument("breaks", IntegerArgumentType.integer(1, 1000000)).executes(ctx -> fortune(ctx, IntegerArgumentType.getInteger(ctx, "breaks")))))
@@ -126,7 +127,7 @@ public final class IndexedDebugCommand {
     }
 
     private static void fortuneRow(CommandContext<CommandSourceStack> ctx, ServerLevel level, int breaks, String label, BlockState state, Item target) {
-        Optional<ResourceKey<LootTable>> key = state.getBlock().getLootTable();
+        Optional<ResourceKey<LootTable>> key = Optional.of(state.getBlock().getLootTable());
         if (key.isEmpty()) {
             say(ctx, label + ": no loot table");
             return;
@@ -266,7 +267,7 @@ public final class IndexedDebugCommand {
     private static int overcharge(CommandContext<CommandSourceStack> ctx, int rolls) {
         ServerLevel level = ctx.getSource().getLevel();
         RandomSource random = RandomSource.create(12345L);
-        Registry<Enchantment> registry = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        HolderLookup.RegistryLookup<Enchantment> registry = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         List<Holder<Enchantment>> tablePool = registry.get(EnchantmentTags.IN_ENCHANTING_TABLE).map(s -> s.stream().toList()).orElseThrow();
 
         List<Holder<Enchantment>> fullPool = registry.listElements().map(h -> (Holder<Enchantment>) h).toList();
@@ -278,7 +279,7 @@ public final class IndexedDebugCommand {
             for (int i = 0; i < rolls; i++) {
                 ItemStack stack = new ItemStack(item);
                 List<EnchantmentInstance> picked = EnchantmentHelper.selectEnchantment(random, stack, 30, pool.stream());
-                EnchantmentHelper.updateEnchantments(stack, m -> picked.forEach(e -> m.set(e.enchantment(), e.level())));
+                EnchantmentHelper.updateEnchantments(stack, m -> picked.forEach(e -> m.set(e.enchantment, e.level)));
                 boolean mendingPresent = Overcharge.hasMending(stack);
                 if (mendingPresent) mendingTotal++;
                 if (Overcharge.isOvercharged(stack)) {
@@ -292,8 +293,8 @@ public final class IndexedDebugCommand {
 
         // 2) Every indexed loot table, chest context
         LootParams chestParams = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST);
-        var lootRegistry = level.getServer().reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE);
-        lootRegistry.listElementIds().filter(k -> k.identifier().getNamespace().equals("indexed") || GEAR_CHESTS.contains(k.identifier().getPath())).sorted((a, b) -> a.identifier().compareTo(b.identifier())).forEach(key -> {
+        var lootRegistry = level.getServer().reloadableRegistries().get().registryOrThrow(Registries.LOOT_TABLE);
+        lootRegistry.registryKeySet().stream().filter(k -> k.location().getNamespace().equals("indexed") || GEAR_CHESTS.contains(k.location().getPath())).sorted((a, b) -> a.location().compareTo(b.location())).forEach(key -> {
             LootTable table = level.getServer().reloadableRegistries().getLootTable(key);
             int gear = 0, over = 0, overWithMending = 0, booksWithMending = 0;
             int tableRolls = Math.max(1, rolls / 10);
@@ -313,7 +314,7 @@ public final class IndexedDebugCommand {
             }
             if (gear == 0 && booksWithMending == 0) return;
             say(ctx, String.format("loot %s x%d: capped gear %d, Overcharged %d, Overcharged with Mending %d, Mending books %d",
-                    key.identifier(), tableRolls, gear, over, overWithMending, booksWithMending));
+                    key.location(), tableRolls, gear, over, overWithMending, booksWithMending));
         });
 
         // 3) Forced case: enchant_randomly(options=[mending]) on gear that is already at/over its cap

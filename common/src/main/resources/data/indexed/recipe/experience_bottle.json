@@ -7,15 +7,33 @@
   ],
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    "minecraft:sculk",
-    "minecraft:sculk",
-    "minecraft:sculk",
-    "minecraft:sculk",
-    "minecraft:sculk",
-    "minecraft:sculk",
-    "minecraft:sculk",
-    "minecraft:sculk",
-    "minecraft:glass_bottle"
+    {
+      "item": "minecraft:sculk"
+    },
+    {
+      "item": "minecraft:sculk"
+    },
+    {
+      "item": "minecraft:sculk"
+    },
+    {
+      "item": "minecraft:sculk"
+    },
+    {
+      "item": "minecraft:sculk"
+    },
+    {
+      "item": "minecraft:sculk"
+    },
+    {
+      "item": "minecraft:sculk"
+    },
+    {
+      "item": "minecraft:sculk"
+    },
+    {
+      "item": "minecraft:glass_bottle"
+    }
   ],
   "result": {
     "id": "minecraft:experience_bottle"

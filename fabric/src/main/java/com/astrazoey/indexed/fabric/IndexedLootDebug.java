@@ -8,14 +8,15 @@ import com.mojang.brigadier.context.CommandContext;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -67,7 +68,7 @@ final class IndexedLootDebug {
         say(ctx, "lootsim: loot_gear_enabled=" + config.isLootGearEnabled() + ", " + chests + " chests per table");
 
         for (String id : SAMPLES) {
-            ResourceKey<LootTable> key = ResourceKey.create(Registries.LOOT_TABLE, Identifier.parse(id));
+            ResourceKey<LootTable> key = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(id));
             if (lootRegistry.get(key).isEmpty()) {
                 say(ctx, id + ": not loaded, skipped");
                 continue;
@@ -133,14 +134,14 @@ final class IndexedLootDebug {
         LootParams block = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.ZERO)
                 .withParameter(LootContextParams.BLOCK_STATE, Blocks.IRON_ORE.defaultBlockState())
                 .withParameter(LootContextParams.TOOL, new ItemStack(Items.IRON_PICKAXE)).create(LootContextParamSets.BLOCK);
-        Zombie zombie = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+        Zombie zombie = EntityType.ZOMBIE.create(level);
         LootParams entity = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.ZERO)
                 .withParameter(LootContextParams.THIS_ENTITY, zombie)
                 .withParameter(LootContextParams.DAMAGE_SOURCE, level.damageSources().generic()).create(LootContextParamSets.ENTITY);
         String[][] others = {{"indexed:gameplay/fishing", "f"}, {"indexed:gameplay/fishing/treasure", "f"},
                 {"minecraft:blocks/iron_ore", "b"}, {"minecraft:entities/zombie", "e"}, {"minecraft:entities/wither_skeleton", "e"}};
         for (String[] other : others) {
-            LootTable table = server.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Identifier.parse(other[0])));
+            LootTable table = server.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(other[0])));
             LootParams params = switch (other[1]) { case "f" -> fishing; case "b" -> block; default -> entity; };
             int unenchantedGear = 0, gear = 0;
             for (int i = 0; i < chests; i++) {
@@ -158,7 +159,7 @@ final class IndexedLootDebug {
         LootParams chestAsBlock = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.ZERO)
                 .withParameter(LootContextParams.BLOCK_STATE, Blocks.CHEST.defaultBlockState())
                 .withParameter(LootContextParams.TOOL, ItemStack.EMPTY).create(LootContextParamSets.BLOCK);
-        server.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Identifier.parse("minecraft:chests/village/village_weaponsmith")))
+        server.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse("minecraft:chests/village/village_weaponsmith")))
                 .getRandomItems(chestAsBlock);
         say(ctx, "tiered pass ran for non-chest contexts/tables: " + IndexedChestLoot.PASS_COUNTS + " (expected {}), Indexed gear outside chests: " + indexedOutside);
         if (zombie != null) zombie.discard();

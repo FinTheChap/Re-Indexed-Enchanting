@@ -7,7 +7,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.equipment.trim.ArmorTrim;
+import net.minecraft.world.item.armortrim.ArmorTrim;
 
 import java.util.List;
 
@@ -16,20 +16,20 @@ public final class MobGear {
 
 
     private static final List<Item> ZOMBIE_WEAPONS = List.of(
-            Items.IRON_SWORD, Items.IRON_SPEAR, Items.IRON_SHOVEL, Items.IRON_AXE, Items.IRON_PICKAXE,
-            Items.COPPER_SWORD, Items.COPPER_SPEAR, Items.COPPER_AXE, Items.GOLDEN_SWORD, Items.GOLDEN_AXE,
+            Items.IRON_SWORD, Items.IRON_SHOVEL, Items.IRON_AXE, Items.IRON_PICKAXE,
+            Items.GOLDEN_SWORD, Items.GOLDEN_AXE,
             Items.STONE_SWORD, Items.STONE_AXE);
     private static final List<Item> SKELETON_WEAPONS = List.of(
-            Items.STONE_SWORD, Items.COPPER_SWORD, Items.GOLDEN_SWORD, Items.IRON_SWORD, Items.STONE_AXE);
+            Items.STONE_SWORD, Items.GOLDEN_SWORD, Items.IRON_SWORD, Items.STONE_AXE);
 
     private MobGear() {
     }
 
-    /** Vanilla's roll for a whole set: 0 leather, 1 copper, 2 gold, 3 chainmail, 4 iron, 5 diamond. */
+    /** Vanilla's roll for a whole set: 0 leather, 1 gold, 2 chainmail, 3 iron, 4 diamond. */
     public static int randomArmorType(RandomSource random) {
-        int type = random.nextInt(3);
+        int type = random.nextInt(2);
         for (int i = 0; i < 3; i++) {
-            if (random.nextFloat() < 0.1087F) {
+            if (random.nextFloat() < 0.095F) {
                 type++;
             }
         }

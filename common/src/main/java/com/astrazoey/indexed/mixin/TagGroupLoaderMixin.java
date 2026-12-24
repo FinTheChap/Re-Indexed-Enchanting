@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagLoader;
 
 @Mixin(TagLoader.class)
@@ -24,7 +24,7 @@ public class TagGroupLoaderMixin {
     @Shadow @Final private String directory;
 
     @ModifyReturnValue(method="load", at = @At(value="TAIL"))
-    public Map<Identifier, List<TagLoader.EntryWithSource>> loadTags(Map<Identifier, List<TagLoader.EntryWithSource>> original) {
+    public Map<ResourceLocation, List<TagLoader.EntryWithSource>> loadTags(Map<ResourceLocation, List<TagLoader.EntryWithSource>> original) {
         List<TagLoader.EntryWithSource> entriesToRemove = new ArrayList<>();
         for (var resource : original.entrySet()) {
             if (resource.getKey().toLanguageKey().equals("minecraft.tradeable")) {
@@ -54,7 +54,7 @@ public class TagGroupLoaderMixin {
         if (this.directory.equals(Registries.tagsDirPath(Registries.ENCHANTMENT)) && CommonClass.getConfig().isEnableDntCompat()) {
             List<TagLoader.EntryWithSource> curses = original.get(EnchantmentTags.CURSE.location());
             if (curses != null) {
-                curses.add(new TagLoader.EntryWithSource(TagEntry.optionalElement(DungeonsAndTaverns.WAX_WINGS.identifier()), Constants.MOD_NAME + " (Dungeons and Taverns compat)"));
+                curses.add(new TagLoader.EntryWithSource(TagEntry.optionalElement(DungeonsAndTaverns.WAX_WINGS.location()), Constants.MOD_NAME + " (Dungeons and Taverns compat)"));
             }
         }
         return original;

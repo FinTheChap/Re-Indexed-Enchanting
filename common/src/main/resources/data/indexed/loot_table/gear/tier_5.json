@@ -29,11 +29,6 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:diamond_spear",
-          "weight": 4
-        },
-        {
-          "type": "minecraft:item",
           "name": "minecraft:diamond_helmet",
           "weight": 5
         },

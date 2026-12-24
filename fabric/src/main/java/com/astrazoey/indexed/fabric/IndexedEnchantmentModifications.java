@@ -6,13 +6,13 @@ import com.astrazoey.indexed.compat.DungeonsAndTaverns;
 import com.astrazoey.indexed.mixin.EnchantmentBuilderAccessor;
 import com.astrazoey.indexed.registry.IndexedEnchantmentComponents;
 import net.fabricmc.fabric.api.item.v1.EnchantmentEvents;
-import net.minecraft.advancements.criterion.DamageSourcePredicate;
-import net.minecraft.advancements.criterion.TagPredicate;
-import net.minecraft.advancements.criterion.EntityPredicate;
+import net.minecraft.advancements.critereon.DamageSourcePredicate;
+import net.minecraft.advancements.critereon.TagPredicate;
+import net.minecraft.advancements.critereon.EntityPredicate;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
@@ -46,7 +46,7 @@ public final class IndexedEnchantmentModifications {
     /** Raised to level V and made compatible with everything. */
     private static final Set<ResourceKey<Enchantment>> LEVEL_FIVE = Set.of(
             Enchantments.AQUA_AFFINITY, Enchantments.CHANNELING, Enchantments.BREACH, Enchantments.WIND_BURST,
-            Enchantments.LUNGE, Enchantments.LOOTING, Enchantments.FEATHER_FALLING, Enchantments.DEPTH_STRIDER,
+            Enchantments.LOOTING, Enchantments.FEATHER_FALLING, Enchantments.DEPTH_STRIDER,
             Enchantments.FIRE_ASPECT, Enchantments.FROST_WALKER, Enchantments.LUCK_OF_THE_SEA, Enchantments.LURE,
             Enchantments.POWER, Enchantments.FIRE_PROTECTION, Enchantments.PROJECTILE_PROTECTION,
             Enchantments.BLAST_PROTECTION, Enchantments.RESPIRATION, Enchantments.RIPTIDE, Enchantments.SOUL_SPEED,
@@ -152,7 +152,7 @@ public final class IndexedEnchantmentModifications {
                         new AddValue(LevelBasedValue.perLevel(0.75F)),
                         Optional.of(LootItemEntityPropertyCondition.hasProperties(
                                 LootContext.EntityTarget.DIRECT_ATTACKER,
-                                EntityPredicate.Builder.entity().of(CommonClass.LOADING_REGISTRIES.get().getter(Registries.ENTITY_TYPE).orElseThrow(), EntityTypeTags.ARROWS).build()
+                                EntityPredicate.Builder.entity().of(EntityTypeTags.ARROWS).build()
                         ).build())));
             }
             clearExclusiveEnchantments(builder);
@@ -178,7 +178,7 @@ public final class IndexedEnchantmentModifications {
             if (nerfs) {
                 clearEffects(accessor);
                 accessor.indexed$invokeGetEffectsList(EnchantmentEffectComponents.ATTRIBUTES).add(new EnchantmentAttributeEffect(
-                        Identifier.withDefaultNamespace("enchantment.swift_sneak"),
+                        ResourceLocation.withDefaultNamespace("enchantment.swift_sneak"),
                         Attributes.SNEAKING_SPEED,
                         LevelBasedValue.perLevel(0.10F),
                         AttributeModifier.Operation.ADD_VALUE));

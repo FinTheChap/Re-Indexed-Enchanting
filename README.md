@@ -4,7 +4,7 @@ Re-Indexed Enchanting is a Fabric mod that makes enchanting in Minecraft less ra
 
 <img src="docs/images/enchanting.gif" width="640" alt="Each button of the enchanting table shows a different finished sword. One is clicked and the sword is enchanted.">
 
-**Download the mod** for [Minecraft 26.4.1](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/26.4.1), [Minecraft 26.3](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/26.3.6) or [Minecraft 1.21.11](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/1.21.11). See [how to install it](#how-to-install).
+**Download the mod** for [Minecraft 26.4.1](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/26.4.1), [Minecraft 26.3](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/26.3.6), [Minecraft 1.21.11](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/1.21.11) or [Minecraft 1.21.1](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/1.21.1). See [how to install it](#how-to-install).
 
 > **Back up your world before you add this mod.** It has not been tested on older worlds yet.
 
@@ -53,7 +53,7 @@ Each item has a number of slots, and each enchantment level uses one. For exampl
 | Gold | 20 |
 | Wood | 18 |
 | Stone | 16 |
-| Iron or copper | 14 |
+| Iron | 14 |
 | Diamond or netherite | 12 |
 
 An item with too many enchantments is **Overcharged**. It still works, but you can't repair it and Mending stops working. A curse gives you one slot back.
@@ -127,8 +127,8 @@ The new book covers are a resource pack. To get the normal covers back, turn off
 
 ## How to install
 
-1. Install [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer for Minecraft 26.4.1, 26.3 or 1.21.11.
-2. Download [Fabric API](https://modrinth.com/mod/fabric-api) and this mod ([26.4.1](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/26.4.1), [26.3](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/26.3.6) or [1.21.11](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/1.21.11)). Pick the files for your Minecraft version.
+1. Install [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer for Minecraft 26.4.1, 26.3, 1.21.11 or 1.21.1.
+2. Download [Fabric API](https://modrinth.com/mod/fabric-api) and this mod ([26.4.1](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/26.4.1), [26.3](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/26.3.6), [1.21.11](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/1.21.11) or [1.21.1](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/1.21.1)). Pick the files for your Minecraft version.
 3. Put both files in your `mods` folder.
 
 For multiplayer, the server and every player need the mod. Remove the original Indexed mod first, because this one replaces it.

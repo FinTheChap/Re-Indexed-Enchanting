@@ -6,13 +6,14 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.Unit;
 
 public final class IndexedDataComponents {
 
     /** Marks books enchanted from a plain book at the table: they can't be levelled up or copied from chiseled shelves. */
     public static final DataComponentType<Unit> TABLE_BOOK = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, CommonClass.id("table_book"),
-            DataComponentType.<Unit>builder().persistent(Unit.CODEC).networkSynchronized(Unit.STREAM_CODEC).build());
+            DataComponentType.<Unit>builder().persistent(Unit.CODEC).networkSynchronized(StreamCodec.unit(Unit.INSTANCE)).build());
 
     /**
      * On items with enchantments from the table: the levels paid for them, the most the grindstone returns.

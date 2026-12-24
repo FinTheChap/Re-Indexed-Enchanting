@@ -3,7 +3,6 @@ package com.astrazoey.indexed.fabric.client.particles;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.util.RandomSource;
 
 public class CrystalHarvestParticle extends SimpleAnimatedParticle {
 
@@ -31,7 +30,7 @@ public class CrystalHarvestParticle extends SimpleAnimatedParticle {
             this.spriteProvider = spriteProvider;
         }
 
-        public Particle createParticle(SimpleParticleType defaultParticleType, ClientLevel clientWorld, double d, double e, double f, double g, double h, double i, RandomSource random) {
+        public Particle createParticle(SimpleParticleType defaultParticleType, ClientLevel clientWorld, double d, double e, double f, double g, double h, double i) {
             return new CrystalHarvestParticle(clientWorld, d, e, f, g, h, i, this.spriteProvider);
         }
     }

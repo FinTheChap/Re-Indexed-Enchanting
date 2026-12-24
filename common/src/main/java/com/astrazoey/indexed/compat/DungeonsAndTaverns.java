@@ -1,7 +1,7 @@
 package com.astrazoey.indexed.compat;
 
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.enchantment.Enchantment;
 
@@ -43,8 +43,8 @@ public final class DungeonsAndTaverns {
     private DungeonsAndTaverns() {
     }
 
-    public static Identifier id(String path) {
-        return Identifier.fromNamespaceAndPath(NAMESPACE, path);
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(NAMESPACE, path);
     }
 
     private static ResourceKey<Enchantment> key(String path) {
@@ -52,6 +52,6 @@ public final class DungeonsAndTaverns {
     }
 
     public static boolean isDntEnchantment(ResourceKey<Enchantment> key) {
-        return NAMESPACE.equals(key.identifier().getNamespace());
+        return NAMESPACE.equals(key.location().getNamespace());
     }
 }

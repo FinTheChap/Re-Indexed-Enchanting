@@ -10,14 +10,14 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Server config the client needs: per-item enchanting caps, and the linear XP settings
  * (so the client XP bar matches the server, e.g. on servers with enable_linear_xp=false).
  */
 public record ConfigS2CPayload(Map<String, EnchantabilityConfig> configList, boolean linearXp, int linearXpAmount, String mechanics) implements CustomPacketPayload {
-    public static final Identifier CONFIG_PAYLOAD_ID = Identifier.fromNamespaceAndPath(Constants.MOD_ID, "config");
+    public static final ResourceLocation CONFIG_PAYLOAD_ID = ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, "config");
     public static final Type<ConfigS2CPayload> ID = new Type<>(CONFIG_PAYLOAD_ID);
 
     // Value codec for EnchantabilityConfig

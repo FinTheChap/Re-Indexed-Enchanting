@@ -3,11 +3,11 @@ package com.astrazoey.indexed;
 import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.entity.npc.villager.VillagerType;
+import net.minecraft.world.entity.npc.VillagerType;
 import net.minecraft.world.level.biome.Biome;
 
 import java.util.List;
@@ -19,22 +19,22 @@ import java.util.List;
  */
 public final class BiomeVillagers {
 
-    private static final List<ResourceKey<VillagerType>> TYPES = List.of(VillagerType.SNOW, VillagerType.JUNGLE, VillagerType.SWAMP,
+    private static final List<VillagerType> TYPES = List.of(VillagerType.SNOW, VillagerType.JUNGLE, VillagerType.SWAMP,
             VillagerType.DESERT, VillagerType.SAVANNA, VillagerType.TAIGA, VillagerType.PLAINS);
 
     private BiomeVillagers() {
     }
 
-    public static ResourceKey<VillagerType> typeOf(Holder<Biome> biome) {
-        for (ResourceKey<VillagerType> type : TYPES) {
-            if (biome.is(tag(CommonClass.id("villager_type/" + type.identifier().getPath())))) {
+    public static VillagerType typeOf(Holder<Biome> biome) {
+        for (VillagerType type : TYPES) {
+            if (biome.is(tag(CommonClass.id("villager_type/" + name(type))))) {
                 return type;
             }
         }
         // Convention of the Biome Tag Villagers mod, also shipped by Terralith
-        for (ResourceKey<VillagerType> type : TYPES) {
-            String name = type == VillagerType.SNOW ? "snowy" : type.identifier().getPath();
-            if (biome.is(tag(Identifier.fromNamespaceAndPath("biome_tag_villagers", "villager_" + name)))) {
+        for (VillagerType type : TYPES) {
+            String name = type == VillagerType.SNOW ? "snowy" : name(type);
+            if (biome.is(tag(ResourceLocation.fromNamespaceAndPath("biome_tag_villagers", "villager_" + name)))) {
                 return type;
             }
         }
@@ -63,13 +63,13 @@ public final class BiomeVillagers {
     }
 
     /** The name of a villager type with books and catches. Types added by other mods have none, so they use the type that fits the biome. */
-    public static String knownType(ResourceKey<VillagerType> type, Holder<Biome> biome) {
-        String name = type.identifier().getPath();
-        return IndexedEnchantmentTags.VILLAGER_BIOMES.contains(name) ? name : typeOf(biome).identifier().getPath();
+    public static String knownType(VillagerType type, Holder<Biome> biome) {
+        String name = name(type);
+        return IndexedEnchantmentTags.VILLAGER_BIOMES.contains(name) ? name : name(typeOf(biome));
     }
 
     /** Vanilla: snowy biomes 0 and below, taigas 0.2 to 0.3, plains 0.8, jungles 0.95, savannas and deserts 2. */
-    static ResourceKey<VillagerType> byTemperature(float temperature) {
+    static VillagerType byTemperature(float temperature) {
         if (temperature < 0.15F) {
             return VillagerType.SNOW;
         }
@@ -79,11 +79,15 @@ public final class BiomeVillagers {
         return temperature < 1 ? VillagerType.PLAINS : temperature < 1.5F ? VillagerType.SAVANNA : VillagerType.DESERT;
     }
 
-    private static TagKey<Biome> common(String name) {
-        return tag(Identifier.fromNamespaceAndPath("c", "is_" + name));
+    public static String name(VillagerType type) {
+        return BuiltInRegistries.VILLAGER_TYPE.getKey(type).getPath();
     }
 
-    private static TagKey<Biome> tag(Identifier id) {
+    private static TagKey<Biome> common(String name) {
+        return tag(ResourceLocation.fromNamespaceAndPath("c", "is_" + name));
+    }
+
+    private static TagKey<Biome> tag(ResourceLocation id) {
         return TagKey.create(Registries.BIOME, id);
     }
 }

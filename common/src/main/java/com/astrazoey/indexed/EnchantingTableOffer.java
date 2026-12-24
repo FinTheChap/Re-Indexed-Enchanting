@@ -12,6 +12,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Unit;
+import net.minecraft.util.random.WeightedEntry;
 import net.minecraft.util.random.WeightedRandom;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -45,6 +46,21 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
     public record Copy(BlockPos shelf, int slot, Holder<Enchantment> enchantment, int level) {
     }
 
+    /** EnchantmentInstance has no equals in 1.21.1. */
+    public boolean matches(EnchantingTableOffer other) {
+        if (!this.copies.equals(other.copies) || this.enchantments.size() != other.enchantments.size()) {
+            return false;
+        }
+        for (int i = 0; i < this.enchantments.size(); i++) {
+            EnchantmentInstance a = this.enchantments.get(i);
+            EnchantmentInstance b = other.enchantments.get(i);
+            if (!a.enchantment.equals(b.enchantment) || a.level != b.level) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Highest level the enchanting table (or a Gilded Book) can give. */
     public static int maxLevel(Holder<Enchantment> enchantment) {
         if (enchantment.value().effects().has(IndexedEnchantmentComponents.REDUCE_REPAIR_COST)) {
@@ -65,7 +81,7 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
     public static int requiredLevels(List<EnchantmentInstance> enchantments) {
         int total = 0;
         for (EnchantmentInstance e : enchantments) {
-            total += EnchantCosts.cost(e.enchantment(), e.level());
+            total += EnchantCosts.cost(e.enchantment, e.level);
         }
         return enchantments.isEmpty() ? 0 : Math.max(1, total);
     }
@@ -86,7 +102,7 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
         bookshelves = Math.min(bookshelves, MAX_BOOKSHELVES);
 
         List<Holder<Enchantment>> pool = pool(level, stack);
-        Holder<Enchantment> first = WeightedRandom.getRandomItem(random, pool, e -> e.value().getWeight()).orElse(null);
+        Holder<Enchantment> first = WeightedRandom.getRandomItem(random, pool.stream().map(e -> WeightedEntry.wrap(e, e.value().getWeight())).toList()).map(WeightedEntry.Wrapper::data).orElse(null);
         if (first == null) {
             return NONE;
         }
@@ -111,9 +127,9 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
         }
 
         List<EnchantmentInstance> result = Overcharge.replaceMendingIfOvercharged(stack, picked, pool, random);
-        copies.removeIf(copy -> result.stream().noneMatch(e -> e.enchantment().equals(copy.enchantment())));
+        copies.removeIf(copy -> result.stream().noneMatch(e -> e.enchantment.equals(copy.enchantment())));
         if (stack.is(Items.BOOK) && settings.weak_table_books) {
-            result.replaceAll(e -> new EnchantmentInstance(e.enchantment(), halved(e.level())));
+            result.replaceAll(e -> new EnchantmentInstance(e.enchantment, halved(e.level)));
         }
         return new EnchantingTableOffer(result, copies);
     }
@@ -162,20 +178,20 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
             return;
         }
         EnchantmentInstance copied = valid.get(random.nextInt(valid.size()));
-        EnchantmentInstance existing = picked.stream().filter(e -> e.enchantment().equals(copied.enchantment())).findFirst().orElse(null);
+        EnchantmentInstance existing = picked.stream().filter(e -> e.enchantment.equals(copied.enchantment)).findFirst().orElse(null);
         if (existing != null) {
-            if (existing.level() >= copied.level()) {
+            if (existing.level >= copied.level) {
                 return;
             }
             picked.remove(existing);
-            copies.removeIf(copy -> copy.enchantment().equals(copied.enchantment()));
+            copies.removeIf(copy -> copy.enchantment().equals(copied.enchantment));
         }
         picked.add(copied);
-        copies.add(new Copy(shelf, slot, copied.enchantment(), copied.level()));
+        copies.add(new Copy(shelf, slot, copied.enchantment, copied.level));
     }
 
     private static boolean isValidCopy(Holder<Enchantment> enchantment, ItemStack stack, List<EnchantmentInstance> picked) {
-        return enchantment.value().canEnchant(stack) && picked.stream().allMatch(e -> e.enchantment().equals(enchantment) || Enchantment.areCompatible(e.enchantment(), enchantment));
+        return enchantment.value().canEnchant(stack) && picked.stream().allMatch(e -> e.enchantment.equals(enchantment) || Enchantment.areCompatible(e.enchantment, enchantment));
     }
 
     /** The Enchanted effect adds its level to every enchantment, for free. Only copied level V enchantments are above IV. */
@@ -185,8 +201,8 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
         }
         List<EnchantmentInstance> boosted = new ArrayList<>(enchantments.size());
         for (EnchantmentInstance e : enchantments) {
-            int limit = Math.min(Math.max(e.level(), maxLevelWithoutBook(MechanicSettings.get())), e.enchantment().value().getMaxLevel());
-            boosted.add(new EnchantmentInstance(e.enchantment(), Math.min(e.level() + boost, limit)));
+            int limit = Math.min(Math.max(e.level, maxLevelWithoutBook(MechanicSettings.get())), e.enchantment.value().getMaxLevel());
+            boosted.add(new EnchantmentInstance(e.enchantment, Math.min(e.level + boost, limit)));
         }
         // The boost can push gear over its cap: Overcharged gear never gets Mending
         List<Holder<Enchantment>> pool = registries.lookupOrThrow(Registries.ENCHANTMENT).get(EnchantmentTags.IN_ENCHANTING_TABLE)
@@ -201,7 +217,7 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
         if (plain && MechanicSettings.get().weak_table_books) {
             result.set(IndexedDataComponents.TABLE_BOOK, Unit.INSTANCE);
         }
-        enchantments.forEach(e -> result.enchant(e.enchantment(), e.level()));
+        enchantments.forEach(e -> result.enchant(e.enchantment, e.level));
         return result;
     }
 
