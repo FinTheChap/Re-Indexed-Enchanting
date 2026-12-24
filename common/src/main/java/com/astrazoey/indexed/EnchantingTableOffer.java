@@ -6,7 +6,7 @@ import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
 import com.astrazoey.indexed.registry.IndexedItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.EnchantmentTags;
@@ -179,7 +179,7 @@ public record EnchantingTableOffer(List<EnchantmentInstance> enchantments, List<
     }
 
     /** The Enchanted effect adds its level to every enchantment, for free. Only copied level V enchantments are above IV. */
-    public static List<EnchantmentInstance> boost(RegistryAccess registries, ItemStack stack, List<EnchantmentInstance> enchantments, int boost, RandomSource random) {
+    public static List<EnchantmentInstance> boost(HolderGetter.Provider registries, ItemStack stack, List<EnchantmentInstance> enchantments, int boost, RandomSource random) {
         if (boost <= 0 || enchantments.isEmpty()) {
             return enchantments;
         }

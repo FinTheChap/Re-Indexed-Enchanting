@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.fabric;
 
+import net.minecraft.core.HolderGetter;
 import com.astrazoey.indexed.MechanicSettings;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.compat.DungeonsAndTaverns;
@@ -14,7 +15,6 @@ import net.minecraft.core.HolderSet;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
@@ -65,7 +65,7 @@ public final class IndexedEnchantmentModifications {
         EnchantmentEvents.MODIFY_WITH_LOOKUP.register((key, builder, source, registryLookup) -> modify(key, builder, registryLookup));
     }
 
-    private static void modify(ResourceKey<Enchantment> key, Enchantment.Builder builder, RegistryOps.RegistryInfoLookup registryLookup) {
+    private static void modify(ResourceKey<Enchantment> key, Enchantment.Builder builder, HolderGetter.Provider registryLookup) {
         // Fires for every enchantment from every pack and mod, so Dungeons and Taverns' (optional) ones arrive here too
         if (DungeonsAndTaverns.isDntEnchantment(key)) {
             DungeonsAndTavernsEnchantments.modify(key, builder, registryLookup);

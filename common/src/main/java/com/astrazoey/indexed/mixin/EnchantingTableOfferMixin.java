@@ -8,7 +8,7 @@ import com.astrazoey.indexed.registry.IndexedDataComponents;
 import com.astrazoey.indexed.registry.IndexedItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -129,7 +129,7 @@ public abstract class EnchantingTableOfferMixin {
     }
 
     @Inject(method = "getEnchantmentList", at = @At("HEAD"), cancellable = true)
-    private void indexed$useOffer(RegistryAccess registryAccess, ItemStack stack, int slot, int cost, CallbackInfoReturnable<List<EnchantmentInstance>> cir) {
+    private void indexed$useOffer(HolderGetter.Provider registryAccess, ItemStack stack, int slot, int cost, CallbackInfoReturnable<List<EnchantmentInstance>> cir) {
         if (indexed$isOn()) {
             cir.setReturnValue(this.indexed$offers[slot].enchantments());
         }

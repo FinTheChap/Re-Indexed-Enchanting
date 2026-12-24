@@ -57,14 +57,4 @@ public final class ClientEnchantingPreview {
         }
         return lines;
     }
-
-    /** Replaces vanilla's single clue line with the full result. */
-    public static List<Component> tooltip(ItemStack result, List<Component> vanilla) {
-        if (result.isEmpty()) {
-            return vanilla;
-        }
-        List<Component> lines = describe(result);
-        lines.addAll(vanilla.subList(1, vanilla.size())); // blank line, then the price
-        return lines;
-    }
 }

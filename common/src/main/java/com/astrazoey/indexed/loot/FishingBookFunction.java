@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.loot;
 
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.Fishing;
 import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
@@ -35,6 +36,11 @@ public record FishingBookFunction(int maxLevel) implements LootItemFunction {
 
     public static void init() {
         Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, CommonClass.id("fishing_book"), CODEC);
+    }
+
+    @Override
+    public void validate(ValidationContext context) {
+        // nothing to check
     }
 
     @Override

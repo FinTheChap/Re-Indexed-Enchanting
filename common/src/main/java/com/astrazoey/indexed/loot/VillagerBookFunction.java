@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.loot;
 
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import com.astrazoey.indexed.BiomeVillagers;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
@@ -52,6 +53,11 @@ public record VillagerBookFunction(Optional<HolderSet<Enchantment>> options, int
 
     public static void init() {
         Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, CommonClass.id("villager_book"), CODEC);
+    }
+
+    @Override
+    public void validate(ValidationContext context) {
+        // nothing to check
     }
 
     @Override

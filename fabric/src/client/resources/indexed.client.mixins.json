@@ -6,6 +6,7 @@
   "client": [
     "AnvilScreenMixin",
     "EnchantingTableParticlesMixin",
+    "EnchantmentOptionButtonMixin",
     "EnchantmentScreenMixin",
     "ItemToolTipMixin"
   ],

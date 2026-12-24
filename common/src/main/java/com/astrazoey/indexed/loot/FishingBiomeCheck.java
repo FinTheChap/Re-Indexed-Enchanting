@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.loot;
 
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.Fishing;
 import com.mojang.serialization.Codec;
@@ -18,6 +19,16 @@ public record FishingBiomeCheck(String biome) implements LootItemCondition {
 
     public static void init() {
         Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, CommonClass.id("fishing_biome"), CODEC);
+    }
+
+    @Override
+    public Boolean constantValue(ConstantConditionEvaluationContext context) {
+        return null; // depends on where the bobber is
+    }
+
+    @Override
+    public void validate(ValidationContext context) {
+        // nothing to check
     }
 
     @Override

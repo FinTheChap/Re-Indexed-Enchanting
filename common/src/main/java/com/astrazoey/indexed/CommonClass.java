@@ -18,12 +18,12 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.storage.loot.LootTable;
 import org.jetbrains.annotations.NotNull;
@@ -72,7 +72,6 @@ public class CommonClass {
         IndexedParticles.init();
 
         //Anvil repairs
-        AnvilRepair.registerDispenserBehavior();
 
         //Ores Drop Experience
         SetOreExperience.set(Blocks.COPPER_ORE, UniformInt.of(1, 3));
@@ -103,13 +102,13 @@ public class CommonClass {
 
     //Blocks
     public static final Block CRYSTAL_GLOBE = new CrystalGlobeBlock(BlockBehaviour.Properties.of().
-            mapColor(DyeColor.MAGENTA).
+            mapColor(MapColor.COLOR_MAGENTA).
             forceSolidOn().
             forceSolidOn().
             strength(1.5f).
             destroyTime(1.5f).
             lightLevel(CrystalGlobeBlock.STATE_TO_LUMINANCE).
-            sound(SoundType.AMETHYST).
+            sound(BlockSoundSets.AMETHYST_BLOCK).
             noOcclusion()
             .setId(ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("indexed", "crystal_globe")))
     );

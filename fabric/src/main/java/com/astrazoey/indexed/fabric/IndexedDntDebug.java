@@ -140,7 +140,9 @@ final class IndexedDntDebug {
             tableRolls(ctx, level, registry, rolls);
             if (!dnt.isEmpty()) {
                 lootRolls(ctx, level, registry, dnt, rolls);
-                enchantCommand(ctx, level, dnt);
+                // commands started inside a command only run after it, so wait for the next tick
+                var server = level.getServer();
+                server.schedule(server.wrapRunnable(() -> enchantCommand(ctx, level, dnt)));
                 anvil(ctx, level, registry);
                 overchargedRepair(ctx, level, registry);
             }
@@ -306,7 +308,8 @@ final class IndexedDntDebug {
     private static void enchantCommand(CommandContext<CommandSourceStack> ctx, ServerLevel level, List<Holder<Enchantment>> dnt) {
         FakePlayer player = FakePlayer.get(level);
         CommandSourceStack source = ctx.getSource().withEntity(player).withSuppressedOutput();
-        var dispatcher = level.getServer().getCommands().getDispatcher();
+        var commands = level.getServer().getCommands();
+        int[] result = new int[1];
         int mismatches = 0;
         say(ctx, "== /enchant @s <id> <level> on a fresh supported item (ok = applied, rejected = refused)");
         for (Holder<Enchantment> h : dnt) {
@@ -315,12 +318,9 @@ final class IndexedDntDebug {
             StringBuilder sb = new StringBuilder(name(h) + " on " + BuiltInRegistries.ITEM.getKey(item) + " (max " + max + "):");
             for (int lvl : new int[]{1, max, 5, max + 1}) {
                 player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(item));
-                boolean ok;
-                try {
-                    ok = dispatcher.execute("enchant @s " + name(h) + " " + lvl, source) > 0;
-                } catch (CommandSyntaxException e) {
-                    ok = false;
-                }
+                result[0] = 0;
+                commands.performPrefixedCommand(source.withCallback((success, value) -> result[0] = value), "enchant @s " + name(h) + " " + lvl);
+                boolean ok = result[0] > 0;
                 boolean expected = lvl <= max;
                 if (ok != expected) mismatches++;
                 sb.append(" ").append(lvl).append("=").append(ok ? "ok" : "rejected");

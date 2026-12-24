@@ -114,7 +114,7 @@ final class DungeonsAndTavernsEnchantments {
     private DungeonsAndTavernsEnchantments() {
     }
 
-    static void modify(ResourceKey<Enchantment> key, Enchantment.Builder builder, RegistryOps.RegistryInfoLookup registryLookup) {
+    static void modify(ResourceKey<Enchantment> key, Enchantment.Builder builder, HolderGetter.Provider registryLookup) {
         Plan plan = PLANS.get(key);
         if (plan == null || !CommonClass.getConfig().isEnableDntCompat()) {
             return;

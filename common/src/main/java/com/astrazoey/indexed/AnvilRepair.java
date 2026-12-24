@@ -1,12 +1,12 @@
 package com.astrazoey.indexed;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.dispenser.BlockSource;
-import net.minecraft.core.dispenser.OptionalDispenseItemBehavior;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AnvilBlock;
 import net.minecraft.world.level.block.Block;
@@ -36,22 +36,31 @@ public final class AnvilRepair {
         return true;
     }
 
-    public static void registerDispenserBehavior() {
-        DispenserBlock.registerBehavior(Items.IRON_BLOCK, new OptionalDispenseItemBehavior() {
-            @Override
-            protected ItemStack execute(BlockSource source, ItemStack stack) {
-                BlockPos target = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
-                BlockState state = source.level().getBlockState(target);
-                if (!MechanicSettings.get().anvil_block_repair || !(state.getBlock() instanceof AnvilBlock)) {
-                    setSuccess(true);
-                    return super.execute(source, stack); // vanilla: drop the item
-                }
-                setSuccess(repair(source.level(), target));
-                if (isSuccess()) {
-                    stack.shrink(1);
-                }
-                return stack;
+    /** Tried before an iron block's normal dispenser behaviour. Steps aside unless the dispenser faces an anvil. */
+    public static final class DispenserRepair implements DispenseBehavior {
+        public static final DispenserRepair INSTANCE = new DispenserRepair();
+        // Never saved: DispenserBlockMixin adds it in code
+        private static final MapCodec<DispenserRepair> CODEC = MapCodec.unit(INSTANCE);
+
+        private DispenserRepair() {
+        }
+
+        @Override
+        public DispenseResult execute(BlockSource source, ItemStack stack) {
+            BlockPos target = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
+            if (!MechanicSettings.get().anvil_block_repair || !(source.level().getBlockState(target).getBlock() instanceof AnvilBlock)) {
+                return DispenseResult.failure();
             }
-        });
+            if (!repair(source.level(), target)) {
+                return DispenseResult.stoppingFailure(); // undamaged anvil: keep the iron block
+            }
+            stack.shrink(1);
+            return DispenseResult.success(stack);
+        }
+
+        @Override
+        public MapCodec<DispenserRepair> codec() {
+            return CODEC;
+        }
     }
 }

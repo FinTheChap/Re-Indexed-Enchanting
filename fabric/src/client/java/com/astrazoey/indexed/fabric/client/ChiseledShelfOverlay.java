@@ -2,7 +2,6 @@ package com.astrazoey.indexed.fabric.client;
 
 import com.astrazoey.indexed.MechanicSettings;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -18,7 +17,7 @@ import java.util.List;
 public class ChiseledShelfOverlay implements HudElement {
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         ItemStack book = lookedAtBook(minecraft);
         if (!MechanicSettings.get().shelf_overlay || book.isEmpty()) {

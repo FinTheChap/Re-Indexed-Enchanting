@@ -25,6 +25,7 @@
     "ZombieGearMixin",
     "SkeletonGearMixin",
     "PiglinGearMixin",
+    "DispenserBlockMixin",
     "DropChancesMixin",
     "GrindstoneMenuMixin",
     "GrindstoneResultSlotMixin",

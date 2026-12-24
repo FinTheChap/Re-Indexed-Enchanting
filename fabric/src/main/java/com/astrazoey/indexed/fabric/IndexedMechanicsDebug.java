@@ -1,5 +1,8 @@
 package com.astrazoey.indexed.fabric;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.level.block.DispenserBlock;
 import com.astrazoey.indexed.Fishing;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -359,7 +362,25 @@ final class IndexedMechanicsDebug {
         check("second block", Blocks.ANVIL.defaultBlockState().setValue(AnvilBlock.FACING, Direction.WEST), level.getBlockState(pos));
         level.getBlockState(pos).useItemOn(iron, level, player, InteractionHand.MAIN_HAND, hit);
         check("iron blocks left (undamaged anvil uses none)", 1, iron.getCount());
-        level.removeBlock(pos, false);
+        level.setBlockAndUpdate(pos, Blocks.DAMAGED_ANVIL.defaultBlockState().setValue(AnvilBlock.FACING, Direction.WEST));
+        BlockPos dispenserPos = pos.west();
+        level.setBlockAndUpdate(dispenserPos, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.EAST));
+        DispenserBlockEntity dispenser = (DispenserBlockEntity) level.getBlockEntity(dispenserPos);
+        dispenser.setItem(0, new ItemStack(Items.IRON_BLOCK, 4));
+        AABB area = new AABB(pos).inflate(3);
+        List<String> steps = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            if (i == 3) {
+                level.removeBlock(pos, false); // nothing to repair: the block is dropped as usual
+            }
+            level.getBlockState(dispenserPos).tick(level, dispenserPos, level.getRandom());
+            steps.add(BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).getPath() + " " + dispenser.getItem(0).getCount()
+                    + " " + level.getEntitiesOfClass(ItemEntity.class, area).size());
+        }
+        check("dispenser: block, iron left, dropped", List.of("chipped_anvil 3 0", "anvil 2 0", "anvil 2 0", "air 1 1"), steps);
+        level.getEntitiesOfClass(ItemEntity.class, area).forEach(Entity::discard);
+        dispenser.setItem(0, ItemStack.EMPTY);
+        level.removeBlock(dispenserPos, false);
         level.removeBlock(pos.below(), false);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
@@ -1006,7 +1027,7 @@ final class IndexedMechanicsDebug {
         BlockPos pos = new BlockPos(8, 230, 8);
         var area = new AABB(pos).inflate(3);
         level.getEntitiesOfClass(ExperienceOrb.class, area).forEach(Entity::discard);
-        state.spawnAfterBreak(level, pos, tool, true);
+        state.spawnAfterBreak(level, pos, tool, true, null);
         int xp = collectXp(area);
         return xp;
     }

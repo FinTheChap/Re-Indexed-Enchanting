@@ -27,7 +27,7 @@ class AnvilScreenMixin {
         return slot;
     }
 
-    @Redirect(method = "extractLabels(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"))
+    @Redirect(method = "extractLabels(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"))
     private void indexed$renderCost(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int color) {
         EnchantabilityConfig config = ClientEnchantingConfigHolder.get(indexed$itemStack.getItem());
         if (MaxEnchantingSlots.getEnchantType(indexed$itemStack) != null && config.getMaxEnchantingSlots() < MaxEnchantingSlots.getCurrent(indexed$itemStack)) {

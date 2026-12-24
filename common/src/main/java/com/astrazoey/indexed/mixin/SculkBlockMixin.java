@@ -1,5 +1,6 @@
 package com.astrazoey.indexed.mixin;
 
+import net.minecraft.world.entity.Entity;
 import com.astrazoey.indexed.MechanicSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -50,9 +51,9 @@ public abstract class SculkBlockMixin extends DropExperienceBlock {
     }
 
     @Override
-    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience) {
+    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience, Entity breaker) {
         if (!MechanicSettings.get().natural_sculk_xp) {
-            super.spawnAfterBreak(state, level, pos, tool, dropExperience);
+            super.spawnAfterBreak(state, level, pos, tool, dropExperience, breaker);
         } else if (dropExperience && !state.getValue(indexed$PLACED)) {
             this.popExperience(level, pos, Math.max(1, EnchantmentHelper.processBlockExperience(level, tool, 1)));
         }

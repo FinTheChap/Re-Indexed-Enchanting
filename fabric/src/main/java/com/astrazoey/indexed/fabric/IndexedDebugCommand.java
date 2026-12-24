@@ -1,11 +1,12 @@
 package com.astrazoey.indexed.fabric;
 
+import net.minecraft.commands.CommandPermissionLevels;
 import com.astrazoey.indexed.CommonClass;
 import com.astrazoey.indexed.IndexedConfig;
 import com.astrazoey.indexed.MaxEnchantingSlots;
 import com.astrazoey.indexed.Overcharge;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.commands.CommandSourceStack;
@@ -70,24 +71,24 @@ public final class IndexedDebugCommand {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("indexeddebug").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+        dispatcher.register(Commands.literal("indexeddebug").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("fortune")
                         .executes(ctx -> fortune(ctx, 10000))
-                        .then(Commands.argument("breaks", IntegerArgumentType.integer(1, 1000000)).executes(ctx -> fortune(ctx, IntegerArgumentType.getInteger(ctx, "breaks")))))
+                        .then(Commands.argument("breaks", IntegerArgument.integer(1, 1000000)).executes(ctx -> fortune(ctx, IntegerArgument.getInteger(ctx, "breaks")))))
                 .then(Commands.literal("mending").executes(IndexedDebugCommand::mending))
                 .then(Commands.literal("xp").executes(IndexedDebugCommand::xp))
                 .then(Commands.literal("overcharge")
                         .executes(ctx -> overcharge(ctx, 20000))
-                        .then(Commands.argument("rolls", IntegerArgumentType.integer(1, 1000000)).executes(ctx -> overcharge(ctx, IntegerArgumentType.getInteger(ctx, "rolls")))))
+                        .then(Commands.argument("rolls", IntegerArgument.integer(1, 1000000)).executes(ctx -> overcharge(ctx, IntegerArgument.getInteger(ctx, "rolls")))))
                 .then(Commands.literal("lootsim")
                         .executes(ctx -> IndexedLootDebug.run(ctx, 1000))
-                        .then(Commands.argument("chests", IntegerArgumentType.integer(1, 100000)).executes(ctx -> IndexedLootDebug.run(ctx, IntegerArgumentType.getInteger(ctx, "chests")))))
+                        .then(Commands.argument("chests", IntegerArgument.integer(1, 100000)).executes(ctx -> IndexedLootDebug.run(ctx, IntegerArgument.getInteger(ctx, "chests")))))
                 .then(Commands.literal("mechanics").executes(IndexedMechanicsDebug::run))
                 .then(Commands.literal("switches").executes(IndexedMechanicsDebug::runSwitches))
                 .then(Commands.literal("biomes").executes(IndexedMechanicsDebug::runBiomes))
                 .then(Commands.literal("dnt")
                         .executes(ctx -> IndexedDntDebug.run(ctx, 2000))
-                        .then(Commands.argument("rolls", IntegerArgumentType.integer(1, 1000000)).executes(ctx -> IndexedDntDebug.run(ctx, IntegerArgumentType.getInteger(ctx, "rolls"))))));
+                        .then(Commands.argument("rolls", IntegerArgument.integer(1, 1000000)).executes(ctx -> IndexedDntDebug.run(ctx, IntegerArgument.getInteger(ctx, "rolls"))))));
     }
 
     private static void say(CommandContext<CommandSourceStack> ctx, String text) {

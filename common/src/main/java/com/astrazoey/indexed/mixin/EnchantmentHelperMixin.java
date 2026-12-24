@@ -20,7 +20,7 @@ import java.util.stream.Stream;
 import net.minecraft.advancements.triggers.EnchantedItemTrigger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
@@ -145,7 +145,7 @@ class TakeEnchantment {
     private RandomSource random;
 
     @Shadow
-    private List<EnchantmentInstance> getEnchantmentList(RegistryAccess registryAccess, ItemStack stack, int slot, int cost) {
+    private List<EnchantmentInstance> getEnchantmentList(HolderGetter.Provider registryAccess, ItemStack stack, int slot, int cost) {
         throw new AssertionError();
     }
 
@@ -175,8 +175,8 @@ class TakeEnchantment {
     }
 
     //Take Enchanted Status Effect Into Account
-    @Redirect(method = "lambda$clickMenuButton$0(Lnet/minecraft/world/item/ItemStack;ILnet/minecraft/world/entity/player/Player;ILnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/EnchantmentMenu;getEnchantmentList(Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/item/ItemStack;II)Ljava/util/List;"))
-    public List<EnchantmentInstance> enchantedStatusEffect(EnchantmentMenu instance, RegistryAccess registryAccess, ItemStack stack, int slot, int cost) {
+    @Redirect(method = "lambda$clickMenuButton$0(Lnet/minecraft/world/item/ItemStack;ILnet/minecraft/world/entity/player/Player;ILnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/EnchantmentMenu;getEnchantmentList(Lnet/minecraft/core/HolderGetter$Provider;Lnet/minecraft/world/item/ItemStack;II)Ljava/util/List;"))
+    public List<EnchantmentInstance> enchantedStatusEffect(EnchantmentMenu instance, HolderGetter.Provider registryAccess, ItemStack stack, int slot, int cost) {
         return EnchantingTableOffer.boost(registryAccess, stack, getEnchantmentList(registryAccess, stack, slot, cost), effectLevel.get(), this.random);
     }
 
