@@ -6,15 +6,13 @@ import com.astrazoey.indexed.compat.DungeonsAndTaverns;
 import com.astrazoey.indexed.mixin.EnchantmentBuilderAccessor;
 import com.astrazoey.indexed.registry.IndexedEnchantmentComponents;
 import net.fabricmc.fabric.api.item.v1.EnchantmentEvents;
-import net.minecraft.advancements.predicates.DamageSourcePredicate;
-import net.minecraft.advancements.predicates.TagPredicate;
-import net.minecraft.advancements.predicates.entity.EntityPredicate;
-import net.minecraft.core.Holder;
+import net.minecraft.advancements.criterion.DamageSourcePredicate;
+import net.minecraft.advancements.criterion.TagPredicate;
+import net.minecraft.advancements.criterion.EntityPredicate;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
@@ -62,13 +60,13 @@ public final class IndexedEnchantmentModifications {
     }
 
     public static void register() {
-        EnchantmentEvents.MODIFY_WITH_LOOKUP.register((key, builder, source, registryLookup) -> modify(key, builder, registryLookup));
+        EnchantmentEvents.MODIFY.register((key, builder, source) -> modify(key, builder));
     }
 
-    private static void modify(ResourceKey<Enchantment> key, Enchantment.Builder builder, RegistryOps.RegistryInfoLookup registryLookup) {
+    private static void modify(ResourceKey<Enchantment> key, Enchantment.Builder builder) {
         // Fires for every enchantment from every pack and mod, so Dungeons and Taverns' (optional) ones arrive here too
         if (DungeonsAndTaverns.isDntEnchantment(key)) {
-            DungeonsAndTavernsEnchantments.modify(key, builder, registryLookup);
+            DungeonsAndTavernsEnchantments.modify(key, builder, CommonClass.LOADING_REGISTRIES.get());
             return;
         }
 
@@ -142,8 +140,8 @@ public final class IndexedEnchantmentModifications {
                 clearEffects(accessor);
                 accessor.indexed$invokeGetEffectsList(EnchantmentEffectComponents.DAMAGE_PROTECTION).add(new ConditionalEffect<>(
                         new AddValue(LevelBasedValue.perLevel(0.5F, 0.5F)),
-                        Optional.of(Holder.direct(DamageSourceCondition.hasDamageSource(DamageSourcePredicate.Builder.damageType()
-                                .tag(TagPredicate.isNot(registryLookup.lookup(Registries.DAMAGE_TYPE).orElseThrow(), DamageTypeTags.BYPASSES_INVULNERABILITY))).build()))));
+                        Optional.of(DamageSourceCondition.hasDamageSource(DamageSourcePredicate.Builder.damageType()
+                                .tag(TagPredicate.isNot(DamageTypeTags.BYPASSES_INVULNERABILITY))).build())));
             }
             clearExclusiveEnchantments(builder);
         } else if (Enchantments.PUNCH.equals(key)) {
@@ -152,10 +150,10 @@ public final class IndexedEnchantmentModifications {
                 clearEffects(accessor);
                 accessor.indexed$invokeGetEffectsList(EnchantmentEffectComponents.KNOCKBACK).add(new ConditionalEffect<>(
                         new AddValue(LevelBasedValue.perLevel(0.75F)),
-                        Optional.of(Holder.direct(LootItemEntityPropertyCondition.hasProperties(
+                        Optional.of(LootItemEntityPropertyCondition.hasProperties(
                                 LootContext.EntityTarget.DIRECT_ATTACKER,
-                                EntityPredicate.Builder.entity().of(registryLookup.lookup(Registries.ENTITY_TYPE).orElseThrow(), EntityTypeTags.ARROWS).build()
-                        ).build()))));
+                                EntityPredicate.Builder.entity().of(CommonClass.LOADING_REGISTRIES.get().getter(Registries.ENTITY_TYPE).orElseThrow(), EntityTypeTags.ARROWS).build()
+                        ).build())));
             }
             clearExclusiveEnchantments(builder);
         } else if (Enchantments.QUICK_CHARGE.equals(key)) {

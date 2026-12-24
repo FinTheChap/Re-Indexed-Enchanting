@@ -43,24 +43,7 @@ public class TagGroupLoaderMixin {
             }
         }
 
-        // Librarian books: Indexed's biome trades replace vanilla's (other mods' trades stay)
         boolean villagerNerfs = CommonClass.getConfig().isEnableVillagerNerfs();
-        if (this.directory.equals(Registries.tagsDirPath(Registries.VILLAGER_TRADE)) && villagerNerfs) {
-            original.forEach((tag, entries) -> {
-                if (tag.getNamespace().equals("minecraft") && tag.getPath().startsWith("librarian/")) {
-                    entries.removeIf(entry -> entry.entry().toString().matches("minecraft:librarian/.*enchanted_book"));
-                    String trade = switch (tag.getPath()) {
-                        case "librarian/level_2" -> "librarian/2/biome_book";
-                        case "librarian/level_4" -> "librarian/4/random_book";
-                        case "librarian/level_5" -> "librarian/5/biome_book";
-                        default -> null;
-                    };
-                    if (trade != null) {
-                        entries.add(new TagLoader.EntryWithSource(TagEntry.element(CommonClass.id(trade)), Constants.MOD_NAME));
-                    }
-                }
-            });
-        }
         // Without them, books don't list the biomes that sell them
         if (this.directory.equals(Registries.tagsDirPath(Registries.ENCHANTMENT)) && !villagerNerfs) {
             IndexedEnchantmentTags.VILLAGER_BIOMES.forEach(biome -> original.remove(IndexedEnchantmentTags.biomeTrades(biome).location()));

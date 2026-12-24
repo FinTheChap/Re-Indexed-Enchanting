@@ -2,7 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.astrazoey.indexed.mixin",
-  "compatibilityLevel": "JAVA_25",
+  "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AnvilBlockMixin",
     "AnvilScreenHandlerMixin",
@@ -45,9 +45,13 @@
     "OreDropsMixin",
     "PersistentProjectileEntityMixin",
     "PlayerEntityMixin",
+    "PotionBrewingMixin",
+    "RegistryDataLoaderMixin",
     "RiptideChannelingMixin",
     "RiptideMixin",
     "TagGroupLoaderMixin",
+    "VanillaBookTradesMixin",
+    "VillagerBooksMixin",
     "VillagerTypeMixin",
     "TakeEnchantment"
   ],

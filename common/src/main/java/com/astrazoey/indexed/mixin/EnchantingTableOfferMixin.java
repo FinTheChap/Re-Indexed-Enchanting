@@ -7,7 +7,6 @@ import com.astrazoey.indexed.network.EnchantingPreviewS2CPayload;
 import com.astrazoey.indexed.registry.IndexedDataComponents;
 import com.astrazoey.indexed.registry.IndexedItems;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
@@ -45,7 +44,7 @@ import java.util.List;
 public abstract class EnchantingTableOfferMixin {
 
     @Unique
-    private static final String CLICK_LAMBDA = "lambda$clickMenuButton$0(Lnet/minecraft/world/item/ItemStack;ILnet/minecraft/world/entity/player/Player;ILnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V";
+    private static final String CLICK_LAMBDA = "method_17410" /* clickMenuButton's lambda */;
 
     @Shadow @Final private Container enchantSlots;
     @Shadow @Final private ContainerLevelAccess access;
@@ -136,7 +135,7 @@ public abstract class EnchantingTableOfferMixin {
     }
 
     /** Lapis and levels paid: a tenth of the required levels, rounded up. */
-    @ModifyVariable(method = "clickMenuButton", at = @At("STORE"), name = "enchantmentCost")
+    @ModifyVariable(method = "clickMenuButton", at = @At("STORE"), index = 5)
     private int indexed$payTenth(int enchantmentCost) {
         return !indexed$isOn() ? enchantmentCost : Math.ceilDiv(this.costs[enchantmentCost - 1], 10);
     }

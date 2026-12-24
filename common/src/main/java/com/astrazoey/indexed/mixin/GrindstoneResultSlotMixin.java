@@ -22,7 +22,7 @@ public class GrindstoneResultSlotMixin {
 
     @Shadow
     @Final
-    GrindstoneMenu this$0;
+    GrindstoneMenu field_16780; // the enclosing menu
 
     @Unique
     private int indexed$xpPerLevel;
@@ -37,7 +37,7 @@ public class GrindstoneResultSlotMixin {
         if (!MechanicSettings.get().new_grindstone) {
             return;
         }
-        cir.setReturnValue(indexed$xp(this.this$0.getSlot(0).getItem()) + indexed$xp(this.this$0.getSlot(1).getItem()));
+        cir.setReturnValue(indexed$xp(this.field_16780.getSlot(0).getItem()) + indexed$xp(this.field_16780.getSlot(1).getItem()));
     }
 
     @Unique

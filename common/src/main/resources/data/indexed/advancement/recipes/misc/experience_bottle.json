@@ -27,7 +27,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipes": "indexed:experience_bottle"
+        "recipe": "indexed:experience_bottle"
       }
     }
   },

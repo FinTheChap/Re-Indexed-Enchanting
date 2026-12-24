@@ -2,10 +2,8 @@ package com.astrazoey.indexed.criterion;
 
 
 import com.mojang.serialization.Codec;
-import net.minecraft.advancements.triggers.*;
-import net.minecraft.core.Holder;
-import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
-import net.minecraft.advancements.triggers.SimpleCriterionTrigger;
+import net.minecraft.advancements.criterion.*;
+import net.minecraft.advancements.criterion.SimpleCriterionTrigger;
 import net.minecraft.server.level.ServerPlayer;
 import java.util.Optional;
 
@@ -20,12 +18,12 @@ public class EnchantedCriterion extends SimpleCriterionTrigger<EnchantedCriterio
         trigger(player, Conditions::requirementsMet);
     }
 
-    public record Conditions(Optional<Holder<LootItemCondition>> playerPredicate) implements SimpleCriterionTrigger.SimpleInstance {
-        public static Codec<EnchantedCriterion.Conditions> CODEC = LootItemCondition.CODEC.optionalFieldOf("player")
+    public record Conditions(Optional<ContextAwarePredicate> playerPredicate) implements SimpleCriterionTrigger.SimpleInstance {
+        public static Codec<EnchantedCriterion.Conditions> CODEC = EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player")
                 .xmap(Conditions::new, Conditions::player).codec();
 
         @Override
-        public Optional<Holder<LootItemCondition>> player() {
+        public Optional<ContextAwarePredicate> player() {
             return playerPredicate;
         }
 

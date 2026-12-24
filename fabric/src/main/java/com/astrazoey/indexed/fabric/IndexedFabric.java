@@ -6,7 +6,7 @@ import com.astrazoey.indexed.Constants;
 import com.astrazoey.indexed.network.ConfigS2CPayload;
 import com.astrazoey.indexed.network.EnchantingPreviewS2CPayload;
 import com.astrazoey.indexed.registry.IndexedItems;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.fabricmc.api.ModInitializer;
@@ -31,7 +31,6 @@ import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.entries.NestedLootTable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.storage.loot.LootTable;
 
@@ -42,12 +41,12 @@ public class IndexedFabric implements ModInitializer {
         CommonClass.init();
 
         // Creative tab entries
-        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(output -> {
-            output.insertAfter(Items.ENCHANTING_TABLE, new ItemStack(CommonClass.CRYSTAL_GLOBE.asItem()));
+        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(output -> {
+            output.addAfter(Items.ENCHANTING_TABLE, new ItemStack(CommonClass.CRYSTAL_GLOBE.asItem()));
         });
-        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
-            output.insertAfter(Items.BOOK, new ItemStack(IndexedItems.GOLD_BOUND_BOOK));
-            output.insertAfter(Items.LAPIS_LAZULI, new ItemStack(IndexedItems.VITALIS));
+        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
+            output.addAfter(Items.BOOK, new ItemStack(IndexedItems.GOLD_BOUND_BOOK));
+            output.addAfter(Items.LAPIS_LAZULI, new ItemStack(IndexedItems.VITALIS));
         });
 
         // Vanilla enchantment changes (level V, exclusivity, rarity, nerfs)
@@ -112,8 +111,8 @@ public class IndexedFabric implements ModInitializer {
         }
 
         // Config sync networking
-        PayloadTypeRegistry.clientboundPlay().register(ConfigS2CPayload.ID, ConfigS2CPayload.CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(EnchantingPreviewS2CPayload.ID, EnchantingPreviewS2CPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(ConfigS2CPayload.ID, ConfigS2CPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(EnchantingPreviewS2CPayload.ID, EnchantingPreviewS2CPayload.CODEC);
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayer player = handler.player;
@@ -145,9 +144,8 @@ public class IndexedFabric implements ModInitializer {
     }
 
     private static void addLootTable(LootTable.Builder tableBuilder, HolderLookup.Provider registries, ResourceKey<LootTable> lootTableKey) {
-        var lootTableHolder = registries.lookupOrThrow(Registries.LOOT_TABLE).getOrThrow(lootTableKey);
         LootPool.Builder poolBuilder = LootPool.lootPool()
-                .add(NestedLootTable.lootTableReference(lootTableHolder));
+                .add(NestedLootTable.lootTableReference(lootTableKey));
         tableBuilder.pool(poolBuilder.build());
     }
 

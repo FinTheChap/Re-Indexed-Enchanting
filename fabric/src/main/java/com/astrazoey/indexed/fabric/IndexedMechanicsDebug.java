@@ -44,14 +44,13 @@ import net.minecraft.world.level.block.EnchantingTableBlock;
 import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 
 import com.astrazoey.indexed.registry.IndexedEnchantmentTags;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.npc.villager.VillagerType;
 import net.minecraft.world.item.trading.MerchantOffer;
 
 import com.astrazoey.indexed.CommonClass;
-import net.minecraft.core.Direction;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -73,7 +72,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.item.crafting.BrewingInput;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
@@ -248,19 +246,21 @@ final class IndexedMechanicsDebug {
         collectXp(new AABB(water).inflate(8));
 
         boolean night = level.isDarkOutside() && !level.environmentAttributes().getDimensionValue(net.minecraft.world.attribute.EnvironmentAttributes.MONSTERS_BURN);
-        check("night_xp" + (night ? "" : " (day)"), settings.night_xp && night ? 5 * settings.night_xp_multiplier : 5, spawnXp(EntityTypes.ZOMBIE, EntitySpawnReason.NATURAL, 250));
+        check("night_xp" + (night ? "" : " (day)"), settings.night_xp && night ? 5 * settings.night_xp_multiplier : 5, spawnXp(EntityType.ZOMBIE, EntitySpawnReason.NATURAL, 250));
         check("natural_sculk_xp", settings.natural_sculk_xp ? 1 : 0, sculkXp(Blocks.SCULK.defaultBlockState(), stack(Items.DIAMOND_HOE, Enchantments.SILK_TOUCH, 1)));
-        for (String recipe : new String[]{"experience_bottle", "experience_bottle_brewing", "netherite_scrap"}) {
+        for (String recipe : new String[]{"experience_bottle", "netherite_scrap"}) {
             check("recipe " + recipe, settings.isRecipeOn(recipe.startsWith("exp") ? "xp_bottle_recipes" : "netherite_scrap_recipe"),
                     level.recipeAccess().byKey(ResourceKey.create(Registries.RECIPE, CommonClass.id(recipe))).isPresent());
         }
+
+        check("recipe brewing", settings.xp_bottle_recipes, level.potionBrewing().hasMix(PotionContents.createItemStack(Items.SPLASH_POTION, Potions.AWKWARD), new ItemStack(Items.SCULK)));
 
         int trims = 0;
         for (int i = 0; i < 400; i++) {
             if (com.astrazoey.indexed.MobGear.maybeTrim(new ItemStack(Items.IRON_HELMET), level.registryAccess(), level.getRandom()).has(DataComponents.TRIM)) trims++;
         }
         check("varied_mob_gear", settings.varied_mob_gear && settings.armor_trim_chance > 0, trims > 0);
-        check("higher_drop_chance", startup.higher_drop_chance ? startup.mob_drop_chance / 100F : 0.085F, EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND).getDropChances().byEquipment(EquipmentSlot.HEAD));
+        check("higher_drop_chance", startup.higher_drop_chance ? startup.mob_drop_chance / 100F : 0.085F, EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND).getDropChances().byEquipment(EquipmentSlot.HEAD));
         ItemStack helmet = new ItemStack(Items.CHAINMAIL_HELMET);
         check("chainmail_bonus", startup.chainmail_bonus ? 3 : 2, (int) helmet.get(DataComponents.ATTRIBUTE_MODIFIERS).compute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 0, EquipmentSlot.HEAD));
         check("blast_protection_change", settings.blast_protection_change, registry.getOrThrow(Enchantments.BLAST_PROTECTION).value().getEffects(EnchantmentEffectComponents.ATTRIBUTES).isEmpty());
@@ -546,9 +546,7 @@ final class IndexedMechanicsDebug {
                 got.append(item == null ? "no gear" : rolls(item, 300).stream().flatMap(o -> o.enchantments().stream())
                         .filter(e -> e.enchantment().equals(enchantment)).mapToInt(EnchantmentInstance::level).max().orElse(0)).append(' ');
             }
-            // Elytra can only roll Unbreaking, which D&T doesn't allow together with Wax Wings
-            int onGear = name.equals("wax_wings") ? 0 : max;
-            check(name + " copied to " + gear + "/book/Gilded Book", (gear == null ? "no gear" : onGear) + " 0 0", got.toString().trim());
+            check(name + " copied to " + gear + "/book/Gilded Book", (gear == null ? "no gear" : max) + " 0 0", got.toString().trim());
 
             // Every use costs a level, until the book is gone
             BlockPos shelfPos = BlockPos.betweenClosedStream(TABLE.offset(-3, 0, -3), TABLE.offset(3, 2, 3)).map(BlockPos::immutable)
@@ -594,7 +592,7 @@ final class IndexedMechanicsDebug {
     }
 
     private static Villager villager(ResourceKey<VillagerType> type, ResourceKey<VillagerProfession> profession) {
-        Villager villager = new Villager(EntityTypes.VILLAGER, level);
+        Villager villager = new Villager(EntityType.VILLAGER, level);
         villager.setPos(8.5, 200, 8.5);
         villager.setNoAi(true);
         villager.setVillagerData(villager.getVillagerData().withType(level.registryAccess(), type).withProfession(level.registryAccess(), profession));
@@ -890,9 +888,9 @@ final class IndexedMechanicsDebug {
         BlockPos pos = new BlockPos(8, 200, 8);
         for (String[] expected : new String[][]{{"desert_canyon", "desert"}, {"amethyst_rainforest", "jungle"}, {"orchid_swamp", "swamp"}, {"alpine_grove", "snow"}, {"lavender_valley", "plains"}}) {
             setBiome(pos, "terralith:" + expected[0]);
-            Villager villager = new Villager(EntityTypes.VILLAGER, level);
+            Villager villager = new Villager(EntityType.VILLAGER, level);
             villager.setPos(8.5, 200, 8.5);
-            villager.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.NATURAL, null);
+            villager.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.COMMAND, null);
             check("villager spawned in " + expected[0], expected[1], villager.getVillagerData().type().unwrapKey().orElseThrow().identifier().getPath());
             check("fishing in " + expected[0], expected[1], Fishing.biome(level.getBiome(pos)));
             var sold = registry.getOrThrow(com.astrazoey.indexed.registry.IndexedEnchantmentTags.biomeTrades(expected[1]));
@@ -1023,7 +1021,7 @@ final class IndexedMechanicsDebug {
         check("placed sculk is sculk", true, placed.is(Blocks.SCULK));
         check("placed sculk XP without/with Silk Touch", "0/0", sculkXp(placed, hoe) + "/" + sculkXp(placed, silk));
         var saved = new net.minecraft.nbt.CompoundTag();
-        saved.putString("id", "minecraft:sculk");
+        saved.putString("Name", "minecraft:sculk");
         check("sculk saved before this change counts as natural", natural, net.minecraft.world.level.block.state.BlockState.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow());
         level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
@@ -1031,11 +1029,12 @@ final class IndexedMechanicsDebug {
         List<ItemStack> grid = new ArrayList<>(java.util.Collections.nCopies(8, new ItemStack(Items.SCULK)));
         grid.add(new ItemStack(Items.GLASS_BOTTLE));
         CraftingInput crafting = CraftingInput.of(3, 3, grid);
-        check("8 sculk + glass bottle", "1 minecraft:experience_bottle", level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, crafting, level).map(r -> r.value().assemble(crafting).toString()).orElse("nothing"));
+        check("8 sculk + glass bottle", "1 minecraft:experience_bottle", level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, crafting, level).map(r -> r.value().assemble(crafting, level.registryAccess()).toString()).orElse("nothing"));
         for (Item bottle : new Item[]{Items.SPLASH_POTION, Items.POTION}) {
-            BrewingInput brewing = new BrewingInput(PotionContents.createItemStack(bottle, Potions.AWKWARD), new ItemStack(Items.SCULK));
+            ItemStack potion = PotionContents.createItemStack(bottle, Potions.AWKWARD);
+            ItemStack reagent = new ItemStack(Items.SCULK);
             check("sculk brewed into awkward " + bottle, bottle == Items.SPLASH_POTION ? "1 minecraft:experience_bottle" : "nothing",
-                    level.recipeAccess().getRecipeFor(RecipeType.BREWING, brewing, level).map(r -> r.value().assemble(brewing).toString()).orElse("nothing"));
+                    level.potionBrewing().hasMix(potion, reagent) ? level.potionBrewing().mix(reagent, potion).toString() : "nothing");
         }
     }
 
@@ -1054,9 +1053,9 @@ final class IndexedMechanicsDebug {
     private static void nightXp() {
         boolean night = !level.environmentAttributes().getDimensionValue(net.minecraft.world.attribute.EnvironmentAttributes.MONSTERS_BURN) && level.isDarkOutside();
         say("  night: " + night + ", dark outside: " + level.isDarkOutside() + ", thundering: " + level.isThundering());
-        check("zombie under the sky", night ? 10 : 5, spawnXp(EntityTypes.ZOMBIE, EntitySpawnReason.NATURAL, 250));
-        check("zombie in a cave", 5, spawnXp(EntityTypes.ZOMBIE, EntitySpawnReason.NATURAL, level.getMinY() + 1));
-        check("zombie from a spawner", 5, spawnXp(EntityTypes.ZOMBIE, EntitySpawnReason.SPAWNER, 250));
+        check("zombie under the sky", night ? 10 : 5, spawnXp(EntityType.ZOMBIE, EntitySpawnReason.NATURAL, 250));
+        check("zombie in a cave", 5, spawnXp(EntityType.ZOMBIE, EntitySpawnReason.NATURAL, level.getMinY() + 1));
+        check("zombie from a spawner", 5, spawnXp(EntityType.ZOMBIE, EntitySpawnReason.SPAWNER, 250));
     }
 
     /** "damage/XP" after grinding, with the menu a player would use. */
@@ -1154,9 +1153,9 @@ final class IndexedMechanicsDebug {
     }
 
     private static void mobGear() {
-        check("equipment drop chance", 0.15F, EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND).getDropChances().byEquipment(EquipmentSlot.HEAD));
+        check("equipment drop chance", 0.15F, EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND).getDropChances().byEquipment(EquipmentSlot.HEAD));
         var hard = new DifficultyInstance(Difficulty.HARD, 10_000_000L, 10_000_000L, 1);
-        for (var type : List.of(EntityTypes.ZOMBIE, EntityTypes.SKELETON, EntityTypes.PIGLIN)) {
+        for (var type : List.of(EntityType.ZOMBIE, EntityType.SKELETON, EntityType.PIGLIN)) {
             int count = 6000, armored = 0, pieces = 0, trimmed = 0, mixed = 0, several = 0, bows = 0, armed = 0;
             java.util.Set<Item> weapons = new java.util.HashSet<>();
             for (int i = 0; i < count; i++) {
@@ -1186,14 +1185,14 @@ final class IndexedMechanicsDebug {
             say(String.format("  %s: armored %.3f, trimmed pieces %.2f, mixed sets %d of %d, armed %.3f, bows %.2f, weapons %s", type.toShortString(), armored / (double) count,
                     trimmed / (double) pieces, mixed, several, armed / (double) count, bows / (double) count, weapons));
             check(type.toShortString() + " trims 1 in 4", true, near(0.25, trimmed / (double) pieces, 0.05));
-            if (type == EntityTypes.PIGLIN) {
+            if (type == EntityType.PIGLIN) {
                 check("piglin armor stays golden", 0, mixed);
                 continue;
             }
             check(type.toShortString() + " armored as often as in vanilla (15%)", true, near(0.15, armored / (double) count, 0.02));
             check(type.toShortString() + " mixes materials", true, mixed > several / 2);
-            check(type.toShortString() + " weapon kinds", true, weapons.size() >= (type == EntityTypes.ZOMBIE ? 10 : 6));
-            if (type == EntityTypes.SKELETON) check("skeletons with a bow 90%", true, near(0.9, bows / (double) count, 0.02));
+            check(type.toShortString() + " weapon kinds", true, weapons.size() >= (type == EntityType.ZOMBIE ? 10 : 6));
+            if (type == EntityType.SKELETON) check("skeletons with a bow 90%", true, near(0.9, bows / (double) count, 0.02));
             else check("zombies armed as often as in vanilla", true, near(level.getDifficulty() == Difficulty.HARD ? 0.05 : 0.01, armed / (double) count, 0.01));
         }
     }

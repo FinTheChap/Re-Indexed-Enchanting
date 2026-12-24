@@ -348,7 +348,7 @@ final class IndexedDntDebug {
         anvilCase(ctx, level, registry, "Crossbow Ghasted I + Multishot I book (exclusive)", gear(registry, Items.CROSSBOW, DungeonsAndTaverns.GHASTED, 1), book(registry, Enchantments.MULTISHOT, 1), Enchantments.MULTISHOT, 0);
         anvilCase(ctx, level, registry, "Chestplate Protection II + Antidote book (compatible)", gear(registry, Items.IRON_CHESTPLATE, Enchantments.PROTECTION, 2), book(registry, DungeonsAndTaverns.ANTIDOTE, 1), DungeonsAndTaverns.ANTIDOTE, 1);
         anvilCase(ctx, level, registry, "Pickaxe Mending I + Photosynthesis book (exclusive)", gear(registry, Items.IRON_PICKAXE, Enchantments.MENDING, 1), book(registry, DungeonsAndTaverns.PHOTOSYNTHESIS, 1), DungeonsAndTaverns.PHOTOSYNTHESIS, 0);
-        anvilCase(ctx, level, registry, "Elytra Unbreaking I + Wax Wings book (exclusive)", gear(registry, Items.ELYTRA, Enchantments.UNBREAKING, 1), book(registry, DungeonsAndTaverns.WAX_WINGS, 1), DungeonsAndTaverns.WAX_WINGS, 0);
+        anvilCase(ctx, level, registry, "Elytra Unbreaking I + Wax Wings book (compatible in D&T 5)", gear(registry, Items.ELYTRA, Enchantments.UNBREAKING, 1), book(registry, DungeonsAndTaverns.WAX_WINGS, 1), DungeonsAndTaverns.WAX_WINGS, 1);
         anvilCase(ctx, level, registry, "Sword Sharpness V + Illager's Bane II book (compatible)", gear(registry, Items.IRON_SWORD, Enchantments.SHARPNESS, 5), book(registry, DungeonsAndTaverns.ILLAGERS_BANE, 2), DungeonsAndTaverns.ILLAGERS_BANE, 2);
         anvilCase(ctx, level, registry, "Boots Soul Speed I + Traveler II book (compatible)", gear(registry, Items.IRON_BOOTS, Enchantments.SOUL_SPEED, 1), book(registry, DungeonsAndTaverns.TRAVELER, 2), DungeonsAndTaverns.TRAVELER, 2);
 

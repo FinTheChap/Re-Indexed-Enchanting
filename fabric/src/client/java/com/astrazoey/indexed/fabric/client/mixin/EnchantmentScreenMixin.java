@@ -33,8 +33,8 @@ public abstract class EnchantmentScreenMixin extends AbstractContainerScreen<Enc
         return MechanicSettings.forSide(true).new_enchanting_table ? Math.ceilDiv(this.menu.costs[button], 10) : button + 1;
     }
 
-    @ModifyArg(method = "extractBackground", index = 1, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
-    private Identifier indexed$slotIcon(Identifier sprite, @Local(name = "i") int button) {
+    @ModifyArg(method = "renderBg", index = 1, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
+    private Identifier indexed$slotIcon(Identifier sprite, @Local(index = 8) int button) {
         if (!MechanicSettings.forSide(true).new_enchanting_table || !sprite.getPath().startsWith("container/enchanting_table/level_")) {
             return sprite;
         }
@@ -43,18 +43,18 @@ public abstract class EnchantmentScreenMixin extends AbstractContainerScreen<Enc
     }
 
     // Vanilla needs "i + 1" lapis: replace the 1 so the sum is the real price
-    @ModifyConstant(method = "extractBackground", constant = @Constant(intValue = 1, ordinal = 0))
-    private int indexed$neededLapis(int one, @Local(name = "i") int button) {
+    @ModifyConstant(method = "renderBg", constant = @Constant(intValue = 1, ordinal = 0))
+    private int indexed$neededLapis(int one, @Local(index = 8) int button) {
         return indexed$price(button) - button;
     }
 
-    @ModifyVariable(method = "extractRenderState", at = @At("STORE"), name = "cost")
+    @ModifyVariable(method = "render", at = @At("STORE"), index = 12)
     private int indexed$tooltipPrice(int vanilla) {
         return indexed$price(vanilla - 1);
     }
 
-    @ModifyArg(method = "extractRenderState", index = 1, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;setComponentTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Ljava/util/List;II)V"))
-    private List<Component> indexed$fullPreview(List<Component> texts, @Local(name = "i") int button) {
+    @ModifyArg(method = "render", index = 1, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;setComponentTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Ljava/util/List;II)V"))
+    private List<Component> indexed$fullPreview(List<Component> texts, @Local(index = 8) int button) {
         return ClientEnchantingPreview.tooltip(ClientEnchantingPreview.get(this.menu.containerId, button), texts);
     }
 }

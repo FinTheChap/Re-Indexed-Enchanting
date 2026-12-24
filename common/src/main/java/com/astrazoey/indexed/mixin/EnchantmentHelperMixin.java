@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
 import java.util.stream.Stream;
-import net.minecraft.advancements.triggers.EnchantedItemTrigger;
+import net.minecraft.advancements.criterion.EnchantedItemTrigger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
@@ -150,7 +150,7 @@ class TakeEnchantment {
     }
 
     //Grant Gold Book Enchantment
-    @Inject(method = "lambda$clickMenuButton$0(Lnet/minecraft/world/item/ItemStack;ILnet/minecraft/world/entity/player/Player;ILnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/advancements/triggers/EnchantedItemTrigger;trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;I)V"))
+    @Inject(method = "method_17410", at = @At(value = "INVOKE", target = "Lnet/minecraft/advancements/criterion/EnchantedItemTrigger;trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;I)V"))
     public void grantGoldBookAdvancement(ItemStack itemStack, int i, Player playerEntity, int j, ItemStack itemStack2, Level world, BlockPos pos, CallbackInfo ci) {
         if(itemStack.is(IndexedItems.GOLD_BOUND_BOOK)) {
             CommonClass.ENCHANT_GOLD_BOOK.trigger((ServerPlayer) playerEntity);
@@ -158,7 +158,7 @@ class TakeEnchantment {
     }
 
     //Get Player Enchanted Level
-    @Inject(method = "lambda$clickMenuButton$0(Lnet/minecraft/world/item/ItemStack;ILnet/minecraft/world/entity/player/Player;ILnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V", at = @At(value = "HEAD"))
+    @Inject(method = "method_17410", at = @At(value = "HEAD"))
     public void getPlayerEnchantedLevel(ItemStack itemStack, int i, Player playerEntity, int j, ItemStack itemStack2, Level world, BlockPos pos, CallbackInfo ci) {
         try {
             effectLevel.set(playerEntity.getEffect(CommonClass.ENCHANTED_STATUS_EFFECT).getAmplifier()+1);
@@ -175,13 +175,13 @@ class TakeEnchantment {
     }
 
     //Take Enchanted Status Effect Into Account
-    @Redirect(method = "lambda$clickMenuButton$0(Lnet/minecraft/world/item/ItemStack;ILnet/minecraft/world/entity/player/Player;ILnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/EnchantmentMenu;getEnchantmentList(Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/item/ItemStack;II)Ljava/util/List;"))
+    @Redirect(method = "method_17410", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/EnchantmentMenu;getEnchantmentList(Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/item/ItemStack;II)Ljava/util/List;"))
     public List<EnchantmentInstance> enchantedStatusEffect(EnchantmentMenu instance, RegistryAccess registryAccess, ItemStack stack, int slot, int cost) {
         return EnchantingTableOffer.boost(registryAccess, stack, getEnchantmentList(registryAccess, stack, slot, cost), effectLevel.get(), this.random);
     }
 
     //Grant Overcharged Advancement
-    @Redirect(method = "lambda$clickMenuButton$0(Lnet/minecraft/world/item/ItemStack;ILnet/minecraft/world/entity/player/Player;ILnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/advancements/triggers/EnchantedItemTrigger;trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;I)V"))
+    @Redirect(method = "method_17410", at = @At(value = "INVOKE", target = "Lnet/minecraft/advancements/criterion/EnchantedItemTrigger;trigger(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/ItemStack;I)V"))
     public void grantOverchargedAdvancement(EnchantedItemTrigger instance, ServerPlayer player, ItemStack stack, int levels) {
 
         if(MaxEnchantingSlots.getEnchantType(stack) != null) {

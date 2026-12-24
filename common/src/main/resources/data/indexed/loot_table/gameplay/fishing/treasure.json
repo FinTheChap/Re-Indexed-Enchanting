@@ -7,97 +7,117 @@
           "type": "minecraft:item",
           "name": "minecraft:book",
           "weight": 17,
-          "modifier": {
-            "type": "indexed:fishing_book",
-            "max_level": 5
-          }
+          "functions": [
+            {
+              "function": "indexed:fishing_book",
+              "max_level": 5
+            }
+          ]
         },
         {
           "type": "minecraft:loot_table",
           "value": "indexed:gameplay/fishing/biome/desert",
           "weight": 35,
-          "condition": {
-            "type": "indexed:fishing_biome",
-            "biome": "desert"
-          }
+          "conditions": [
+            {
+              "condition": "indexed:fishing_biome",
+              "biome": "desert"
+            }
+          ]
         },
         {
           "type": "minecraft:loot_table",
           "value": "indexed:gameplay/fishing/biome/jungle",
           "weight": 35,
-          "condition": {
-            "type": "indexed:fishing_biome",
-            "biome": "jungle"
-          }
+          "conditions": [
+            {
+              "condition": "indexed:fishing_biome",
+              "biome": "jungle"
+            }
+          ]
         },
         {
           "type": "minecraft:loot_table",
           "value": "indexed:gameplay/fishing/biome/plains",
           "weight": 35,
-          "condition": {
-            "type": "indexed:fishing_biome",
-            "biome": "plains"
-          }
+          "conditions": [
+            {
+              "condition": "indexed:fishing_biome",
+              "biome": "plains"
+            }
+          ]
         },
         {
           "type": "minecraft:loot_table",
           "value": "indexed:gameplay/fishing/biome/savanna",
           "weight": 35,
-          "condition": {
-            "type": "indexed:fishing_biome",
-            "biome": "savanna"
-          }
+          "conditions": [
+            {
+              "condition": "indexed:fishing_biome",
+              "biome": "savanna"
+            }
+          ]
         },
         {
           "type": "minecraft:loot_table",
           "value": "indexed:gameplay/fishing/biome/sea",
           "weight": 35,
-          "condition": {
-            "type": "indexed:fishing_biome",
-            "biome": "sea"
-          }
+          "conditions": [
+            {
+              "condition": "indexed:fishing_biome",
+              "biome": "sea"
+            }
+          ]
         },
         {
           "type": "minecraft:loot_table",
           "value": "indexed:gameplay/fishing/biome/snow",
           "weight": 35,
-          "condition": {
-            "type": "indexed:fishing_biome",
-            "biome": "snow"
-          }
+          "conditions": [
+            {
+              "condition": "indexed:fishing_biome",
+              "biome": "snow"
+            }
+          ]
         },
         {
           "type": "minecraft:loot_table",
           "value": "indexed:gameplay/fishing/biome/swamp",
           "weight": 35,
-          "condition": {
-            "type": "indexed:fishing_biome",
-            "biome": "swamp"
-          }
+          "conditions": [
+            {
+              "condition": "indexed:fishing_biome",
+              "biome": "swamp"
+            }
+          ]
         },
         {
           "type": "minecraft:loot_table",
           "value": "indexed:gameplay/fishing/biome/taiga",
           "weight": 35,
-          "condition": {
-            "type": "indexed:fishing_biome",
-            "biome": "taiga"
-          }
+          "conditions": [
+            {
+              "condition": "indexed:fishing_biome",
+              "biome": "taiga"
+            }
+          ]
         },
         {
           "type": "minecraft:loot_table",
           "value": "minecraft:gameplay/fishing/treasure",
           "weight": 48,
-          "modifier": {
-            "type": "minecraft:filtered",
-            "item_filter": {
-              "items": "minecraft:enchanted_book"
-            },
-            "on_pass": {
-              "type": "indexed:fishing_book",
-              "max_level": 5
+          "functions": [
+            {
+              "function": "minecraft:filtered",
+              "item_filter": {
+                "items": "minecraft:enchanted_book"
+              },
+              "on_pass": {
+                "function": "indexed:fishing_book",
+                "max_level": 5
+              }
             }
-          }
+          ]
         }
       ],
       "rolls": 1

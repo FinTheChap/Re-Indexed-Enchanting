@@ -13,6 +13,6 @@ public class NightSpawnMixin {
     @ModifyReturnValue(method = "getExperienceReward", at = @At("RETURN"))
     private int indexed$doubleNightXp(int xp) {
         MechanicSettings settings = MechanicSettings.get();
-        return settings.night_xp && ((LivingEntity) (Object) this).entityTags().contains(CommonClass.NIGHT_SPAWN_TAG) ? xp * settings.night_xp_multiplier : xp;
+        return settings.night_xp && ((LivingEntity) (Object) this).getTags().contains(CommonClass.NIGHT_SPAWN_TAG) ? xp * settings.night_xp_multiplier : xp;
     }
 }

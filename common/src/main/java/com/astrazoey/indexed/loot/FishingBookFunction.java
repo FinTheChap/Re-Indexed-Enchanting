@@ -19,6 +19,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
 import java.util.List;
@@ -33,19 +34,21 @@ public record FishingBookFunction(int maxLevel) implements LootItemFunction {
 
     private static final float BIOME_CHANCE = 0.5F;
 
+    private static final LootItemFunctionType<FishingBookFunction> TYPE = new LootItemFunctionType<>(CODEC);
+
     public static void init() {
-        Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, CommonClass.id("fishing_book"), CODEC);
+        Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, CommonClass.id("fishing_book"), TYPE);
     }
 
     @Override
-    public MapCodec<FishingBookFunction> codec() {
-        return CODEC;
+    public LootItemFunctionType<FishingBookFunction> getType() {
+        return TYPE;
     }
 
     @Override
     public ItemStack apply(ItemStack stack, LootContext context) {
         RandomSource random = context.getRandom();
-        var origin = context.getOptional(LootContextParams.ORIGIN);
+        var origin = context.getOptionalParameter(LootContextParams.ORIGIN);
         boolean fromBiome = origin != null && random.nextFloat() < BIOME_CHANCE;
         String biome = fromBiome ? Fishing.biome(context.getLevel().getBiome(BlockPos.containing(origin))) : "";
         List<Holder<Enchantment>> pool = context.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
@@ -54,7 +57,7 @@ public record FishingBookFunction(int maxLevel) implements LootItemFunction {
         if (pool.isEmpty()) {
             return ItemStack.EMPTY;
         }
-        float power = context.getOptional(LootContextParams.THIS_ENTITY) instanceof FishingHook hook ? Fishing.power(hook) : 0;
+        float power = context.getOptionalParameter(LootContextParams.THIS_ENTITY) instanceof FishingHook hook ? Fishing.power(hook) : 0;
         Holder<Enchantment> enchantment = pool.get(random.nextInt(pool.size()));
         int level = Mth.nextInt(random, Fishing.minBookLevel(power), Fishing.maxBookLevel(power));
         ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);

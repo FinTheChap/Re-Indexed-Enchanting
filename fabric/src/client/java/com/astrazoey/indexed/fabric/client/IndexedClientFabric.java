@@ -10,7 +10,7 @@ import com.astrazoey.indexed.registry.IndexedParticles;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.minecraft.resources.Identifier;
 
 public class IndexedClientFabric implements ClientModInitializer {
@@ -41,7 +41,7 @@ public class IndexedClientFabric implements ClientModInitializer {
                 net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(com.astrazoey.indexed.Constants.MOD_ID).orElseThrow(),
                 net.minecraft.network.chat.Component.translatable("indexed.pack.book_covers"), net.fabricmc.fabric.api.resource.v1.pack.PackActivationType.DEFAULT_ENABLED);
 
-        ParticleProviderRegistry.getInstance().register(IndexedParticles.CRYSTAL_HARVEST, CrystalHarvestParticle.Factory::new);
-        ParticleProviderRegistry.getInstance().register(IndexedParticles.CRYSTAL_BREAK, CrystalHarvestParticle.Factory::new);
+        ParticleFactoryRegistry.getInstance().register(IndexedParticles.CRYSTAL_HARVEST, CrystalHarvestParticle.Factory::new);
+        ParticleFactoryRegistry.getInstance().register(IndexedParticles.CRYSTAL_BREAK, CrystalHarvestParticle.Factory::new);
     }
 }

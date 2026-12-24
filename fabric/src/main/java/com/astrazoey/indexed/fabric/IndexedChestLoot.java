@@ -31,7 +31,8 @@ import net.minecraft.world.level.storage.loot.entries.NestedLootTable;
 import net.minecraft.world.level.storage.loot.functions.EnchantWithLevelsFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
-import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
+import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
+import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 
 import java.util.List;
 import java.util.Map;
@@ -110,10 +111,10 @@ public final class IndexedChestLoot {
                     return;
                 }
                 EnchantWithLevelsFunction.Builder enchant = new EnchantWithLevelsFunction.Builder(
-                        ContextIntProviders.between(settings.minLevel(), settings.maxLevel()))
-                        .withOptions(enchantOptions(registries.lookupOrThrow(Registries.ENCHANTMENT), gearTier, config));
+                        UniformGenerator.between(settings.minLevel(), settings.maxLevel()))
+                        .fromOptions(enchantOptions(registries.lookupOrThrow(Registries.ENCHANTMENT), gearTier, config));
                 if (chance < 1f) {
-                    enchant.when(Holder.direct(LootItemRandomChanceCondition.randomChance(chance).build()));
+                    enchant.when(LootItemRandomChanceCondition.randomChance(chance));
                 }
                 tableBuilder.apply(enchant.build());
                 return;
@@ -127,16 +128,11 @@ public final class IndexedChestLoot {
             if (chance <= 0f) {
                 return;
             }
-            var gear = registries.lookupOrThrow(Registries.LOOT_TABLE).get(gearTable(tier));
-            if (gear.isEmpty()) {
-                Constants.LOG.warn("Indexed gear table {} is missing; {} gets no extra gear", gearTable(tier).identifier(), key.identifier());
-                return;
-            }
             LootPool.Builder pool = LootPool.lootPool()
-                    .setRolls(ContextIntProviders.exactly(1))
-                    .add(NestedLootTable.lootTableReference(gear.get()));
+                    .setRolls(ConstantValue.exactly(1))
+                    .add(NestedLootTable.lootTableReference(gearTable(tier)));
             if (chance < 1f) {
-                pool.when(Holder.direct(LootItemRandomChanceCondition.randomChance(chance).build()));
+                pool.when(LootItemRandomChanceCondition.randomChance(chance));
             }
             tableBuilder.pool(pool.build());
         });

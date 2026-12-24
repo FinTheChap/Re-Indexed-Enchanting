@@ -2,18 +2,20 @@
   "pools": [
     {
       "rolls": 5,
-      "condition": {
-        "type": "random_chance",
-        "chance": 0.5
-      },
+      "conditions": [
+        {
+          "condition": "random_chance",
+          "chance": 0.5
+        }
+      ],
       "entries": [
         {
           "type": "item",
           "weight": 1,
           "name": "minecraft:book",
-          "modifier": [
+          "functions": [
             {
-              "type": "minecraft:set_count",
+              "function": "minecraft:set_count",
               "count": {
                 "type": "minecraft:uniform",
                 "min": 2,
@@ -21,7 +23,7 @@
               }
             },
             {
-              "type": "enchant_randomly",
+              "function": "enchant_randomly",
               "options": "#minecraft:on_random_loot"
             }
           ]

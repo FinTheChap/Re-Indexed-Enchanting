@@ -4,7 +4,7 @@ import com.astrazoey.indexed.MechanicSettings;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.ChiseledBookShelfBlock;
@@ -18,7 +18,7 @@ import java.util.List;
 public class ChiseledShelfOverlay implements HudElement {
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         ItemStack book = lookedAtBook(minecraft);
         if (!MechanicSettings.get().shelf_overlay || book.isEmpty()) {
@@ -26,12 +26,12 @@ public class ChiseledShelfOverlay implements HudElement {
         }
         int x = graphics.guiWidth() / 2;
         int y = graphics.guiHeight() / 2 + 12;
-        graphics.item(book, x - 8, y);
+        graphics.renderItem(book, x - 8, y);
         y += 20;
         List<Component> lines = ClientEnchantingPreview.describe(book);
         for (Component line : lines) {
             int width = minecraft.font.width(line);
-            graphics.textWithBackdrop(minecraft.font, line, x - width / 2, y, width, 0xFFFFFFFF);
+            graphics.drawStringWithBackdrop(minecraft.font, line, x - width / 2, y, width, 0xFFFFFFFF);
             y += 11;
         }
     }

@@ -53,7 +53,6 @@ public class CommonClass {
         IndexedItems.registerItems();
         IndexedEnchantmentComponents.init();
         IndexedDataComponents.init();
-        com.astrazoey.indexed.loot.VillagerBookFunction.init();
         com.astrazoey.indexed.loot.FishingBookFunction.init();
         com.astrazoey.indexed.loot.FishingBiomeCheck.init();
 
@@ -144,11 +143,14 @@ public class CommonClass {
     public static ResourceKey<@NotNull LootTable> INDEXED_IGLOO = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath("indexed", "indexed_igloo"));
 
     //Criterion
-    public static final net.minecraft.advancements.triggers.PlayerTrigger COPY_SHELF_BOOK = CriteriaTriggersAccessor.indexed$register("copy_shelf_book", new net.minecraft.advancements.triggers.PlayerTrigger());
-    public static final net.minecraft.advancements.triggers.PlayerTrigger COPY_LEVEL_FIVE = CriteriaTriggersAccessor.indexed$register("copy_level_five", new net.minecraft.advancements.triggers.PlayerTrigger());
-    public static final net.minecraft.advancements.triggers.PlayerTrigger WEAR_OUT_BOOK = CriteriaTriggersAccessor.indexed$register("wear_out_book", new net.minecraft.advancements.triggers.PlayerTrigger());
-    public static final net.minecraft.advancements.triggers.PlayerTrigger USE_BAIT = CriteriaTriggersAccessor.indexed$register("use_bait", new net.minecraft.advancements.triggers.PlayerTrigger());
-    public static final net.minecraft.advancements.triggers.PlayerTrigger FULL_BAIT_POWER = CriteriaTriggersAccessor.indexed$register("full_bait_power", new net.minecraft.advancements.triggers.PlayerTrigger());
+    /** Registries of the data file being loaded on this thread, set by RegistryDataLoaderMixin. */
+    public static final ThreadLocal<net.minecraft.resources.RegistryOps<com.google.gson.JsonElement>> LOADING_REGISTRIES = new ThreadLocal<>();
+
+    public static final net.minecraft.advancements.criterion.PlayerTrigger COPY_SHELF_BOOK = CriteriaTriggersAccessor.indexed$register("copy_shelf_book", new net.minecraft.advancements.criterion.PlayerTrigger());
+    public static final net.minecraft.advancements.criterion.PlayerTrigger COPY_LEVEL_FIVE = CriteriaTriggersAccessor.indexed$register("copy_level_five", new net.minecraft.advancements.criterion.PlayerTrigger());
+    public static final net.minecraft.advancements.criterion.PlayerTrigger WEAR_OUT_BOOK = CriteriaTriggersAccessor.indexed$register("wear_out_book", new net.minecraft.advancements.criterion.PlayerTrigger());
+    public static final net.minecraft.advancements.criterion.PlayerTrigger USE_BAIT = CriteriaTriggersAccessor.indexed$register("use_bait", new net.minecraft.advancements.criterion.PlayerTrigger());
+    public static final net.minecraft.advancements.criterion.PlayerTrigger FULL_BAIT_POWER = CriteriaTriggersAccessor.indexed$register("full_bait_power", new net.minecraft.advancements.criterion.PlayerTrigger());
     public static OverchargeItemCriterion OVERCHARGE_ITEM = CriteriaTriggersAccessor.indexed$register("overcharge_item", new OverchargeItemCriterion());
     public static EnchantGoldBookCriterion ENCHANT_GOLD_BOOK = CriteriaTriggersAccessor.indexed$register("enchant_gold_book", new EnchantGoldBookCriterion());
     public static final RepairItemCriterion REPAIR_ITEM = CriteriaTriggersAccessor.indexed$register("repair_item", new RepairItemCriterion());

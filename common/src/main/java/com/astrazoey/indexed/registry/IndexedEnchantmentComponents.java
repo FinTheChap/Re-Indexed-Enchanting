@@ -10,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.ConditionalEffect;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.effects.EnchantmentValueEffect;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import org.apache.commons.lang3.mutable.MutableFloat;
 
@@ -24,11 +25,11 @@ import java.util.function.UnaryOperator;
 public class IndexedEnchantmentComponents {
 
     public static final DataComponentType<List<ConditionalEffect<EnchantmentValueEffect>>> REPLENISH_PROJECTILE = register("replenish_projectile", builder ->
-            builder.persistent(ConditionalEffect.codec(EnchantmentValueEffect.CODEC).listOf()));
+            builder.persistent(ConditionalEffect.codec(EnchantmentValueEffect.CODEC, LootContextParamSets.ENCHANTED_ITEM).listOf()));
 
     // Registered for parity with 26.2; no enchantment currently uses it.
     public static final DataComponentType<List<ConditionalEffect<EnchantmentValueEffect>>> ESSENCE = register("essence", builder ->
-            builder.persistent(ConditionalEffect.codec(EnchantmentValueEffect.CODEC).listOf()));
+            builder.persistent(ConditionalEffect.codec(EnchantmentValueEffect.CODEC, LootContextParamSets.ENCHANTED_ITEM).listOf()));
 
     public static final DataComponentType<EnchantmentValueEffect> REDUCE_REPAIR_COST = register("reduce_repair_cost", builder ->
             builder.persistent(EnchantmentValueEffect.CODEC));

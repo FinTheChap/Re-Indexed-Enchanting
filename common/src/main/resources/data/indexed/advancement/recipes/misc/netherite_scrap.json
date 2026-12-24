@@ -27,7 +27,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipes": "indexed:netherite_scrap"
+        "recipe": "indexed:netherite_scrap"
       }
     }
   },
