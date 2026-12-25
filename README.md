@@ -2,9 +2,11 @@
 
 Re-Indexed Enchanting is a Fabric mod that makes enchanting in Minecraft less random. You collect enchanted books, put them on shelves around your enchanting table, and the table can copy them onto your gear. Before you pay, you see exactly what you will get.
 
+There is also a [plugin for Paper servers](#paper-plugin-beta), so players can join without installing the mod.
+
 <img src="docs/images/enchanting.gif" width="640" alt="Each button of the enchanting table shows a different finished sword. One is clicked and the sword is enchanted.">
 
-**Download the mod** for [Minecraft 26.4.1](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/26.4.1), [Minecraft 26.3](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/26.3.6), [Minecraft 1.21.11](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/1.21.11), [Minecraft 1.21.1](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/1.21.1.1) or [Minecraft 1.20.1](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/1.20.1). See [how to install it](#how-to-install).
+**Download the mod** for [Minecraft 26.4.1](https://github.com/FinTheChap/Re-Indexed-Enchanting/releases/tag/26.4.1), [Minecraft 26.3](https://github.com/FinTheChap/Re-Indexed-Enchanting/releases/tag/26.3.6), [Minecraft 1.21.11](https://github.com/FinTheChap/Re-Indexed-Enchanting/releases/tag/1.21.11), [Minecraft 1.21.1](https://github.com/FinTheChap/Re-Indexed-Enchanting/releases/tag/1.21.1.1) or [Minecraft 1.20.1](https://github.com/FinTheChap/Re-Indexed-Enchanting/releases/tag/1.20.1). See [how to install it](#how-to-install).
 
 > **Back up your world before you add this mod.** It has not been tested on older worlds yet.
 
@@ -128,10 +130,39 @@ The new book covers are a resource pack. To get the normal covers back, turn off
 ## How to install
 
 1. Install [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer for Minecraft 26.4.1, 26.3, 1.21.11, 1.21.1 or 1.20.1.
-2. Download [Fabric API](https://modrinth.com/mod/fabric-api) and this mod ([26.4.1](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/26.4.1), [26.3](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/26.3.6), [1.21.11](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/1.21.11), [1.21.1](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/1.21.1.1) or [1.20.1](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting/releases/tag/1.20.1)). Pick the files for your Minecraft version.
+2. Download [Fabric API](https://modrinth.com/mod/fabric-api) and this mod ([26.4.1](https://github.com/FinTheChap/Re-Indexed-Enchanting/releases/tag/26.4.1), [26.3](https://github.com/FinTheChap/Re-Indexed-Enchanting/releases/tag/26.3.6), [1.21.11](https://github.com/FinTheChap/Re-Indexed-Enchanting/releases/tag/1.21.11), [1.21.1](https://github.com/FinTheChap/Re-Indexed-Enchanting/releases/tag/1.21.1.1) or [1.20.1](https://github.com/FinTheChap/Re-Indexed-Enchanting/releases/tag/1.20.1)). Pick the files for your Minecraft version.
 3. Put both files in your `mods` folder.
 
 For multiplayer, the server and every player need the mod. Remove the original Indexed mod first, because this one replaces it.
+
+## Paper plugin (beta)
+
+Do you run a [Paper](https://papermc.io/downloads/paper) server? The plugin brings almost everything from the mod to Minecraft 26.3 and 26.4.1. **Players don't need to install anything.**
+
+<img src="https://raw.githubusercontent.com/FinTheChap/Re-Indexed-Enchanting/Paper-Plugin/docs/menu.png" width="480" alt="The plugin's enchanting menu. A button shows a diamond sword with Sharpness V and Unbreaking III, for 2 lapis lazuli and 2 levels.">
+
+**How it works**
+
+- **Everything runs on the server.** When players join, the server sends them the textures for the menu, book covers and new items. They should accept them.
+- **The enchanting table opens the plugin's own menu.** It looks like the normal one, and every button shows the finished item before you pay.
+- **Shelf books work like in the mod.** Look at one to see its name and enchantments as floating text. The table can copy it onto your gear, and it can wear out.
+- **Slots are written on the item,** for example "8/12".
+- **The other features are included too:** the anvil and grindstone, Forgery, Gilded Books, Vitalis, the Crystal Globe, fishing, librarians, chest loot, mob gear, XP changes, advancements and Dungeons and Taverns support.
+
+**What differs from the mod**
+
+- The Enchanted effect replaces Minecraft's Luck effect, so Luck doesn't improve fishing. Fished books go up to level IV instead of V.
+- Settings are in `plugins/Re-Indexed/config.yml`. There is no settings screen.
+
+**How to install it**
+
+1. Back up your world. Don't use the plugin in a world made with the Fabric mod, because the mod's own items and blocks don't carry over.
+2. Put the [plugin](https://github.com/FinTheChap/Re-Indexed-Enchanting/releases/tag/paper-0.2.0-beta) in the server's `plugins` folder and restart the server. Spigot doesn't work.
+3. Open port **8163** (TCP), so players can download the textures. You can change the port in the settings.
+
+Minecraft 26.3 may crash while loading a server's textures. 26.4.1 was more stable in our tests. The plugin hasn't been tested with Bedrock players or on large servers.
+
+[Full plugin instructions](https://github.com/FinTheChap/Re-Indexed-Enchanting/tree/Paper-Plugin#readme)
 
 ## Using other mods
 
