@@ -1,0 +1,26 @@
+plugins { id 'java' }
+
+version = '0.1-test'
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+}
+
+dependencies {
+    compileOnly 'io.papermc.paper:paper-api:26.4.1.build.90-beta'
+}
+
+java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+tasks.register('packZip', Zip) {
+    from 'pack'
+    archiveFileName = 'pack.zip'
+    destinationDirectory = layout.buildDirectory.dir('pack')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+jar { from packZip }

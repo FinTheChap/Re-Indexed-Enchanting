@@ -1,0 +1,4 @@
+# The plugin sends its textures to players itself. The port must be reachable by the players.
+pack-port: 8163
+# Only needed if players can't reach the pack at the address they joined with, for example: https://example.com/pack.zip
+pack-url: ''

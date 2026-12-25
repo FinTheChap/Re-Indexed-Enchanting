@@ -1,0 +1,11 @@
+name: Re-Indexed
+version: '0.1-test'
+main: com.finthechap.reindexed.ReIndexed
+bootstrapper: com.finthechap.reindexed.Bootstrap
+api-version: '26.4'
+description: Test version of the Re-Indexed Enchanting table, shelf text and items for Paper servers.
+authors: [finthechap]
+permissions:
+  reindexed.test:
+    description: Use the /reindexed test command
+    default: op
