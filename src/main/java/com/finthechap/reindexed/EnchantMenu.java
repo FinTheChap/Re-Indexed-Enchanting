@@ -2,13 +2,13 @@ package com.finthechap.reindexed;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
-import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryAction;
@@ -16,6 +16,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.InventoryView;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 
@@ -23,14 +24,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
 
 /**
- * A chest menu that looks like an enchanting table. Every row is a button: the finished item is in the fourth column,
- * and invisible copies of it fill the rest of the row, so its tooltip shows wherever you point.
+ * A chest menu that looks like an enchanting table. Every row is a button: invisible copies of the
+ * finished item fill it, so its tooltip shows wherever you point.
  */
 final class EnchantMenu implements InventoryHolder {
-    private static final int ITEM = 9, LAPIS = 10, BUTTON_COLUMN = 3;
-    private static final String[] ROMAN = {"", "I", "II", "III", "IV", "V"};
+    private static final int ITEM = 18, LAPIS = 19, BUTTON_COLUMN = 3;
     private final Player player;
     private final Block table;
     private final Offer[] offers = new Offer[3];
@@ -51,43 +52,23 @@ final class EnchantMenu implements InventoryHolder {
     /** The text is part of the title, which can only be set when a menu opens, so every change opens a new one. */
     private void draw(ItemStack item, ItemStack lapis) {
         roll(item);
-        MenuText text = new MenuText();
+        MenuText text = new MenuText(Items.isEmpty(lapis));
         ItemStack[] contents = new ItemStack[27];
         contents[ITEM] = item;
         contents[LAPIS] = lapis;
         for (int row = 0; row < 3; row++) {
             Offer offer = offers[row];
             boolean enabled = offer != null && canPay(offer, lapis);
-            text.bar(row, enabled);
+            text.button(row, enabled);
             if (offer == null) {
                 continue;
             }
-            var first = offer.enchantments().entrySet().iterator().next();
-            int more = offer.enchantments().size() - 1;
-            String level = "Level " + offer.requiredLevels();
-            text.text(82, row * 2, MenuText.fit(name(first.getKey()) + (first.getKey().getMaxLevel() == 1 ? "" : " " + ROMAN[first.getValue()]), 86), enabled ? 0x3B2A1A : 0x6B6257);
-            if (more > 0) {
-                text.text(82, row * 2 + 1, "+" + more + " more", enabled ? 0x6B4A9E : 0x7A7286);
-            }
-            text.text(168 - MenuText.width(level), row * 2 + 1, level, enabled ? 0x2C6E1B : 0x9C2F2F);
-
-            ItemStack shown = offer.result(item);
-            shown.editMeta(meta -> {
-                List<Component> lore = meta.lore() == null ? new ArrayList<>() : new ArrayList<>(meta.lore());
-                lore.add(Component.empty());
-                lore.add(Items.line("Needs level " + offer.requiredLevels(), player.getLevel() >= offer.requiredLevels() || free() ? NamedTextColor.GREEN : NamedTextColor.RED));
-                lore.add(Items.line("Costs " + offer.price() + (offer.price() == 1 ? " level" : " levels") + " and " + offer.price() + " lapis lazuli", NamedTextColor.GRAY));
-                meta.lore(lore);
-            });
-            ItemStack invisible = shown.clone();
-            invisible.editMeta(meta -> {
-                meta.setItemModel(new NamespacedKey("indexed", "blank"));
-                if (meta instanceof Damageable damageable) {
-                    damageable.setDamage(0); // no durability bar on every slot
-                }
-            });
+            // shortcut: the mod shows a large orb when over half of the slots are used, this assumes a diamond item (12); use the real number once slots exist
+            boolean large = item.getType() != Material.BOOK && offer.enchantments().values().stream().mapToInt(Integer::intValue).sum() > 6;
+            text.offer(row, enabled, large, names(offer), offer.requiredLevels());
+            ItemStack preview = preview(item, lapis, offer);
             for (int column = BUTTON_COLUMN; column < 9; column++) {
-                contents[row * 9 + column] = column == BUTTON_COLUMN ? shown : invisible;
+                contents[row * 9 + column] = preview;
             }
         }
 
@@ -112,6 +93,35 @@ final class EnchantMenu implements InventoryHolder {
         } else if (!Items.isEmpty(cursor)) {
             opened.setCursor(cursor);
         }
+    }
+
+    /** The finished item without its picture, with Minecraft's own price lines below. */
+    private ItemStack preview(ItemStack item, ItemStack lapis, Offer offer) {
+        ItemStack preview = offer.result(item);
+        preview.editMeta(meta -> {
+            List<Component> lore = meta.lore() == null ? new ArrayList<>() : new ArrayList<>(meta.lore());
+            lore.add(Component.empty());
+            boolean enoughLevels = free() || player.getLevel() >= offer.requiredLevels();
+            if (enoughLevels) {
+                boolean enoughLapis = free() || !Items.isEmpty(lapis) && lapis.getAmount() >= offer.price();
+                lore.add(price("lapis", offer.price(), enoughLapis));
+                lore.add(price("level", offer.price(), true));
+            } else {
+                lore.add(Component.translatable("container.enchant.level.requirement", NamedTextColor.RED, Component.text(offer.requiredLevels())).decoration(TextDecoration.ITALIC, false));
+            }
+            meta.lore(lore);
+            meta.setItemModel(new NamespacedKey("indexed", "blank"));
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+            if (meta instanceof Damageable damageable) {
+                damageable.setDamage(0); // no durability bar on every slot
+            }
+        });
+        return preview;
+    }
+
+    private static Component price(String kind, int amount, boolean enough) {
+        return Component.translatable("container.enchant." + kind + (amount == 1 ? ".one" : ".many"), enough ? NamedTextColor.GRAY : NamedTextColor.RED, Component.text(amount))
+                .decoration(TextDecoration.ITALIC, false);
     }
 
     private void redraw() {
@@ -264,12 +274,8 @@ final class EnchantMenu implements InventoryHolder {
         }
     }
 
-    /** The menu's font only has English letters, so names come from the id: bane_of_arthropods is Bane of Arthropods. */
-    static String name(Enchantment enchantment) {
-        StringBuilder name = new StringBuilder();
-        for (String word : enchantment.getKey().getKey().split("_")) {
-            name.append(name.isEmpty() ? "" : " ").append(word.equals("of") || word.equals("the") ? word : Character.toUpperCase(word.charAt(0)) + word.substring(1));
-        }
-        return name.toString();
+    /** For the enchanting table's letters, which are only a to z. */
+    private static String names(Offer offer) {
+        return offer.enchantments().keySet().stream().map(e -> e.getKey().getKey().replaceAll("[^a-z]", " ").strip()).collect(Collectors.joining(" "));
     }
 }

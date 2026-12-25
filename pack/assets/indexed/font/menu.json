@@ -25,53 +25,161 @@
     },
     {
       "type": "bitmap",
-      "file": "indexed:font/menu.png",
-      "height": 168,
-      "ascent": 13,
+      "file": "minecraft:gui/container/enchanting_table.png",
+      "height": 256,
+      "ascent": 12,
       "chars": [
         "\ue000"
       ]
     },
     {
       "type": "bitmap",
-      "file": "indexed:font/bar_on.png",
-      "height": 18,
-      "ascent": -4,
+      "file": "indexed:font/top.png",
+      "height": 13,
+      "ascent": 13,
+      "chars": [
+        "\ue001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "indexed:font/bottom.png",
+      "height": 6,
+      "ascent": -149,
+      "chars": [
+        "\ue002"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "indexed:font/slots.png",
+      "height": 66,
+      "ascent": 7,
+      "chars": [
+        "\ue003"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:gui/sprites/container/slot/lapis_lazuli.png",
+      "height": 16,
+      "ascent": -41,
+      "chars": [
+        "\ue004"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:gui/sprites/container/enchanting_table/enchantment_slot.png",
+      "height": 19,
+      "ascent": -2,
       "chars": [
         "\ue010"
       ]
     },
     {
       "type": "bitmap",
-      "file": "indexed:font/bar_off.png",
-      "height": 18,
-      "ascent": -4,
+      "file": "minecraft:gui/sprites/container/enchanting_table/enchantment_slot_disabled.png",
+      "height": 19,
+      "ascent": -2,
       "chars": [
         "\ue020"
       ]
     },
     {
       "type": "bitmap",
-      "file": "indexed:font/bar_on.png",
-      "height": 18,
-      "ascent": -22,
+      "file": "indexed:font/small.png",
+      "height": 16,
+      "ascent": -3,
+      "chars": [
+        "\ue030"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "indexed:font/small_disabled.png",
+      "height": 16,
+      "ascent": -3,
+      "chars": [
+        "\ue040"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "indexed:font/large.png",
+      "height": 16,
+      "ascent": -3,
+      "chars": [
+        "\ue050"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "indexed:font/large_disabled.png",
+      "height": 16,
+      "ascent": -3,
+      "chars": [
+        "\ue060"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:gui/sprites/container/enchanting_table/enchantment_slot.png",
+      "height": 19,
+      "ascent": -21,
       "chars": [
         "\ue011"
       ]
     },
     {
       "type": "bitmap",
-      "file": "indexed:font/bar_off.png",
-      "height": 18,
-      "ascent": -22,
+      "file": "minecraft:gui/sprites/container/enchanting_table/enchantment_slot_disabled.png",
+      "height": 19,
+      "ascent": -21,
       "chars": [
         "\ue021"
       ]
     },
     {
       "type": "bitmap",
-      "file": "indexed:font/bar_on.png",
-      "height": 18,
+      "file": "indexed:font/small.png",
+      "height": 16,
+      "ascent": -22,
+      "chars": [
+        "\ue031"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "indexed:font/small_disabled.png",
+      "height": 16,
+      "ascent": -22,
+      "chars": [
+        "\ue041"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "indexed:font/large.png",
+      "height": 16,
+      "ascent": -22,
+      "chars": [
+        "\ue051"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "indexed:font/large_disabled.png",
+      "height": 16,
+      "ascent": -22,
+      "chars": [
+        "\ue061"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:gui/sprites/container/enchanting_table/enchantment_slot.png",
+      "height": 19,
       "ascent": -40,
       "chars": [
         "\ue012"
@@ -79,11 +187,47 @@
     },
     {
       "type": "bitmap",
-      "file": "indexed:font/bar_off.png",
-      "height": 18,
+      "file": "minecraft:gui/sprites/container/enchanting_table/enchantment_slot_disabled.png",
+      "height": 19,
       "ascent": -40,
       "chars": [
         "\ue022"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "indexed:font/small.png",
+      "height": 16,
+      "ascent": -41,
+      "chars": [
+        "\ue032"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "indexed:font/small_disabled.png",
+      "height": 16,
+      "ascent": -41,
+      "chars": [
+        "\ue042"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "indexed:font/large.png",
+      "height": 16,
+      "ascent": -41,
+      "chars": [
+        "\ue052"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "indexed:font/large_disabled.png",
+      "height": 16,
+      "ascent": -41,
+      "chars": [
+        "\ue062"
       ]
     }
   ]

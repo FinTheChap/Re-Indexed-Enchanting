@@ -25,50 +25,75 @@ for stage in range(9):
     write(own / f'items/crystal_globe_{stage}.json', {'model': {'type': 'minecraft:model', 'model': f'indexed:block/crystal_globe_{stage}'}})
 write(own / 'items/blank.json', {'model': {'type': 'minecraft:empty'}})
 
-# Menu artwork, in the colors of Minecraft's own menus
+# The menu shows Minecraft's own enchanting table artwork, which the font takes from the player's game (or resource pack).
+# Only what has to change for a chest menu is drawn here.
+textures = own / 'textures/font'
+textures.mkdir(parents=True)
+sprites = 'textures/gui/sprites/container/enchanting_table'
+for orb in ('small', 'small_disabled', 'large', 'large_disabled'):
+    shutil.copy(source / sprites / f'{orb}.png', textures)
 LIGHT, FACE, SHADE, DARK, BLACK = (255, 255, 255), (198, 198, 198), (85, 85, 85), (55, 55, 55), (0, 0, 0)
-menu = Image.new('RGBA', (176, 168))
-d = ImageDraw.Draw(menu)
+
+# A chest menu is 2 pixels taller than an enchanting table, so its top and bottom edges are redrawn
+frame = Image.new('RGBA', (176, 168))
+d = ImageDraw.Draw(frame)
 d.rounded_rectangle((0, 0, 175, 167), 3, FACE, BLACK)
 d.line((3, 1, 172, 1), LIGHT); d.line((3, 2, 171, 2), LIGHT); d.line((1, 3, 1, 164), LIGHT); d.line((2, 3, 2, 163), LIGHT)
 d.line((3, 166, 172, 166), SHADE); d.line((4, 165, 172, 165), SHADE); d.line((174, 3, 174, 164), SHADE); d.line((173, 4, 173, 164), SHADE)
-def slot(x, y):
+top = Image.new('RGBA', (176, 13))  # an image can't start higher above the baseline than its own height
+top.paste(frame.crop((0, 0, 176, 6)))
+top.save(textures / 'top.png')
+frame.crop((0, 162, 176, 168)).save(textures / 'bottom.png')
+
+# The item and lapis slots move to where a chest has slots, below an open book
+slots = Image.new('RGBA', (52, 66), FACE + (255,))
+d = ImageDraw.Draw(slots)
+for x in (0, 18):
+    y = 47
     d.rectangle((x, y, x + 17, y + 17), (139, 139, 139))
     d.line((x, y, x + 16, y), DARK); d.line((x, y, x, y + 16), DARK)
     d.line((x + 1, y + 17, x + 17, y + 17), LIGHT); d.line((x + 17, y + 1, x + 17, y + 17), LIGHT)
-for row in range(4):
-    for column in range(9):
-        slot(7 + column * 18, 142 if row == 3 else 84 + row * 18)
-slot(7, 35); slot(25, 35)
-lapis = Image.open(io.BytesIO(client.read('assets/minecraft/textures/item/lapis_lazuli.png'))).convert('RGBA')
-ghost = Image.new('RGBA', (16, 16), (139, 139, 139, 255)); ghost.alpha_composite(lapis)
-menu.paste(Image.blend(Image.new('RGBA', (16, 16), (139, 139, 139, 255)), ghost, 0.3), (26, 36))
-book = Image.open(source / 'textures/item/gold_bound_book.png').convert('RGBA').crop((0, 0, 16, 16))
-menu.alpha_composite(book, (17, 17))
-textures = own / 'textures/font'
-textures.mkdir(parents=True)
-menu.save(textures / 'menu.png')
-for name, fill, light, dark in (('bar_on', (222, 200, 160), (246, 230, 199), (150, 122, 80)), ('bar_off', (170, 160, 145), (188, 180, 167), (118, 108, 94))):
-    bar = Image.new('RGBA', (108, 18), fill + (255,))
-    b = ImageDraw.Draw(bar)
-    b.rectangle((0, 0, 107, 17), outline=(70, 52, 32))
-    b.line((1, 1, 105, 1), light); b.line((1, 1, 1, 15), light); b.line((2, 16, 106, 16), dark); b.line((106, 2, 106, 16), dark)
-    b.line((18, 2, 18, 15), dark)
-    bar.save(textures / f'{name}.png')
+def curve(x):  # both pages bend down towards the middle
+    t = abs(x - 17.5) / 17.5
+    return round(4 * (1 - t) ** 2 + 2 * t ** 6)
+for x in range(36):
+    top, edge, middle = 11 + curve(x), x in (0, 35), x in (17, 18)
+    d.line((x, top + 1, x, top + 26), (112, 70, 28))
+    d.line((x, top + 2, x, top + 25), (196, 126, 50) if not edge else (150, 94, 38))
+    if x < 4 or x > 31 or 15 <= x <= 20:
+        d.line((x, top + 22, x, top + 25), (244, 184, 40))
+        d.line((x, top + 2, x, top + 4), (244, 184, 40))
+    if 2 <= x <= 33:
+        d.line((x, top, x, top + 21), (150, 136, 100) if middle else (240, 230, 190))
+        d.point((x, top + 21), (190, 176, 134)); d.point((x, top + 22), (214, 202, 160))
+        if not middle:
+            d.point((x, top), (252, 246, 220))
+        if 4 <= x <= 14 or 21 <= x <= 31:
+            for line in range(4, 19, 3):
+                if (x * 7 + line * 5) % 11 > 1:
+                    d.point((x, top + line), (204, 190, 146))
+slots.save(textures / 'slots.png')
 
 # The title's baseline is 13 pixels below the menu's top, so ascent = 13 - top
-def image(name, char, height, top):
-    return {'type': 'bitmap', 'file': f'indexed:font/{name}.png', 'height': height, 'ascent': 13 - top, 'chars': [char]}
-providers = [{'type': 'space', 'advances': {chr(base + bit): sign * 2 ** bit for base, sign in ((0xE100, 1), (0xE110, -1)) for bit in range(9)}}, image('menu', '\ue000', 168, 0)]
+def image(file, char, height, top):
+    return {'type': 'bitmap', 'file': file, 'height': height, 'ascent': 13 - top, 'chars': [char]}
+providers = [{'type': 'space', 'advances': {chr(base + bit): sign * 2 ** bit for base, sign in ((0xE100, 1), (0xE110, -1)) for bit in range(9)}},
+             image('minecraft:gui/container/enchanting_table.png', '\ue000', 256, 1), image('indexed:font/top.png', '\ue001', 13, 0),
+             image('indexed:font/bottom.png', '\ue002', 6, 162), image('indexed:font/slots.png', '\ue003', 66, 6),
+             image('minecraft:gui/sprites/container/slot/lapis_lazuli.png', '\ue004', 16, 54)]
 for row in range(3):
-    providers += [image('bar_on', chr(0xE010 + row), 18, 17 + 18 * row), image('bar_off', chr(0xE020 + row), 18, 17 + 18 * row)]
+    top = 15 + 19 * row
+    for base, name in ((0xE010, 'enchantment_slot'), (0xE020, 'enchantment_slot_disabled')):
+        providers.append(image(f'minecraft:gui/sprites/container/enchanting_table/{name}.png', chr(base + row), 19, top))
+    for base, name in ((0xE030, 'small'), (0xE040, 'small_disabled'), (0xE050, 'large'), (0xE060, 'large_disabled')):
+        providers.append(image(f'indexed:font/{name}.png', chr(base + row), 16, top + 1))
+    letters = [''.join(chr(c) if chr(c).isascii() and chr(c).isalpha() else '\0' for c in range(line * 16, line * 16 + 16)) for line in range(16)]
+    numbers = [''.join(chr(c) if 48 <= c < 58 else '\0' for c in range(line * 16, line * 16 + 16)) for line in range(16)]
+    space = {'type': 'space', 'advances': {' ': 4}}
+    for line in range(2):
+        write(own / f'font/runes{row}_{line}.json', {'providers': [space, {'type': 'bitmap', 'file': 'minecraft:font/ascii_sga.png', 'height': 8, 'ascent': 13 - top - 2 - 9 * line, 'chars': letters}]})
+    write(own / f'font/level{row}.json', {'providers': [{'type': 'bitmap', 'file': 'minecraft:font/ascii.png', 'height': 8, 'ascent': 13 - top - 9, 'chars': numbers}]})
 write(own / 'font/menu.json', {'providers': providers})
-letters = [''.join(chr(c) if 32 < c < 127 else '\0' for c in range(row * 16, row * 16 + 16)) for row in range(16)]
-for line in range(6):
-    top = 18 + 18 * (line // 2) + (0 if line % 2 == 0 else 8)
-    write(own / f'font/line{line}.json', {'providers': [{'type': 'space', 'advances': {' ': 4}}, {'type': 'bitmap', 'file': 'minecraft:font/ascii.png', 'height': 8, 'ascent': 13 - top, 'chars': letters}]})
-ascii_font = Image.open(io.BytesIO(client.read('assets/minecraft/textures/font/ascii.png'))).convert('RGBA').getchannel('A')
-def width(c):
-    box = ascii_font.crop((c % 16 * 8, c // 16 * 8, c % 16 * 8 + 8, c // 16 * 8 + 8)).getbbox()
-    return 4 if c == 32 else (box[2] if box else 0) + 1
-print(''.join(str(width(c)) for c in range(32, 127)))
+
+runes = Image.open(io.BytesIO(client.read('assets/minecraft/textures/font/ascii_sga.png'))).convert('RGBA').getchannel('A')
+print(''.join(str(runes.crop((c % 16 * 8, c // 16 * 8, c % 16 * 8 + 8, c // 16 * 8 + 8)).getbbox()[2] + 1) for c in range(97, 123)))
