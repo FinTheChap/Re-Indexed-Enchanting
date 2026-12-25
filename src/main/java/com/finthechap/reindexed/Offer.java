@@ -51,7 +51,7 @@ record Offer(Map<Enchantment, Integer> enchantments, Map<Enchantment, Integer> g
 
     /** Highest level the table can give. */
     static int maxLevel(Enchantment enchantment) {
-        return enchantment.equals(Enchantment.UNBREAKING) ? 3 : enchantment.equals(Enchantment.MENDING) ? 2 : enchantment.getMaxLevel();
+        return enchantment.equals(Enchantments.forgery()) ? 1 : enchantment.equals(Enchantment.UNBREAKING) ? 3 : enchantment.equals(Enchantment.MENDING) ? 2 : enchantment.getMaxLevel();
     }
 
     static boolean canEnchant(ItemStack stack) {

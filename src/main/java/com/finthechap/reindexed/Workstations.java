@@ -119,9 +119,13 @@ final class Workstations implements Listener {
         rename(result, view.getRenameText());
         int total = Offer.total(Items.enchantments(result)), limit = config().getInt("anvil.max-cost");
         int cost = config().getBoolean("anvil.new-costs") ? materials > 0 ? Math.ceilDiv(total, 2) : total : view.getRepairCost();
-        view.setRepairCost(vitalis ? 0 : Math.max(1, Math.min(cost, Math.min(limit, 39))));
+        view.setRepairCost(vitalis ? 0 : cost(cost, Math.min(limit, 39), Enchantments.forgeryLevel(first), config().getInt("anvil.forgery-discount")));
         view.setRepairItemCountCost(materials);
         return result;
+    }
+
+    static int cost(int cost, int limit, int forgery, int discount) {
+        return Math.max(1, Math.min(cost, limit) - forgery * discount);
     }
 
     /** Levels add up, except with plain books from the enchanting table: there the higher level wins. */

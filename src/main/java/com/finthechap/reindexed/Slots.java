@@ -59,11 +59,11 @@ final class Slots {
         if (key == null) {
             return 4;
         }
-        return vitalisNeeded(used(Items.enchantments(stack)), max(stack), ReIndexed.get().getConfig().getDouble(key + ".vitalis"));
+        return vitalisNeeded(used(Items.enchantments(stack)), max(stack), Enchantments.forgeryLevel(stack), ReIndexed.get().getConfig().getDouble(key + ".vitalis"));
     }
 
-    static int vitalisNeeded(int used, int max, double scaling) {
-        return 1 + Math.max(0, (int) (Math.round(6f * used / max) * (float) scaling));
+    static int vitalisNeeded(int used, int max, int forgery, double scaling) {
+        return 1 + Math.max(0, (int) ((Math.round(6f * used / max) - 3 * forgery) * (float) scaling));
     }
 
     /** Writes the "8/12" line on gear, or removes it when it's switched off. Returns whether the item changed. */

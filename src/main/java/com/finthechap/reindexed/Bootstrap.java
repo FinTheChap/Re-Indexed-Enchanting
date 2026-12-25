@@ -12,6 +12,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -37,6 +38,11 @@ public final class Bootstrap implements PluginBootstrap {
         YamlConfiguration config = YamlConfiguration.loadConfiguration(context.getDataDirectory().resolve("config.yml").toFile());
         context.getLifecycleManager().registerEventHandler(LifecycleEvents.DATAPACK_DISCOVERY, event -> {
             addPack(event.registrar(), "base");
+            for (String setting : List.of("forgery", "balance", "higher-levels")) {
+                if (config.getBoolean("enchantments." + setting, true)) {
+                    addPack(event.registrar(), setting.replace('-', '_'));
+                }
+            }
             if (config.getBoolean("librarians.enabled", true)) {
                 addPack(event.registrar(), "villagers");
             }

@@ -1,5 +1,5 @@
 """Builds the datapacks in src/main/resources/datapack from the mod's data. Run: python tools/make_data.py <mod folder> <minecraft client jar>"""
-import json, shutil, sys, zipfile
+import json, re, shutil, sys, zipfile
 from pathlib import Path
 
 mod, client = Path(sys.argv[1]) / 'common/src/main/resources/data/indexed', zipfile.ZipFile(sys.argv[2])
@@ -18,7 +18,8 @@ def vanilla(path):
 # 121 is Minecraft 26.3, the oldest version the plugin supports
 version = json.loads(client.read('version.json'))['pack_version']['data_major']
 for pack, text in (('base', 'Loot tables and lists'), ('villagers', 'Books from librarians and fishermen'), ('trail_ruins', 'Books in Trail Ruins'),
-                   ('xp_bottles', "Bottles o' Enchanting from sculk"), ('netherite_scrap', 'Netherite ingots to scrap')):
+                   ('xp_bottles', "Bottles o' Enchanting from sculk"), ('netherite_scrap', 'Netherite ingots to scrap'),
+                   ('forgery', 'Where Forgery is found'), ('balance', 'Balanced enchantments'), ('higher_levels', 'Stronger high levels')):
     write(pack, 'pack.mcmeta', {'pack': {'min_format': 121, 'max_format': version, 'description': f'Re-Indexed Enchanting: {text}'}})
 
 # Lists, without enchantments the plugin doesn't have
@@ -87,3 +88,56 @@ for pack, name in (('xp_bottles', 'experience_bottle'), ('xp_bottles', 'experien
             data = json.loads((mod / path).read_text())
             data.pop('fabric:load_conditions', None)
             write(pack, f'data/indexed/{path}', data)
+
+# Forgery itself is always there, so items keep it when it is switched off. The plugin's code does what it does
+forgery = json.loads((mod / 'enchantment/forgery.json').read_text())
+forgery['effects'] = {}
+forgery['description']['fallback'] = 'Forgery'
+write('base', 'data/indexed/enchantment/forgery.json', forgery)
+for path in ('indexed/tags/enchantment/trades/random', 'minecraft/tags/enchantment/tradeable', 'minecraft/tags/enchantment/treasure'):
+    write('forgery', f'data/{path}.json', {'values': ['indexed:forgery']})
+
+# Enchantments: Minecraft's own, with these parts changed. The highest levels are set in Bootstrap
+def levels(base, per_level):
+    return {'type': 'minecraft:linear', 'base': base, 'per_level_above_first': per_level}
+def change(pack, name, edit):
+    data = vanilla(f'enchantment/{name}.json')
+    edit(data, data['effects'])
+    write(pack, f'data/minecraft/enchantment/{name}.json', data)
+def value(component, base, per_level):
+    def edit(data, effects):
+        effects[f'minecraft:{component}'][0]['effect']['value'] = levels(base, per_level)
+    return edit
+def weight(number):
+    return lambda data, effects: data.update(weight=number)
+
+change('balance', 'sharpness', value('damage', 1.0, 0.4))
+change('balance', 'protection', value('damage_protection', 0.5, 0.5))
+change('balance', 'knockback', value('knockback', 0.7, 0.7))
+change('balance', 'punch', value('knockback', 0.75, 0.75))
+change('balance', 'flame', lambda data, effects: effects['minecraft:projectile_spawned'][0]['effect'].update(duration=levels(160.0, 40.0)))
+change('balance', 'swift_sneak', lambda data, effects: effects['minecraft:attributes'][0].update(amount=levels(0.1, 0.1)))
+change('balance', 'quick_charge', lambda data, effects: (data.update(weight=2), effects['minecraft:crossbow_charge_time'].update(value=levels(-0.2, -0.2))))
+change('balance', 'blast_protection', lambda data, effects: effects.pop('minecraft:attributes'))
+for name, number in (('impaling', 5), ('loyalty', 2), ('multishot', 1), ('piercing', 5), ('silk_touch', 2)):
+    change('balance', name, weight(number))
+
+change('higher_levels', 'mending', lambda data, effects: effects['minecraft:repair_with_xp'][0].update(effect={'type': 'minecraft:add', 'value': levels(2.0, 2.0)}))
+change('higher_levels', 'infinity', lambda data, effects: effects['minecraft:ammo_use'][0].update(
+    requirements={'type': 'minecraft:random_chance', 'chance': {'type': 'minecraft:enchantment_level', 'amount': levels(0.6, 0.1)}}))
+def lunge(data, effects):
+    parts = effects['minecraft:post_piercing_attack'][0]['effect']['effects']
+    parts[:] = [p for p in parts if p['type'] != 'minecraft:apply_exhaustion']
+change('higher_levels', 'lunge', lunge)
+
+# Blocks with Fortune, and everything they drop
+ores, others, items = set(), set(), set()
+for path in client.namelist():
+    block = re.fullmatch(r'data/minecraft/loot_table/blocks/(\w+)\.json', path)
+    text = client.read(path).decode() if block else ''
+    if 'minecraft:fortune' in text:
+        (ores if 'minecraft:ore_drops' in text else others).add('minecraft:' + block[1])
+        items.update(re.findall(r'"name": "(minecraft:\w+)"', text))
+write('balance', 'data/indexed/tags/block/ore_drops.json', {'values': sorted(ores)})
+write('balance', 'data/indexed/tags/block/fortune_drops.json', {'values': sorted(others)})
+write('balance', 'data/indexed/tags/item/fortune_drops.json', {'values': sorted(items)})

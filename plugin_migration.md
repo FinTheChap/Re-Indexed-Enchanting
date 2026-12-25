@@ -2,7 +2,7 @@
 
 Compares the Fabric mod (26.4.1) with the Paper plugin (for Minecraft 26.3 and 26.4.1). Written on 25 December 2026.
 
-Steps 1 to 3 and the first half of step 4 are built, as version 0.2.0 beta. They are not published yet. Nothing under "Missing" has been built or tested in the plugin yet. The notes on what is possible are expectations.
+Steps 1 to 3 and most of step 4 are built, as version 0.2.0 beta. They are not published yet. Nothing under "Missing" has been built or tested in the plugin yet. The notes on what is possible are expectations.
 
 ## Already in the plugin
 
@@ -19,6 +19,7 @@ Steps 1 to 3 and the first half of step 4 are built, as version 0.2.0 beta. They
 - [x] Fishing
 - [x] Librarians and master fishermen
 - [x] Chest loot, books in structures, the swamp hut chest and the library display
+- [x] Forgery and the balance changes
 - [x] Mob gear, night mobs and gear drops
 - [x] The same XP for every level, and XP from sculk, ores and dying
 - [x] Recipes for Bottles o' Enchanting and netherite scrap
@@ -28,11 +29,9 @@ Steps 1 to 3 and the first half of step 4 are built, as version 0.2.0 beta. They
 
 | Area | What the mod adds |
 |---|---|
-| Enchantments | Forgery, the balance changes and Dungeons and Taverns support |
+| Enchantments | Dungeons and Taverns support |
 | Extras | Advancements, coloured letters from shelves, chainmail bonus and other small combat changes |
 | Settings | Switches and numbers for almost everything. The plugin has them for its textures and for everything built so far. |
-
-Probably the hardest: Forgery.
 
 ## Suggested order
 
@@ -73,7 +72,7 @@ Different from the mod:
 
 - Luck doesn't count for bait, because it is the Enchanted effect here. Bait and a full moon give at most 4 power instead of 6, so fished books go up to level IV instead of V.
 - The fishing advancements and the "Fish Caught" statistic still follow the catch Minecraft would have given.
-- Forgery is missing from the librarians' lists until step 4, and so are the Dungeons and Taverns chests and books.
+- The Dungeons and Taverns chests and books are missing until step 4.
 - The swamp hut chest and the library display are placed when all chunks around them exist, not while the structure is generated.
 - `tools/make_data.py` copies the lists and loot tables from the mod. Run it again when they change there.
 
@@ -81,13 +80,17 @@ Different from the mod:
 
 - [x] Mobs
 - [x] XP and recipes
-- [ ] Forgery, balance changes and Dungeons and Taverns support
+- [x] Forgery and balance changes
+- [ ] Dungeons and Taverns support
 - [ ] Advancements, coloured letters and combat changes
 
 Different from the mod:
 
 - Only mobs that spawn by themselves get varied gear, not those from spawners, trial spawners, commands or other plugins.
 - XP from advancements, commands and plugins that give XP directly still counts Minecraft's own way, because the server doesn't tell plugins about it.
+- Forgery does nothing in the enchantment itself. The plugin's anvil looks for it.
+- If the plugin is removed, Forgery disappears from items. Everything else on them stays (tested).
+- Fortune is worked out again when a block drops its items. Plugins that change drops before that may not work with it.
 - Placed sculk is remembered in the chunk. If something other than a player or a piston moves or removes it, the mark can be wrong.
 
 ## How slots work

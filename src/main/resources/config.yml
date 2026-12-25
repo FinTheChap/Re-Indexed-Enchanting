@@ -36,11 +36,23 @@ slots:
     carrot_on_a_stick: {slots: 5, vitalis: 0.2}
     warped_fungus_on_a_stick: {slots: 5, vitalis: 0.2}
 
+enchantments:
+  # Forgery makes anvils cheaper. Off: it isn't found anymore, and does nothing on items that have it.
+  forgery: true
+  # Weaker Sharpness, Protection, Knockback, Punch, Quick Charge, Swift Sneak and Fortune, because their levels go up to V.
+  # Blast Protection no longer stops knockback. Some enchantments are more or less common.
+  balance: true
+  # Every level of Infinity, Mending, Flame and Channeling does more. Infinity I keeps 60% of the arrows and V all of them.
+  # Riptide tridents can be thrown when it's dry, and Lunge doesn't make you hungry.
+  higher-levels: true
+
 anvil:
   # Prices depend on the enchantments of the finished item. Off: the normal prices, up to max-cost.
   new-costs: true
   # Highest price in levels. Minecraft doesn't allow 40 or more.
   max-cost: 30
+  # Levels saved for each level of Forgery on the first item.
+  forgery-discount: 5
   # One matching material, such as a diamond, repairs an item fully. Off: only Vitalis and a second item repair.
   material-repairs: true
   # Use an iron block on a chipped or damaged anvil, by hand or with a dispenser.

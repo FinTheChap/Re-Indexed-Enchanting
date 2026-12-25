@@ -20,11 +20,11 @@ class RulesTest {
 
     @Test
     void vitalisForAFullRepair() {
-        assertEquals(1, Slots.vitalisNeeded(0, 12, 2));
-        assertEquals(1, Slots.vitalisNeeded(-1, 12, 1)); // only a curse
-        assertEquals(4, Slots.vitalisNeeded(6, 12, 1));
-        assertEquals(13, Slots.vitalisNeeded(12, 12, 2));
-        assertEquals(5, Slots.vitalisNeeded(20, 20, 0.7));
+        assertEquals(1, Slots.vitalisNeeded(0, 12, 0, 2));
+        assertEquals(1, Slots.vitalisNeeded(-1, 12, 0, 1)); // only a curse
+        assertEquals(4, Slots.vitalisNeeded(6, 12, 0, 1));
+        assertEquals(13, Slots.vitalisNeeded(12, 12, 0, 2));
+        assertEquals(5, Slots.vitalisNeeded(20, 20, 0, 0.7));
     }
 
     @Test
@@ -79,5 +79,26 @@ class RulesTest {
         assertFalse(Mobs.isNight(6000));
         assertTrue(Mobs.isNight(18000));
         assertFalse(Mobs.isNight(23500));
+    }
+
+    @Test
+    void forgery() {
+        assertEquals(20, Workstations.cost(45, 30, 2, 5));
+        assertEquals(1, Workstations.cost(10, 30, 5, 5));
+        assertEquals(7, Slots.vitalisNeeded(12, 12, 1, 2));
+        assertEquals(1, Slots.vitalisNeeded(12, 12, 5, 2));
+    }
+
+    @Test
+    void fortune() {
+        java.util.Random random = new java.util.Random(1);
+        double ores = 0, others = 0;
+        for (int i = 0; i < 100_000; i++) {
+            ores += Enchantments.oreTimes(random, 3);
+            others += Enchantments.scaled(random, 4);
+            assertEquals(3, Enchantments.scaled(random, 5));
+        }
+        assertEquals(1.75, ores / 100_000, 0.02);
+        assertEquals(2.4, others / 100_000, 0.02);
     }
 }

@@ -15,6 +15,9 @@ A plugin version of [Re-Indexed Enchanting](https://github.com/outpostlord46-lab
 - **Gilded Book:** a book that gets full-level enchantments. Craft it with 4 gold ingots around a book.
 - **Slots:** every enchantment level uses one of the item's slots, shown as "8/12" in its description. Items with too many are **Overcharged**: they still work, but can't be repaired, and Mending does nothing on them.
 - **Anvil:** prices depend on the enchantments of the finished item, up to 30 levels. Levels of the same enchantment add up. One matching material, such as a diamond, repairs an item fully, and new names are free.
+- **Forgery:** a new enchantment. Each level makes the anvil 5 levels cheaper, and Vitalis repairs need fewer items. Librarians sell it, and the table can copy level I from a book in a shelf.
+- **Balance:** Sharpness, Protection, Knockback, Punch, Quick Charge, Swift Sneak and Fortune are weaker per level, because they go up to V.
+- **High levels that matter:** every level of Infinity, Mending, Flame and Channeling does more. Infinity I keeps 60% of your arrows, and V keeps all of them. Riptide tridents can be thrown when it's dry.
 - **Vitalis:** repairs any gear in an anvil without levels. Craft 4 with an amethyst shard, a copper ingot and lapis lazuli.
 - **Broken anvils:** use an iron block on a chipped or damaged anvil to fix it by one stage. A dispenser can do it too.
 - **Grindstone:** gives more XP for better enchantments, but takes a quarter of the item's durability. It never breaks the item.
@@ -39,7 +42,7 @@ A plugin version of [Re-Indexed Enchanting](https://github.com/outpostlord46-lab
 - **Bottles o' Enchanting:** craft one with 8 sculk and a glass bottle, or brew sculk with Splash Awkward Potions.
 - **Netherite scrap:** a netherite ingot gives 4 scrap, which can repair netherite gear.
 
-**Not included yet:** Forgery and some small extras, such as advancements. The [Fabric mod](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting) has all of these.
+**Not included yet:** Dungeons and Taverns support and some small extras, such as advancements. The [Fabric mod](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting) has all of these.
 
 ## How to install
 
@@ -54,11 +57,12 @@ Operators can use `/reindexed items` for test items and `/reindexed room` to bui
 
 ## Settings
 
-You can change the slots, prices, repairs, the Crystal Globe, fishing, librarians, chests, structures, mobs, XP and recipes, or switch them off, in `plugins/Re-Indexed/config.yml`. Restart the server afterwards.
+You can change the slots, enchantments, prices, repairs, the Crystal Globe, fishing, librarians, chests, structures, mobs, XP and recipes, or switch them off, in `plugins/Re-Indexed/config.yml`. Restart the server afterwards.
 
 ## Updating from 0.1.0
 
 - Items keep all their enchantments. Items over their slot limit become Overcharged, so they can't be repaired anymore. Set `enabled: false` under `slots` if you don't want this.
+- Some enchantments get weaker, also on items players already have. Set `balance: false` under `enchantments` if you don't want this. Infinity I to IV no longer keep every arrow, and Mending repairs less from large XP orbs, unless you set `higher-levels: false`.
 - The new settings are added to your `config.yml`.
 - Players keep their levels. From then on, every level needs 30 XP. Set `same-for-every-level: false` under `xp` if you don't want this.
 - Villagers keep the trades they already have, and chests that were already opened don't change. New chests in swamp huts and the example in libraries only appear in newly generated parts of the world.
@@ -66,6 +70,7 @@ You can change the slots, prices, repairs, the Crystal Globe, fishing, librarian
 ## Good to know
 
 - The "8/12" line is saved on the item. Before you remove the plugin, set `show-on-items: false`. The line then goes away from items in a player's inventory, but stays on items in chests until a player takes them.
+- If you remove the plugin, Forgery disappears from items. The items and their other enchantments stay.
 - Minecraft 26.3 may crash while it loads a server's textures. This happened on our test computer with every texture pack, even an empty one. Minecraft 26.4.1 was more stable in our tests.
 - Don't use this plugin in a world made with the Fabric mod. The mod's own items and blocks don't carry over.
 - On a slow connection, a click right after the menu changes may not count. Click again.
