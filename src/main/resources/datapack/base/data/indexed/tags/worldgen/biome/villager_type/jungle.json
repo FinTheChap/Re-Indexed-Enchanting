@@ -1,0 +1,11 @@
+{
+  "values": [
+    "minecraft:bamboo_jungle",
+    "minecraft:jungle",
+    "minecraft:sparse_jungle",
+    {
+      "id": "#biome_tag_villagers:villager_jungle",
+      "required": false
+    }
+  ]
+}

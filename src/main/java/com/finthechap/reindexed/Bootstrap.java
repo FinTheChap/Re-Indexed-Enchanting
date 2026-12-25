@@ -1,14 +1,23 @@
 package com.finthechap.reindexed;
 
+import io.papermc.paper.datapack.DatapackRegistrar;
 import io.papermc.paper.plugin.bootstrap.BootstrapContext;
 import io.papermc.paper.plugin.bootstrap.PluginBootstrap;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.event.RegistryEvents;
 import io.papermc.paper.registry.set.RegistrySet;
 
+import org.bukkit.configuration.file.YamlConfiguration;
+
+import java.io.IOException;
+import java.net.URISyntaxException;
 import java.util.Set;
 
-/** Raises vanilla enchantments to level V before the server loads them, and lets them be combined, like the mod. */
+/**
+ * Runs before the server loads its data: raises vanilla enchantments to level V and lets them be combined, like the mod,
+ * and adds our datapacks.
+ */
 public final class Bootstrap implements PluginBootstrap {
     private static final Set<String> UNCHANGED = Set.of("fortune", "silk_touch", "binding_curse", "vanishing_curse");
 
@@ -24,5 +33,24 @@ public final class Bootstrap implements PluginBootstrap {
                 event.builder().exclusiveWith(RegistrySet.keySet(RegistryKey.ENCHANTMENT));
             }
         }));
+        // The settings aren't loaded yet, and don't exist at the first start: everything is on by default
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(context.getDataDirectory().resolve("config.yml").toFile());
+        context.getLifecycleManager().registerEventHandler(LifecycleEvents.DATAPACK_DISCOVERY, event -> {
+            addPack(event.registrar(), "base");
+            if (config.getBoolean("librarians.enabled", true)) {
+                addPack(event.registrar(), "villagers");
+            }
+            if (config.getBoolean("structures.books", true)) {
+                addPack(event.registrar(), "trail_ruins");
+            }
+        });
+    }
+
+    private static void addPack(DatapackRegistrar registrar, String name) {
+        try {
+            registrar.discoverPack(Bootstrap.class.getResource("/datapack/" + name).toURI(), name, pack -> pack.autoEnableOnServerStart(true));
+        } catch (IOException | URISyntaxException e) {
+            throw new IllegalStateException("Could not load the datapack " + name, e);
+        }
     }
 }

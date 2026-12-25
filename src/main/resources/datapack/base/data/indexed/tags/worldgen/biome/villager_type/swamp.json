@@ -1,0 +1,10 @@
+{
+  "values": [
+    "minecraft:swamp",
+    "minecraft:mangrove_swamp",
+    {
+      "id": "#biome_tag_villagers:villager_swamp",
+      "required": false
+    }
+  ]
+}

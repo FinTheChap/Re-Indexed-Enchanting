@@ -1,0 +1,14 @@
+{
+  "values": [
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_hills",
+    "minecraft:taiga",
+    "minecraft:windswept_forest",
+    {
+      "id": "#biome_tag_villagers:villager_taiga",
+      "required": false
+    }
+  ]
+}

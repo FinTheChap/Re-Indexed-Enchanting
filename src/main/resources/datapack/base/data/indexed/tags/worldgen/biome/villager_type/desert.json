@@ -1,0 +1,12 @@
+{
+  "values": [
+    "minecraft:badlands",
+    "minecraft:desert",
+    "minecraft:eroded_badlands",
+    "minecraft:wooded_badlands",
+    {
+      "id": "#biome_tag_villagers:villager_desert",
+      "required": false
+    }
+  ]
+}

@@ -61,7 +61,9 @@ public final class ReIndexed extends JavaPlugin implements Listener {
         }
         addRecipes();
         getServer().getPluginManager().registerEvents(this, this);
-        getServer().getPluginManager().registerEvents(new Workstations(), this);
+        for (Listener listener : List.of(new Workstations(), new Loot(), new Fishing(), new BookTrades(), new Structures())) {
+            getServer().getPluginManager().registerEvents(listener, this);
+        }
         getServer().getScheduler().runTaskTimer(this, () -> getServer().getOnlinePlayers().forEach(Globe::ambience), 20, 20);
         getServer().getScheduler().runTaskTimer(this, shelfText, 1, 2);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> event.registrar().register("reindexed", "Test items and a test enchanting room", new TestCommand()));

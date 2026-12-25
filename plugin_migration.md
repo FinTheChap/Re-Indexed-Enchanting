@@ -2,7 +2,7 @@
 
 Compares the Fabric mod (26.4.1) with the Paper plugin (for Minecraft 26.3 and 26.4.1). Written on 25 December 2026.
 
-Steps 1 and 2 are built, as version 0.2.0 beta. They are not published yet. Nothing under "Missing" has been built or tested in the plugin yet. The notes on what is possible are expectations.
+Steps 1 to 3 are built, as version 0.2.0 beta. They are not published yet. Nothing under "Missing" has been built or tested in the plugin yet. The notes on what is possible are expectations.
 
 ## Already in the plugin
 
@@ -16,23 +16,23 @@ Steps 1 and 2 are built, as version 0.2.0 beta. They are not published yet. Noth
 - [x] Anvil prices and repairs, Vitalis, and fixing anvils with iron blocks
 - [x] Grindstone
 - [x] Crystal Globe and the Enchanted effect
-- [x] Settings for slots, the anvil, the grindstone and the Crystal Globe
+- [x] Fishing
+- [x] Librarians and master fishermen
+- [x] Chest loot, books in structures, the swamp hut chest and the library display
+- [x] Settings for all of these
 
 ## Missing
 
 | Area | What the mod adds |
 |---|---|
 | Enchantments | Forgery, the balance changes and Dungeons and Taverns support |
-| Fishing | Bait, weather and moon bonuses, biome treasure and books |
-| Villagers | Books that depend on the biome |
-| Chests and structures | Matching books, better gear, a swamp hut chest and a library display |
 | Mobs | Mixed armor, trims, more weapons and higher drop chances |
 | XP | The same XP for every level, double XP from night mobs, and sculk XP |
 | Recipes | Bottles o' Enchanting from sculk, and netherite ingots back to scrap |
 | Extras | Advancements, coloured letters from shelves, chainmail bonus and other small combat changes |
-| Settings | Switches and numbers for almost everything. The plugin has them for its textures and for steps 1 and 2. |
+| Settings | Switches and numbers for almost everything. The plugin has them for its textures and for steps 1 to 3. |
 
-Probably the hardest: Forgery, the same XP for every level, and changes to newly generated structures.
+Probably the hardest: Forgery and the same XP for every level.
 
 ## Suggested order
 
@@ -65,9 +65,17 @@ Different from the mod:
 
 ### Step 3: finding books and gear
 
-- [ ] Fishing
-- [ ] Librarians
-- [ ] Chest loot and structures
+- [x] Fishing
+- [x] Librarians
+- [x] Chest loot and structures
+
+Different from the mod:
+
+- Luck doesn't count for bait, because it is the Enchanted effect here. Bait and a full moon give at most 4 power instead of 6, so fished books go up to level IV instead of V.
+- The fishing advancements and the "Fish Caught" statistic still follow the catch Minecraft would have given.
+- Forgery is missing from the librarians' lists until step 4, and so are the Dungeons and Taverns chests and books.
+- The swamp hut chest and the library display are placed when all chunks around them exist, not while the structure is generated.
+- `tools/make_data.py` copies the lists and loot tables from the mod. Run it again when they change there.
 
 ### Step 4: the rest
 

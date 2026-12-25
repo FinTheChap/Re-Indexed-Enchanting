@@ -1,0 +1,21 @@
+{
+  "wants": {
+    "id": "minecraft:emerald"
+  },
+  "additional_wants": {
+    "id": "minecraft:book"
+  },
+  "gives": {
+    "id": "minecraft:enchanted_book",
+    "components": {
+      "minecraft:custom_data": {
+        "PublicBukkitValues": {
+          "indexed:trade": "random"
+        }
+      }
+    }
+  },
+  "max_uses": 3,
+  "reputation_discount": 0.2,
+  "xp": 15
+}

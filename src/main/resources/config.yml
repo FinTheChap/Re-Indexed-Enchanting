@@ -77,3 +77,118 @@ crystal-globe:
     ghast_tear: 5
     phantom_membrane: 5
     vitalis: 10
+
+fishing:
+  # Off: Minecraft's normal catches.
+  enabled: true
+  # Bait in the off hand, and a full moon at night, give better catches and books. One bait per catch.
+  bait: true
+  # Rain and Conduit Power each count as 2 more levels of Luck of the Sea, up to 8.
+  weather-boost: true
+
+librarians:
+  # Librarians sell books that fit their biome, at villager levels 2, 4 and 5. Master fishermen can sell a fishing book.
+  # Off: Minecraft's normal trades. Villagers keep the trades they already have.
+  enabled: true
+
+structures:
+  # Enchanted books in structures, with the chance in percent that a book has an enchantment that matches the structure.
+  books: true
+  matching-books: 50
+  # Only in newly generated chunks: a chest in swamp huts, and an example enchanting setup in stronghold libraries.
+  swamp-hut-chest: true
+  stronghold-display: true
+
+chest-loot:
+  # Extra and enchanted gear in chests, and sometimes Gilded Books and Vitalis. Only chests nobody has opened yet change.
+  enabled: true
+  # From common to endgame chests. All chances are in percent:
+  #   gear: extra gear in the chest             enchanted-extra: that this gear is enchanted
+  #   enchanted-found: that other gear in the chest gets enchanted
+  # The levels are like those of a normal enchanting table.
+  tiers:
+    '1':
+      gear: 30
+      enchanted-extra: 80
+      enchanted-found: 60
+      min-level: 5
+      max-level: 12
+      chests:
+        - abandoned_mineshaft
+        - abandoned_camp_common_chest
+        - ruined_portal
+        - simple_dungeon
+        - shipwreck_supply
+        - shipwreck_map
+        - village/village_armorer
+        - village/village_butcher
+        - village/village_cartographer
+        - village/village_desert_house
+        - village/village_fisher
+        - village/village_fletcher
+        - village/village_mason
+        - village/village_plains_house
+        - village/village_savanna_house
+        - village/village_shepherd
+        - village/village_snowy_house
+        - village/village_taiga_house
+        - village/village_tannery
+        - village/village_temple
+        - village/village_toolsmith
+        - village/village_weaponsmith
+    '2':
+      gear: 40
+      enchanted-extra: 85
+      enchanted-found: 70
+      min-level: 10
+      max-level: 18
+      chests:
+        - desert_pyramid
+        - jungle_temple
+        - igloo_chest
+        - underwater_ruin_big
+        - underwater_ruin_small
+        - shipwreck_treasure
+        - buried_treasure
+        - abandoned_camp_secret_chest
+        - trial_chambers/corridor
+        - trial_chambers/entrance
+        - trial_chambers/intersection
+        - trial_chambers/intersection_barrel
+        - trial_chambers/supply
+    '3':
+      gear: 55
+      enchanted-extra: 90
+      enchanted-found: 80
+      min-level: 15
+      max-level: 25
+      chests:
+        - pillager_outpost
+        - nether_bridge
+        - stronghold_corridor
+        - stronghold_crossing
+        - bastion_other
+        - bastion_bridge
+        - bastion_hoglin_stable
+    '4':
+      gear: 65
+      enchanted-extra: 90
+      enchanted-found: 85
+      min-level: 22
+      max-level: 32
+      chests:
+        - woodland_mansion
+        - stronghold_library
+        - ancient_city
+        - trial_chambers/reward
+    '5':
+      gear: 80
+      enchanted-extra: 95
+      enchanted-found: 90
+      min-level: 30
+      max-level: 40
+      chests:
+        - bastion_treasure
+        - end_city_treasure
+        - ancient_city_ice_box
+        - trial_chambers/reward_ominous

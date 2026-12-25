@@ -25,7 +25,16 @@ A plugin version of [Re-Indexed Enchanting](https://github.com/outpostlord46-lab
   - Enchanted is Minecraft's Luck effect with a new name and icon, but without better loot. Luck from commands or other plugins looks and works like Enchanted too.
   - Lapis lazuli, ender pearls, Vitalis and a few other items give a little XP when you use them on the globe.
 
-**Not included yet:** fishing, loot, librarians, mobs, XP changes and Forgery. The [Fabric mod](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting) has all of these.
+- **Fishing:** hold bait in your off hand for better catches and better enchanted books. One bait is used per catch.
+  - Seeds and rotten flesh are weak bait. Spider eyes, sweet berries and glow berries are better. Slimeballs and glow ink sacs are the best.
+  - A full moon at night helps too. Rain and Conduit Power each count as 2 more levels of Luck of the Sea.
+  - Books and some treasure depend on the biome. The best catches need open water.
+- **Librarians:** sell enchanted books at villager levels 2, 4 and 5. The first and last depend on the biome. Master librarians near each other try to sell different books. Master fishermen can sell Lure or Luck of the Sea.
+- **Chests:** more gear, more of it enchanted, and sometimes Gilded Books and Vitalis.
+- **Books in structures:** about half of them match the place, such as Frost Walker in igloos. Trail Ruins can have books too.
+- **New structures:** swamp huts get a chest, and stronghold libraries show an example enchanting setup.
+
+**Not included yet:** mobs, XP changes and Forgery. The [Fabric mod](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting) has all of these.
 
 ## How to install
 
@@ -40,17 +49,18 @@ Operators can use `/reindexed items` for test items and `/reindexed room` to bui
 
 ## Settings
 
-You can change the slots, prices, repairs and the Crystal Globe, or switch them off, in `plugins/Re-Indexed/config.yml`. Restart the server afterwards.
+You can change the slots, prices, repairs, the Crystal Globe, fishing, librarians, chests and structures, or switch them off, in `plugins/Re-Indexed/config.yml`. Restart the server afterwards.
 
 ## Updating from 0.1.0
 
 - Items keep all their enchantments. Items over their slot limit become Overcharged, so they can't be repaired anymore. Set `enabled: false` under `slots` if you don't want this.
 - The new settings are added to your `config.yml`.
+- Villagers keep the trades they already have, and chests that were already opened don't change. New chests in swamp huts and the example in libraries only appear in newly generated parts of the world.
 
 ## Good to know
 
 - The "8/12" line is saved on the item. Before you remove the plugin, set `show-on-items: false`. The line then goes away from items in a player's inventory, but stays on items in chests until a player takes them.
-
+- Minecraft 26.3 may crash while it loads a server's textures. This happened on our test computer with every texture pack, even an empty one. Minecraft 26.4.1 was more stable in our tests.
 - Don't use this plugin in a world made with the Fabric mod. The mod's own items and blocks don't carry over.
 - On a slow connection, a click right after the menu changes may not count. Click again.
 - The menu follows the player's resource pack. It was tested with Recolourful Containers 3.1.4, light and dark. That version doesn't load on Minecraft 26.4.1 yet, so there it was tested with repaired copies.
@@ -58,7 +68,7 @@ You can change the slots, prices, repairs and the Crystal Globe, or switch them 
 
 ## Build
 
-`./gradlew build` needs Java 25. The plugin is in `build/libs`. `tools/make_pack.py` rebuilds the textures in `pack` from the mod.
+`./gradlew build` needs Java 25. The plugin is in `build/libs`. `tools/make_pack.py` rebuilds the textures in `pack` from the mod, and `tools/make_data.py` the loot tables and lists in `src/main/resources/datapack`.
 
 ## Credits
 

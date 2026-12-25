@@ -2,6 +2,7 @@ package com.finthechap.reindexed;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** The numbers must stay the same as in the mod. */
@@ -30,5 +31,29 @@ class RulesTest {
         assertEquals(36, Workstations.xp(12, 2, 30, 20, 10));
         assertEquals(30, Workstations.xp(24, 1, 30, 20, 10)); // never more than was paid
         assertEquals(0, Workstations.xp(0, null, 30, 20, 10));
+    }
+
+    @Test
+    void fishing() {
+        assertArrayEquals(new int[]{70, 15, 10, 5}, Fishing.weights(0, true));
+        assertArrayEquals(new int[]{58, 3, 34, 29}, Fishing.weights(12, true));
+        assertArrayEquals(new int[]{70, 15, 0, 0}, Fishing.weights(0, false));
+        assertArrayEquals(new int[]{0, 0, 170, 165}, Fishing.weights(80, true));
+        assertEquals(4, Fishing.seaLuck(0, true, true));
+        assertEquals(8, Fishing.seaLuck(5, true, true));
+        assertEquals(10, Fishing.seaLuck(10, true, false));
+        assertEquals(1, Fishing.minBookLevel(0));
+        assertEquals(2, Fishing.maxBookLevel(0));
+        assertEquals(2, Fishing.minBookLevel(4));
+        assertEquals(4, Fishing.maxBookLevel(4));
+    }
+
+    @Test
+    void biomesByTemperature() {
+        assertEquals("snow", Biomes.byTemperature(0));
+        assertEquals("taiga", Biomes.byTemperature(0.25));
+        assertEquals("plains", Biomes.byTemperature(0.8));
+        assertEquals("savanna", Biomes.byTemperature(1.2));
+        assertEquals("desert", Biomes.byTemperature(2));
     }
 }

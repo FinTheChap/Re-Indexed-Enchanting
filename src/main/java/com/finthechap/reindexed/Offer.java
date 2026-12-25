@@ -134,7 +134,7 @@ record Offer(Map<Enchantment, Integer> enchantments, Map<Enchantment, Integer> g
     }
 
     /** Mending does nothing on Overcharged gear, so another enchantment takes its place. */
-    private static void replaceMending(ItemStack stack, Random random, Map<Enchantment, Integer> picked, List<Copy> copies) {
+    static void replaceMending(ItemStack stack, Random random, Map<Enchantment, Integer> picked, List<Copy> copies) {
         int level = picked.remove(Enchantment.MENDING);
         copies.removeIf(copy -> copy.enchantment().equals(Enchantment.MENDING));
         List<Enchantment> others = pool(stack).stream().filter(e -> !e.equals(Enchantment.MENDING) && !e.isCursed()
