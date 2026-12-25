@@ -1,11 +1,16 @@
 package com.finthechap.reindexed;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** The numbers must stay the same as in the mod. */
 class RulesTest {
@@ -100,5 +105,18 @@ class RulesTest {
         }
         assertEquals(1.75, ores / 100_000, 0.02);
         assertEquals(2.4, others / 100_000, 0.02);
+    }
+
+    @Test
+    void changedEffects() {
+        var swaps = List.of(new DungeonsAndTaverns.Swap(DungeonsAndTaverns.levels(0.5F, 0.5F), DungeonsAndTaverns.levels(0.5F, 0.4F), 2));
+        var value = DungeonsAndTaverns.levels(0.5F, 0.5F);
+        var json = new JsonArray();
+        json.add(value);
+        var object = new JsonObject();
+        object.add("amount", value);
+        json.add(object);
+        assertEquals("[X,{\"amount\":X}]".replace("X", DungeonsAndTaverns.levels(0.5F, 0.4F).toString()), DungeonsAndTaverns.swapAll(json, swaps).toString());
+        assertThrows(IllegalStateException.class, () -> DungeonsAndTaverns.swapAll(json, swaps)); // not what we expect
     }
 }

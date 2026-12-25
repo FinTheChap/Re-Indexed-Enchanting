@@ -19,7 +19,8 @@ def vanilla(path):
 version = json.loads(client.read('version.json'))['pack_version']['data_major']
 for pack, text in (('base', 'Loot tables and lists'), ('villagers', 'Books from librarians and fishermen'), ('trail_ruins', 'Books in Trail Ruins'),
                    ('xp_bottles', "Bottles o' Enchanting from sculk"), ('netherite_scrap', 'Netherite ingots to scrap'), ('advancements', 'Advancements'),
-                   ('forgery', 'Where Forgery is found'), ('balance', 'Balanced enchantments'), ('higher_levels', 'Stronger high levels')):
+                   ('forgery', 'Where Forgery is found'), ('balance', 'Balanced enchantments'), ('higher_levels', 'Stronger high levels'),
+                   ('dungeons_and_taverns', 'Dungeons and Taverns')):
     write(pack, 'pack.mcmeta', {'pack': {'min_format': 121, 'max_format': version, 'description': f'Re-Indexed Enchanting: {text}'}})
 
 # Lists, without enchantments the plugin doesn't have
@@ -29,6 +30,17 @@ for folder in ('structure_books', 'trades'):
         write('base', f'data/indexed/tags/enchantment/{folder}/{file.name}', {'values': values})
 for file in (mod / 'tags/item/bait').glob('*.json'):
     write('base', f'data/indexed/tags/item/bait/{file.name}', json.loads(file.read_text()))
+
+# Dungeons and Taverns: lists that skip its enchantments when it isn't installed, and the tiers of its chests
+for file in (mod / 'tags/enchantment/structure_books/dnt').glob('*.json'):
+    write('dungeons_and_taverns', f'data/indexed/tags/enchantment/structure_books/dnt/{file.name}', json.loads(file.read_text()))
+write('base', 'data/indexed/tags/enchantment/chest_gear_with_dnt.json', json.loads((mod / 'tags/enchantment/chest_gear_with_dnt.json').read_text()))
+write('dungeons_and_taverns', 'data/minecraft/tags/enchantment/curse.json', {'values': [{'id': 'nova_structures:wax_wings', 'required': False}]})
+source = (Path(sys.argv[1]) / 'common/src/main/java/com/astrazoey/indexed/loot/ChestLootTiers.java').read_text(encoding='utf-8')
+tiers = {}
+for tier, prefix, names in re.findall(r'put\(map, (\d), "([^"]+)",([^;]*)\);', source[source.index('Dungeons and Taverns (minecraft namespace'):]):
+    tiers.setdefault(tier, []).extend(prefix + name for name in re.findall(r'"([^"]+)"', names))
+(root.parent / 'dungeons_and_taverns.yml').write_text(''.join(f"'{tier}':\n" + ''.join(f"- '{table}'\n" for table in tiers[tier]) for tier in sorted(tiers)), encoding='utf-8', newline='\n')
 
 # Loot tables. The plugin's code replaces the parts that need the mod: the biome check and the levels of fished books
 tables = mod / 'loot_table'
@@ -63,12 +75,20 @@ def trade(path, kind, xp):
     write('villagers', f'data/indexed/villager_trade/{path}.json', {'wants': {'id': 'minecraft:emerald'}, 'additional_wants': {'id': 'minecraft:book'},
           'gives': {'id': 'minecraft:enchanted_book', 'components': {'minecraft:custom_data': {'PublicBukkitValues': {'indexed:trade': kind}}}},
           'max_uses': 3, 'reputation_discount': 0.2, 'xp': xp})
+# The key trades of Dungeons and Taverns. Our lists replace Minecraft's, and would remove these too if that datapack is loaded first
+DNT_TRADES = """
+    desert_outreach donjon_soul_speed end_aerials_bane end_gravity end_wax_wings illager_illagers_bane jungle_photosynthesis keep_hydro_veil
+    keep_swift_soar keep_wither_coated pale_spiteful port_swift_soar sealing_aerials_bane sealing_ghasted sealing_hydro_veil sealing_swift_soar
+    sealing_wither_coated snowy_aerials_bane snowy_might snowy_wind_burst swamp_antidote swamp_blowthrough swamp_tri-shot traveler_traveler
+    witch_conductivity_curse""".split()
 ours = {2: ('novice', 5), 4: ('random', 15), 5: ('master', 30)}
 for level in range(1, 6):
     values = [v for v in vanilla(f'tags/villager_trade/librarian/level_{level}.json')['values'] if not v.endswith('enchanted_book')]
     if level in ours:
         trade(f'librarian/{level}', *ours[level])
         values.append(f'indexed:librarian/{level}')
+    if level == 1:
+        values += [{'id': f'nova_structures:librarian/1/secret_{name}', 'required': False} for name in DNT_TRADES]
     write('villagers', f'data/minecraft/tags/villager_trade/librarian/level_{level}.json', {'replace': True, 'values': values})
 trade('fisherman/5', 'fisherman', 30)
 write('villagers', 'data/minecraft/tags/villager_trade/fisherman/level_5.json', {'values': ['indexed:fisherman/5']})

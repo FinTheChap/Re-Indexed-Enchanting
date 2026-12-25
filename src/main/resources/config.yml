@@ -46,6 +46,16 @@ enchantments:
   # Riptide tridents can be thrown when it's dry, and Lunge doesn't make you hungry.
   higher-levels: true
 
+# Only for servers that use the Dungeons and Taverns datapack.
+dungeons-and-taverns:
+  # Its enchantments go up to level V, its chests get better gear, and structures can have its books.
+  # Change this while the server is off.
+  enabled: true
+  # Percent of the matching books in Minecraft's structures that have one of its enchantments.
+  matching-books: 25
+  # From this chest tier (see chest-loot), gear can have its enchantments.
+  gear-from-tier: 4
+
 anvil:
   # Prices depend on the enchantments of the finished item. Off: the normal prices, up to max-cost.
   new-costs: true

@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "nova_structures:multishot",
+      "required": false
+    },
+    {
+      "id": "nova_structures:piercing",
+      "required": false
+    }
+  ]
+}

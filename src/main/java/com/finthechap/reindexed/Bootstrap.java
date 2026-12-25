@@ -24,8 +24,19 @@ public final class Bootstrap implements PluginBootstrap {
 
     @Override
     public void bootstrap(BootstrapContext context) {
+        // The settings aren't loaded yet, and don't exist at the first start: everything is on by default
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(context.getDataDirectory().resolve("config.yml").toFile());
+        boolean dungeonsAndTaverns = config.getBoolean("dungeons-and-taverns.enabled", true), balance = config.getBoolean("enchantments.balance", true);
         context.getLifecycleManager().registerEventHandler(RegistryEvents.ENCHANTMENT.entryAdd().newHandler(event -> {
             String name = event.key().key().value();
+            if (dungeonsAndTaverns && event.key().key().namespace().equals(DungeonsAndTaverns.NAMESPACE)) {
+                try {
+                    DungeonsAndTaverns.change(name, event.builder(), balance);
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    context.getLogger().warn("The Dungeons and Taverns enchantment {} isn't what we expect, so it stays unchanged", name, e);
+                }
+                return;
+            }
             if (!event.key().key().namespace().equals("minecraft") || name.equals("silk_touch") || name.endsWith("_curse")) {
                 return;
             }
@@ -34,10 +45,11 @@ public final class Bootstrap implements PluginBootstrap {
                 event.builder().exclusiveWith(RegistrySet.keySet(RegistryKey.ENCHANTMENT));
             }
         }));
-        // The settings aren't loaded yet, and don't exist at the first start: everything is on by default
-        YamlConfiguration config = YamlConfiguration.loadConfiguration(context.getDataDirectory().resolve("config.yml").toFile());
         context.getLifecycleManager().registerEventHandler(LifecycleEvents.DATAPACK_DISCOVERY, event -> {
             addPack(event.registrar(), "base");
+            if (dungeonsAndTaverns) {
+                addPack(event.registrar(), "dungeons_and_taverns");
+            }
             for (String setting : List.of("forgery", "balance", "higher-levels")) {
                 if (config.getBoolean("enchantments." + setting, true)) {
                     addPack(event.registrar(), setting.replace('-', '_'));

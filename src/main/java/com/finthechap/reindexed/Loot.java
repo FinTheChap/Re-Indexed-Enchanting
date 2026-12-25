@@ -13,6 +13,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -22,6 +23,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.loot.LootContext;
 import org.bukkit.loot.LootTable;
 
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -36,6 +39,7 @@ import java.util.Set;
  */
 final class Loot implements Listener {
     private static final Random RANDOM = new Random();
+    private static final TagKey<Enchantment> CHEST_GEAR_WITH_DNT = TagKey.create(RegistryKey.ENCHANTMENT, Key.key("indexed", "chest_gear_with_dnt"));
     /** Chests that can hold Gilded Books and Vitalis. */
     private static final Set<String> SPECIAL = Set.of("end_city_treasure", "abandoned_mineshaft", "stronghold_library", "bastion_treasure", "woodland_mansion",
             "nether_bridge", "pillager_outpost", "simple_dungeon", "ruined_portal");
@@ -43,6 +47,9 @@ final class Loot implements Listener {
             "bow", "crossbow", "trident", "mace", "shield");
     /** The books of a chest: the list of enchantments (tag structure_books/...), and the table with extra books, if any. */
     private static final Map<String, Books> BOOKS = new HashMap<>();
+
+    /** The Dungeons and Taverns chests and their tiers. */
+    private static final Map<String, String> DNT_TIERS = new HashMap<>();
 
     private record Books(String theme, String extra) {
     }
@@ -66,6 +73,8 @@ final class Loot implements Listener {
         books("trial_chamber", null, "trial_chambers/reward", "trial_chambers/reward_ominous");
         books("ruined_portal", "indexed_structure_books", "ruined_portal");
         books("end_city", "indexed_structure_books", "end_city_treasure");
+        YamlConfiguration chests = YamlConfiguration.loadConfiguration(new InputStreamReader(ReIndexed.get().getResource("dungeons_and_taverns.yml"), StandardCharsets.UTF_8));
+        chests.getKeys(false).forEach(tier -> chests.getStringList(tier).forEach(table -> DNT_TIERS.put(table, tier)));
     }
 
     private static void books(String theme, String extra, String... chests) {
@@ -94,7 +103,7 @@ final class Loot implements Listener {
         FileConfiguration config = ReIndexed.get().getConfig();
         String chest = table.value().startsWith("chests/") && table.namespace().equals("minecraft") ? table.value().substring(7) : "";
         if (config.getBoolean("chest-loot.enabled")) {
-            ConfigurationSection tier = tier(config, chest);
+            ConfigurationSection tier = tier(config, table.asString(), chest);
             if (tier != null) {
                 loot.forEach(stack -> enchant(stack, tier, tier.getInt("enchanted-found")));
                 if (chance(tier.getInt("gear"))) {
@@ -121,7 +130,10 @@ final class Loot implements Listener {
         }
     }
 
-    private static ConfigurationSection tier(FileConfiguration config, String chest) {
+    private static ConfigurationSection tier(FileConfiguration config, String table, String chest) {
+        if (DNT_TIERS.containsKey(table)) {
+            return config.getBoolean("dungeons-and-taverns.enabled") ? config.getConfigurationSection("chest-loot.tiers." + DNT_TIERS.get(table)) : null;
+        }
         ConfigurationSection tiers = config.getConfigurationSection("chest-loot.tiers");
         return tiers == null || chest.isEmpty() ? null : tiers.getKeys(false).stream().map(tiers::getConfigurationSection)
                 .filter(tier -> tier != null && tier.getStringList("chests").contains(chest)).findFirst().orElse(null);
@@ -134,18 +146,31 @@ final class Loot implements Listener {
         }
         int min = Math.max(1, tier.getInt("min-level")), max = Math.max(min, tier.getInt("max-level"));
         Map<Enchantment, Integer> enchantments = Items.enchantments(stack.enchantWithLevels(RANDOM.nextInt(min, max + 1),
-                RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT).getTag(EnchantmentTagKeys.ON_RANDOM_LOOT), RANDOM));
+                RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT).getTag(withDnt(tier) ? CHEST_GEAR_WITH_DNT : EnchantmentTagKeys.ON_RANDOM_LOOT), RANDOM));
         if (enchantments.containsKey(Enchantment.MENDING) && Slots.overcharged(stack, enchantments)) {
             Offer.replaceMending(stack, RANDOM, enchantments, new ArrayList<>());
         }
         Items.setEnchantments(stack, enchantments);
     }
 
+    /** Endgame gear can also have Dungeons and Taverns enchantments. */
+    private static boolean withDnt(ConfigurationSection tier) {
+        FileConfiguration config = ReIndexed.get().getConfig();
+        return config.getBoolean("dungeons-and-taverns.enabled") && Integer.parseInt(tier.getName()) >= config.getInt("dungeons-and-taverns.gear-from-tier");
+    }
+
     /** Some books get an enchantment from the structure's list, the others a random one. */
     private static void theme(ItemStack book, String theme, int matching) {
         boolean fits = chance(matching);
+        if (Items.enchantments(book).keySet().stream().anyMatch(DungeonsAndTaverns::owns)) {
+            return; // placed there by Dungeons and Taverns itself
+        }
         if (fits || Items.enchantments(book).size() <= 1) { // random books with several enchantments stay
             List<Enchantment> options = fits ? enchantments("structure_books/" + theme) : randomLoot();
+            List<Enchantment> dnt = fits ? enchantments("structure_books/dnt/" + theme) : List.of();
+            if (!dnt.isEmpty() && chance(ReIndexed.get().getConfig().getInt("dungeons-and-taverns.matching-books"))) {
+                options = dnt;
+            }
             if (!options.isEmpty()) {
                 Enchantment enchantment = pick(options);
                 Items.setEnchantments(book, Map.of(enchantment, RANDOM.nextInt(1, enchantment.getMaxLevel() + 1)));

@@ -73,7 +73,7 @@ record Offer(Map<Enchantment, Integer> enchantments, Map<Enchantment, Integer> g
         List<Enchantment> pool = new ArrayList<>();
         for (Enchantment e : registry.getTag(EnchantmentTagKeys.IN_ENCHANTING_TABLE).resolve(registry)) {
             var items = e.getPrimaryItems() == null ? e.getSupportedItems() : e.getPrimaryItems();
-            if ((stack.getType() == Material.BOOK || items.contains(type)) && !(gilded && e.equals(Enchantment.UNBREAKING))) {
+            if (!DungeonsAndTaverns.owns(e) && (stack.getType() == Material.BOOK || items.contains(type)) && !(gilded && e.equals(Enchantment.UNBREAKING))) {
                 pool.add(e);
             }
         }
@@ -198,11 +198,11 @@ record Offer(Map<Enchantment, Integer> enchantments, Map<Enchantment, Integer> g
         return result;
     }
 
-    /** Each copied book has a chance to lose a level of the copied enchantment, and disappears with its last one. Returns if one did. */
+    /** Each copied book has a chance to lose a level of the copied enchantment (always with Dungeons and Taverns), and disappears with its last one. Returns if one did. */
     boolean wearBooks(Random random) {
         boolean wornOut = false;
         for (Copy copy : copies) {
-            if (random.nextInt(100) >= WEAR_CHANCE || !(copy.shelf().getState(false) instanceof ChiseledBookshelf shelf)) {
+            if (!DungeonsAndTaverns.owns(copy.enchantment()) && random.nextInt(100) >= WEAR_CHANCE || !(copy.shelf().getState(false) instanceof ChiseledBookshelf shelf)) {
                 continue;
             }
             ItemStack book = shelf.getInventory().getItem(copy.slot());

@@ -2,6 +2,106 @@
   "replace": true,
   "values": [
     "minecraft:librarian/1/paper_emerald",
-    "minecraft:librarian/1/emerald_bookshelf"
+    "minecraft:librarian/1/emerald_bookshelf",
+    {
+      "id": "nova_structures:librarian/1/secret_desert_outreach",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_donjon_soul_speed",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_end_aerials_bane",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_end_gravity",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_end_wax_wings",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_illager_illagers_bane",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_jungle_photosynthesis",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_keep_hydro_veil",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_keep_swift_soar",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_keep_wither_coated",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_pale_spiteful",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_port_swift_soar",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_sealing_aerials_bane",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_sealing_ghasted",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_sealing_hydro_veil",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_sealing_swift_soar",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_sealing_wither_coated",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_snowy_aerials_bane",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_snowy_might",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_snowy_wind_burst",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_swamp_antidote",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_swamp_blowthrough",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_swamp_tri-shot",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_traveler_traveler",
+      "required": false
+    },
+    {
+      "id": "nova_structures:librarian/1/secret_witch_conductivity_curse",
+      "required": false
+    }
   ]
 }

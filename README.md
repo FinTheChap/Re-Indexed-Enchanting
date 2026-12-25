@@ -46,7 +46,16 @@ A plugin version of [Re-Indexed Enchanting](https://github.com/outpostlord46-lab
 - **Colored letters:** letters fly from chiseled bookshelves to the enchanting table, in the colors of the enchantments stored there.
 - **Advancements:** 18 new ones, on their own page.
 
-**Not included yet:** Dungeons and Taverns support. The [Fabric mod](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting) has it.
+### With Dungeons and Taverns
+
+If your server uses the [Dungeons and Taverns](https://modrinth.com/datapack/dungeons-and-taverns) datapack, the plugin supports it automatically. Tested with version 6.2.0.
+
+- **Enchantments:** most of its enchantments go up to level V and conflict with fewer others. Some are weaker per level. That also changes items players already have.
+- **Enchanting table:** it never picks these enchantments by itself. It can copy them from a book in a chiseled bookshelf onto gear, but the book loses a level every time.
+- **Books:** some structures can have them, such as Outreach in desert pyramids.
+- **Chests:** its chests get better gear, and gear in the best chests can have its enchantments.
+
+Librarians keep the special trades for its keys. Photosynthesis still repairs Overcharged items, which it doesn't do in the mod. To switch the support off, set `enabled: false` under `dungeons-and-taverns`.
 
 ## How to install
 
@@ -61,7 +70,7 @@ Operators can use `/reindexed items` for test items and `/reindexed room` to bui
 
 ## Settings
 
-You can change the slots, enchantments, prices, repairs, the Crystal Globe, fishing, librarians, chests, structures, mobs, combat, XP, recipes, letters and advancements, or switch them off, in `plugins/Re-Indexed/config.yml`. Restart the server afterwards.
+You can change the slots, enchantments, prices, repairs, the Crystal Globe, fishing, librarians, chests, structures, mobs, combat, XP, recipes, letters, advancements and Dungeons and Taverns support, or switch them off, in `plugins/Re-Indexed/config.yml`. Restart the server afterwards.
 
 ## Updating from 0.1.0
 

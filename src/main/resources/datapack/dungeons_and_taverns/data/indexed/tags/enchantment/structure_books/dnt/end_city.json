@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "nova_structures:gravity",
+      "required": false
+    },
+    {
+      "id": "nova_structures:aerials_bane",
+      "required": false
+    },
+    {
+      "id": "nova_structures:wax_wings",
+      "required": false
+    }
+  ]
+}

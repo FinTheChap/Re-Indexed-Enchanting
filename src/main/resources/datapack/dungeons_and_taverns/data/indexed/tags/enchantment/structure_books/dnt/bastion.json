@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "nova_structures:swift_soar",
+      "required": false
+    },
+    {
+      "id": "nova_structures:hydro_veil",
+      "required": false
+    }
+  ]
+}

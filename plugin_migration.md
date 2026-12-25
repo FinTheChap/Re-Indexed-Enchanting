@@ -2,7 +2,7 @@
 
 Compares the Fabric mod (26.4.1) with the Paper plugin (for Minecraft 26.3 and 26.4.1). Written on 25 December 2026.
 
-Steps 1 to 3 and most of step 4 are built, as version 0.2.0 beta. They are not published yet. Nothing under "Missing" has been built or tested in the plugin yet. The notes on what is possible are expectations.
+All four steps are built, as version 0.2.0 beta. It is not published yet.
 
 ## Already in the plugin
 
@@ -24,13 +24,13 @@ Steps 1 to 3 and most of step 4 are built, as version 0.2.0 beta. They are not p
 - [x] The same XP for every level, and XP from sculk, ores and dying
 - [x] Recipes for Bottles o' Enchanting and netherite scrap
 - [x] Advancements, coloured letters and combat changes
+- [x] Dungeons and Taverns support
 - [x] Settings for all of these
 
 ## Missing
 
 | Area | What the mod adds |
 |---|---|
-| Enchantments | Dungeons and Taverns support |
 | Settings | Switches and numbers for almost everything. The plugin has them for its textures and for everything built so far. |
 
 ## Suggested order
@@ -72,7 +72,6 @@ Different from the mod:
 
 - Luck doesn't count for bait, because it is the Enchanted effect here. Bait and a full moon give at most 4 power instead of 6, so fished books go up to level IV instead of V.
 - The fishing advancements and the "Fish Caught" statistic still follow the catch Minecraft would have given.
-- The Dungeons and Taverns chests and books are missing until step 4.
 - The swamp hut chest and the library display are placed when all chunks around them exist, not while the structure is generated.
 - `tools/make_data.py` copies the lists and loot tables from the mod. Run it again when they change there.
 
@@ -81,11 +80,15 @@ Different from the mod:
 - [x] Mobs
 - [x] XP and recipes
 - [x] Forgery and balance changes
-- [ ] Dungeons and Taverns support
+- [x] Dungeons and Taverns support
 - [x] Advancements, coloured letters and combat changes
 
 Different from the mod:
 
+- Dungeons and Taverns: Photosynthesis still repairs Overcharged gear, because Paper doesn't tell plugins about repairs by enchantments.
+- Its enchantments are changed through Minecraft's own code, because Paper has no way to do it. If one isn't what the plugin expects, for example after an update, it stays unchanged and the server log says so.
+- `tools/make_data.py` has a list of its key trades for librarians. Check it when Dungeons and Taverns adds new ones.
+- Other datapacks with new enchantments don't get the mod's special rules: they stay in the table if they allow it, and librarians don't sell them.
 - Only mobs that spawn by themselves get varied gear, not those from spawners, trial spawners, commands or other plugins.
 - XP from advancements, commands and plugins that give XP directly still counts Minecraft's own way, because the server doesn't tell plugins about it.
 - Forgery does nothing in the enchantment itself. The plugin's anvil looks for it.
