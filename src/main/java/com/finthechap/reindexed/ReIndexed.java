@@ -50,6 +50,10 @@ public final class ReIndexed extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        if (!getConfig().contains("slots", true)) { // written by an older version: add the new settings
+            getConfig().options().copyDefaults(true);
+            saveConfig();
+        }
         try (InputStream in = getResource("pack.zip")) {
             pack = new PackServer(in.readAllBytes(), getServer().getIp(), getConfig().getInt("pack-port"), getConfig().getString("pack-url", ""));
         } catch (Exception e) {
@@ -57,6 +61,7 @@ public final class ReIndexed extends JavaPlugin implements Listener {
         }
         addRecipes();
         getServer().getPluginManager().registerEvents(this, this);
+        getServer().getPluginManager().registerEvents(new Workstations(), this);
         getServer().getScheduler().runTaskTimer(this, shelfText, 1, 2);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> event.registrar().register("reindexed", "Test items and a test enchanting room", new TestCommand()));
     }
@@ -138,6 +143,13 @@ public final class ReIndexed extends JavaPlugin implements Listener {
             return;
         }
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK) {
+            return;
+        }
+        if (event.getItem() != null && event.getItem().getType() == Material.IRON_BLOCK && !player.isSneaking() && Workstations.repairAnvil(block)) {
+            event.setCancelled(true);
+            if (player.getGameMode() != GameMode.CREATIVE) {
+                event.getItem().subtract();
+            }
             return;
         }
         boolean placing = player.isSneaking() && event.getItem() != null;

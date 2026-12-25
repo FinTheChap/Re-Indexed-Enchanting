@@ -1598,6 +1598,24 @@
     },
     {
       "type": "bitmap",
+      "file": "indexed:font/overcharged.png",
+      "height": 16,
+      "ascent": -3,
+      "chars": [
+        "\ue070"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "indexed:font/overcharged_disabled.png",
+      "height": 16,
+      "ascent": -3,
+      "chars": [
+        "\ue080"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "minecraft:gui/sprites/container/enchanting_table/enchantment_slot.png",
       "height": 19,
       "ascent": -21,
@@ -1652,6 +1670,24 @@
     },
     {
       "type": "bitmap",
+      "file": "indexed:font/overcharged.png",
+      "height": 16,
+      "ascent": -22,
+      "chars": [
+        "\ue071"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "indexed:font/overcharged_disabled.png",
+      "height": 16,
+      "ascent": -22,
+      "chars": [
+        "\ue081"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "minecraft:gui/sprites/container/enchanting_table/enchantment_slot.png",
       "height": 19,
       "ascent": -40,
@@ -1702,6 +1738,24 @@
       "ascent": -41,
       "chars": [
         "\ue062"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "indexed:font/overcharged.png",
+      "height": 16,
+      "ascent": -41,
+      "chars": [
+        "\ue072"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "indexed:font/overcharged_disabled.png",
+      "height": 16,
+      "ascent": -41,
+      "chars": [
+        "\ue082"
       ]
     }
   ]

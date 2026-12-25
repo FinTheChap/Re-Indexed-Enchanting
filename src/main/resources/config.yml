@@ -2,3 +2,58 @@
 pack-port: 8163
 # Only needed if players can't reach the pack at the address they joined with, for example: https://example.com/pack.zip
 pack-url: ''
+
+# Every enchantment level uses one slot, and a curse gives one back. Items with too many are Overcharged:
+# they still work, but can't be repaired, and Mending does nothing on them.
+slots:
+  enabled: true
+  # The "8/12" line in item descriptions. Turn this off before you remove the plugin: the line then goes away
+  # from each item when it is in a player's inventory.
+  show-on-items: true
+  # slots: the limit, 0 for none. vitalis: how fast repairs with Vitalis get more expensive.
+  # The names are materials (diamond is for all diamond gear) or single items, such as diamond_sword.
+  items:
+    netherite: {slots: 12, vitalis: 2.0}
+    diamond: {slots: 12, vitalis: 1.0}
+    iron: {slots: 14, vitalis: 0.5}
+    copper: {slots: 14, vitalis: 0.25}
+    chainmail: {slots: 16, vitalis: 0.5}
+    stone: {slots: 16, vitalis: 0.5}
+    leather: {slots: 18, vitalis: 0.25}
+    wooden: {slots: 18, vitalis: 0.25}
+    golden: {slots: 20, vitalis: 0.7}
+    turtle_helmet: {slots: 17, vitalis: 0.5}
+    mace: {slots: 14, vitalis: 0.5}
+    trident: {slots: 10, vitalis: 0.5}
+    bow: {slots: 10, vitalis: 0.4}
+    crossbow: {slots: 9, vitalis: 0.3}
+    fishing_rod: {slots: 10, vitalis: 0.2}
+    elytra: {slots: 8, vitalis: 1.0}
+    shield: {slots: 7, vitalis: 0.2}
+    shears: {slots: 5, vitalis: 0.2}
+    flint_and_steel: {slots: 5, vitalis: 0.2}
+    brush: {slots: 5, vitalis: 0.2}
+    carrot_on_a_stick: {slots: 5, vitalis: 0.2}
+    warped_fungus_on_a_stick: {slots: 5, vitalis: 0.2}
+
+anvil:
+  # Prices depend on the enchantments of the finished item. Off: the normal prices, up to max-cost.
+  new-costs: true
+  # Highest price in levels. Minecraft doesn't allow 40 or more.
+  max-cost: 30
+  # One matching material, such as a diamond, repairs an item fully. Off: only Vitalis and a second item repair.
+  material-repairs: true
+  # Use an iron block on a chipped or damaged anvil, by hand or with a dispenser.
+  repair-with-iron-blocks: true
+
+grindstone:
+  # Off: the normal grindstone.
+  enabled: true
+  # Durability it costs, in percent of the maximum. It never breaks the item.
+  durability-cost: 25
+  # XP you get back, in percent of the price of the enchantments.
+  xp: 20
+  # The same for items enchanted at the enchanting table. Never more levels than were paid.
+  table-xp: 10
+  # How much XP counts as one level here.
+  xp-per-level: 30

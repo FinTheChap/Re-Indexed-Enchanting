@@ -63,9 +63,9 @@ final class EnchantMenu implements InventoryHolder {
             if (offer == null) {
                 continue;
             }
-            // shortcut: the mod shows a large orb when over half of the slots are used, this assumes a diamond item (12); use the real number once slots exist
-            boolean large = item.getType() != Material.BOOK && offer.enchantments().values().stream().mapToInt(Integer::intValue).sum() > 6;
-            text.offer(row, enabled, large, names(offer), offer.requiredLevels());
+            int max = Slots.max(item), used = Slots.used(offer.enchantments());
+            MenuText.Orb orb = max == 0 || used * 2 <= max ? MenuText.Orb.SMALL : used <= max ? MenuText.Orb.LARGE : MenuText.Orb.OVERCHARGED;
+            text.offer(row, enabled, orb, names(offer), offer.requiredLevels());
             ItemStack preview = preview(item, lapis, offer);
             for (int column = BUTTON_COLUMN; column < 9; column++) {
                 contents[row * 9 + column] = preview;

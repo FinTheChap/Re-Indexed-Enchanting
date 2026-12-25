@@ -12,6 +12,17 @@ final class MenuText {
     /** Widths of the enchanting table letters a to z, including the gap after each. */
     private static final String RUNES = "66366646226465546536666646";
     private static final int WHITE = 0xFFFFFF, DIGIT = 6;
+    /** How much of the item's slots an offer uses. */
+    enum Orb {
+        SMALL(0xE030, 12), LARGE(0xE050, 15), OVERCHARGED(0xE070, 15);
+        private final int character, width;
+
+        Orb(int character, int width) {
+            this.character = character;
+            this.width = width;
+        }
+    }
+
     private final TextComponent.Builder title = Component.text();
     /** The title starts 8 pixels into the menu. */
     private int x = 8;
@@ -44,8 +55,8 @@ final class MenuText {
     }
 
     /** The orb, the enchantment names in the enchanting table's letters, and the level you need. Colors are Minecraft's. */
-    void offer(int row, boolean enabled, boolean large, String names, int level) {
-        image(61, (char) ((large ? 0xE050 : 0xE030) + (enabled ? 0 : 0x10) + row), large ? 15 : 12);
+    void offer(int row, boolean enabled, Orb orb, String names, int level) {
+        image(61, (char) (orb.character + (enabled ? 0 : 0x10) + row), orb.width);
         String number = String.valueOf(level);
         int room = 86 - number.length() * DIGIT, line = 0;
         StringBuilder text = new StringBuilder();

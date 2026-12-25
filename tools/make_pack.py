@@ -31,7 +31,7 @@ write(own / 'items/blank.json', {'model': {'type': 'minecraft:empty'}})
 textures = own / 'textures/font'
 textures.mkdir(parents=True)
 sprites = 'textures/gui/sprites/container/enchanting_table'
-for orb in ('small', 'small_disabled', 'large', 'large_disabled'):
+for orb in ('small', 'small_disabled', 'large', 'large_disabled', 'overcharged', 'overcharged_disabled'):
     shutil.copy(source / sprites / f'{orb}.png', textures)
 # An open book, above the item and lapis slots
 book = Image.new('RGBA', (36, 32))
@@ -83,7 +83,8 @@ for row in range(3):
     top = 15 + 19 * row
     for base, name in ((0xE010, 'enchantment_slot'), (0xE020, 'enchantment_slot_disabled')):
         providers.append(image(f'minecraft:gui/sprites/container/enchanting_table/{name}.png', chr(base + row), 19, top))
-    for base, name in ((0xE030, 'small'), (0xE040, 'small_disabled'), (0xE050, 'large'), (0xE060, 'large_disabled')):
+    for base, name in ((0xE030, 'small'), (0xE040, 'small_disabled'), (0xE050, 'large'), (0xE060, 'large_disabled'),
+                       (0xE070, 'overcharged'), (0xE080, 'overcharged_disabled')):
         providers.append(image(f'indexed:font/{name}.png', chr(base + row), 16, top + 1))
     letters = [''.join(chr(c) if chr(c).isascii() and chr(c).isalpha() else '\0' for c in range(line * 16, line * 16 + 16)) for line in range(16)]
     numbers = [''.join(chr(c) if 48 <= c < 58 else '\0' for c in range(line * 16, line * 16 + 16)) for line in range(16)]

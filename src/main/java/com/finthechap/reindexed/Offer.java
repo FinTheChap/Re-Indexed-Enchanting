@@ -12,7 +12,6 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -20,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
-/** One button of the enchanting menu. Same rules as EnchantingTableOffer in the mod, without enchantment slots. */
+/** One button of the enchanting menu. Same rules as EnchantingTableOffer in the mod. */
 record Offer(Map<Enchantment, Integer> enchantments, List<Copy> copies) {
     private static final int MAX_BOOKSHELVES = 15, MAX_LEVEL_WITHOUT_BOOK = 4, LEVEL_CHANCE = 10, WEAR_CHANCE = 35;
 
@@ -32,12 +31,12 @@ record Offer(Map<Enchantment, Integer> enchantments, List<Copy> copies) {
         return Math.ceilDiv((7 + maxLevel) * level * level, maxLevel * maxLevel);
     }
 
+    static int total(Map<Enchantment, Integer> enchantments) {
+        return enchantments.entrySet().stream().mapToInt(e -> e.getKey().isCursed() ? 0 : cost(e.getValue(), e.getKey().getMaxLevel())).sum();
+    }
+
     int requiredLevels() {
-        int total = 0;
-        for (var e : enchantments.entrySet()) {
-            total += e.getKey().isCursed() ? 0 : cost(e.getValue(), e.getKey().getMaxLevel());
-        }
-        return Math.max(1, total);
+        return Math.max(1, total(enchantments));
     }
 
     /** Levels and lapis lazuli that are taken. */
@@ -113,10 +112,25 @@ record Offer(Map<Enchantment, Integer> enchantments, List<Copy> copies) {
                 copyFrom(chiseled.get(spot), random.nextInt(6), stack, random, picked, copies);
             }
         }
+        if (picked.containsKey(Enchantment.MENDING) && Slots.overcharged(stack, picked)) {
+            replaceMending(stack, random, picked, copies);
+        }
         if (book && Items.id(stack).isEmpty()) {
             picked.replaceAll((e, l) -> Math.ceilDiv(l, 2)); // plain books get half the level
         }
         return new Offer(picked, copies);
+    }
+
+    /** Mending does nothing on Overcharged gear, so another enchantment takes its place. */
+    private static void replaceMending(ItemStack stack, Random random, Map<Enchantment, Integer> picked, List<Copy> copies) {
+        int level = picked.remove(Enchantment.MENDING);
+        copies.removeIf(copy -> copy.enchantment().equals(Enchantment.MENDING));
+        List<Enchantment> others = pool(stack).stream().filter(e -> !e.equals(Enchantment.MENDING) && !e.isCursed()
+                && picked.keySet().stream().allMatch(p -> !p.equals(e) && !p.conflictsWith(e))).toList();
+        if (!others.isEmpty()) {
+            Enchantment other = weighted(others, random);
+            picked.put(other, Math.min(level, other.getMaxLevel()));
+        }
     }
 
     private static Enchantment weighted(List<Enchantment> pool, Random random) {
@@ -132,7 +146,7 @@ record Offer(Map<Enchantment, Integer> enchantments, List<Copy> copies) {
 
     private static void copyFrom(Block block, int slot, ItemStack stack, Random random, Map<Enchantment, Integer> picked, List<Copy> copies) {
         ItemStack source = ((ChiseledBookshelf) block.getState(false)).getInventory().getItem(slot);
-        if (Items.isEmpty(source) || !(source.getItemMeta() instanceof EnchantmentStorageMeta meta) || meta.getPersistentDataContainer().has(Items.TABLE_BOOK)) {
+        if (Items.isEmpty(source) || !(source.getItemMeta() instanceof EnchantmentStorageMeta meta) || Items.isTableBook(source)) {
             return;
         }
         List<Enchantment> valid = meta.getStoredEnchants().keySet().stream().filter(e -> e.canEnchantItem(stack)
@@ -151,18 +165,13 @@ record Offer(Map<Enchantment, Integer> enchantments, List<Copy> copies) {
     }
 
     ItemStack result(ItemStack stack) {
-        if (stack.getType() != Material.BOOK) {
-            ItemStack result = stack.clone();
-            result.addUnsafeEnchantments(enchantments);
-            return result;
+        ItemStack result = stack.getType() == Material.BOOK ? new ItemStack(Material.ENCHANTED_BOOK) : stack.clone();
+        Items.setEnchantments(result, enchantments);
+        if (stack.getType() == Material.BOOK && Items.id(stack).isEmpty()) {
+            Items.markTableBook(result);
         }
-        ItemStack result = new ItemStack(Material.ENCHANTED_BOOK);
-        result.editMeta(EnchantmentStorageMeta.class, meta -> {
-            enchantments.forEach((e, level) -> meta.addStoredEnchant(e, level, true));
-            if (Items.id(stack).isEmpty()) {
-                meta.getPersistentDataContainer().set(Items.TABLE_BOOK, PersistentDataType.BOOLEAN, true);
-            }
-        });
+        Items.mark(result, Items.TABLE_LEVELS, price());
+        Slots.show(result);
         return result;
     }
 

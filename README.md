@@ -13,9 +13,14 @@ A plugin version of [Re-Indexed Enchanting](https://github.com/outpostlord46-lab
 - **Highest level:** V for most enchantments.
 - **Book text:** look at a book in a chiseled bookshelf to see its enchantments.
 - **Gilded Book:** a book that gets full-level enchantments. Craft it with 4 gold ingots around a book.
-- **Vitalis and the Crystal Globe:** you can craft them, but for now they are only for show.
+- **Slots:** every enchantment level uses one of the item's slots, shown as "8/12" in its description. Items with too many are **Overcharged**: they still work, but can't be repaired, and Mending does nothing on them.
+- **Anvil:** prices depend on the enchantments of the finished item, up to 30 levels. Levels of the same enchantment add up. One matching material, such as a diamond, repairs an item fully, and new names are free.
+- **Vitalis:** repairs any gear in an anvil without levels. Craft 4 with an amethyst shard, a copper ingot and lapis lazuli.
+- **Broken anvils:** use an iron block on a chipped or damaged anvil to fix it by one stage. A dispenser can do it too.
+- **Grindstone:** gives more XP for better enchantments, but takes a quarter of the item's durability. It never breaks the item.
+- **Crystal Globe:** you can craft it, but for now it is only for show.
 
-**Not included yet:** enchantment slots, the new anvil and grindstone, fishing, loot, librarians, mobs, XP changes and Forgery. The [Fabric mod](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting) has all of these.
+**Not included yet:** fishing, loot, librarians, mobs, XP changes and Forgery. The [Fabric mod](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting) has all of these.
 
 ## How to install
 
@@ -28,7 +33,18 @@ If your host doesn't let you open another port, take `pack.zip` out of the plugi
 
 Operators can use `/reindexed items` for test items and `/reindexed room` to build a test room. The room needs open, flat ground north of you.
 
+## Settings
+
+You can change the slots, prices and repairs, or switch them off, in `plugins/Re-Indexed/config.yml`. Restart the server afterwards.
+
+## Updating from 0.1.0
+
+- Items keep all their enchantments. Items over their slot limit become Overcharged, so they can't be repaired anymore. Set `enabled: false` under `slots` if you don't want this.
+- The new settings are added to your `config.yml`.
+
 ## Good to know
+
+- The "8/12" line is saved on the item. Before you remove the plugin, set `show-on-items: false`. The line then goes away from items in a player's inventory, but stays on items in chests until a player takes them.
 
 - Don't use this plugin in a world made with the Fabric mod. The mod's own items and blocks don't carry over.
 - On a slow connection, a click right after the menu changes may not count. Click again.
