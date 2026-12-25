@@ -51,7 +51,7 @@ public final class ReIndexed extends JavaPlugin implements Listener {
     public void onEnable() {
         saveDefaultConfig();
         try (InputStream in = getResource("pack.zip")) {
-            pack = new PackServer(in.readAllBytes(), getConfig().getInt("pack-port"), getConfig().getString("pack-url", ""));
+            pack = new PackServer(in.readAllBytes(), getServer().getIp(), getConfig().getInt("pack-port"), getConfig().getString("pack-url", ""));
         } catch (Exception e) {
             getSLF4JLogger().error("Players won't get the textures: port {} could not be used", getConfig().getInt("pack-port"), e);
         }

@@ -18,11 +18,11 @@ final class PackServer {
     private final String url;
     private final HttpServer server;
 
-    PackServer(byte[] pack, int port, String url) throws IOException, NoSuchAlgorithmException {
+    PackServer(byte[] pack, String ip, int port, String url) throws IOException, NoSuchAlgorithmException {
         this.sha1 = MessageDigest.getInstance("SHA-1").digest(pack);
         this.port = port;
         this.url = url;
-        server = HttpServer.create(new InetSocketAddress(port), 0);
+        server = HttpServer.create(ip.isEmpty() ? new InetSocketAddress(port) : new InetSocketAddress(ip, port), 0);
         server.createContext("/pack.zip", exchange -> {
             try (exchange) {
                 exchange.getResponseHeaders().set("Content-Type", "application/zip");
