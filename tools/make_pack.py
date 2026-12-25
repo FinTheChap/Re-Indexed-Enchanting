@@ -20,7 +20,8 @@ def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2), encoding='utf-8')
 
-write(pack / 'pack.mcmeta', {'pack': {'min_format': version, 'max_format': version, 'description': 'Re-Indexed Enchanting for Paper. Book covers based on Enchanted Books: Re-covered by carl_classic'}})
+# 97 is Minecraft 26.3, the oldest version the plugin supports
+write(pack / 'pack.mcmeta', {'pack': {'min_format': 97, 'max_format': version, 'description': 'Re-Indexed Enchanting for Paper. Book covers based on Enchanted Books: Re-covered by carl_classic'}})
 for stage in range(9):
     write(own / f'items/crystal_globe_{stage}.json', {'model': {'type': 'minecraft:model', 'model': f'indexed:block/crystal_globe_{stage}'}})
 write(own / 'items/blank.json', {'model': {'type': 'minecraft:empty'}})
