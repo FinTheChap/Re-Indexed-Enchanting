@@ -43,6 +43,12 @@ public final class Bootstrap implements PluginBootstrap {
             if (config.getBoolean("structures.books", true)) {
                 addPack(event.registrar(), "trail_ruins");
             }
+            if (config.getBoolean("recipes.xp-bottles", true)) {
+                addPack(event.registrar(), "xp_bottles");
+            }
+            if (config.getBoolean("recipes.netherite-scrap", true)) {
+                addPack(event.registrar(), "netherite_scrap");
+            }
         });
     }
 

@@ -2,7 +2,7 @@
 
 Compares the Fabric mod (26.4.1) with the Paper plugin (for Minecraft 26.3 and 26.4.1). Written on 25 December 2026.
 
-Steps 1 to 3 are built, as version 0.2.0 beta. They are not published yet. Nothing under "Missing" has been built or tested in the plugin yet. The notes on what is possible are expectations.
+Steps 1 to 3 and the first half of step 4 are built, as version 0.2.0 beta. They are not published yet. Nothing under "Missing" has been built or tested in the plugin yet. The notes on what is possible are expectations.
 
 ## Already in the plugin
 
@@ -19,6 +19,9 @@ Steps 1 to 3 are built, as version 0.2.0 beta. They are not published yet. Nothi
 - [x] Fishing
 - [x] Librarians and master fishermen
 - [x] Chest loot, books in structures, the swamp hut chest and the library display
+- [x] Mob gear, night mobs and gear drops
+- [x] The same XP for every level, and XP from sculk, ores and dying
+- [x] Recipes for Bottles o' Enchanting and netherite scrap
 - [x] Settings for all of these
 
 ## Missing
@@ -26,13 +29,10 @@ Steps 1 to 3 are built, as version 0.2.0 beta. They are not published yet. Nothi
 | Area | What the mod adds |
 |---|---|
 | Enchantments | Forgery, the balance changes and Dungeons and Taverns support |
-| Mobs | Mixed armor, trims, more weapons and higher drop chances |
-| XP | The same XP for every level, double XP from night mobs, and sculk XP |
-| Recipes | Bottles o' Enchanting from sculk, and netherite ingots back to scrap |
 | Extras | Advancements, coloured letters from shelves, chainmail bonus and other small combat changes |
-| Settings | Switches and numbers for almost everything. The plugin has them for its textures and for steps 1 to 3. |
+| Settings | Switches and numbers for almost everything. The plugin has them for its textures and for everything built so far. |
 
-Probably the hardest: Forgery and the same XP for every level.
+Probably the hardest: Forgery.
 
 ## Suggested order
 
@@ -48,7 +48,7 @@ These depend on each other.
 - [x] Grindstone
 - [x] Vitalis repairs
 
-The grindstone counts 30 XP as one level, like the mod. This is a setting, because levels in the plugin still need the normal amount of XP.
+The grindstone counts 30 XP as one level, like the mod. This is a setting. Change it together with `per-level` under `xp`.
 
 ### Step 2: Crystal Globe
 
@@ -79,10 +79,16 @@ Different from the mod:
 
 ### Step 4: the rest
 
-- [ ] Mobs
-- [ ] XP and recipes
+- [x] Mobs
+- [x] XP and recipes
 - [ ] Forgery, balance changes and Dungeons and Taverns support
 - [ ] Advancements, coloured letters and combat changes
+
+Different from the mod:
+
+- Only mobs that spawn by themselves get varied gear, not those from spawners, trial spawners, commands or other plugins.
+- XP from advancements, commands and plugins that give XP directly still counts Minecraft's own way, because the server doesn't tell plugins about it.
+- Placed sculk is remembered in the chunk. If something other than a player or a piston moves or removes it, the mark can be wrong.
 
 ## How slots work
 

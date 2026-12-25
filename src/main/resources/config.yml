@@ -99,6 +99,37 @@ structures:
   swamp-hut-chest: true
   stronghold-display: true
 
+mobs:
+  # Zombies and skeletons wear mixed armor and use more kinds of weapons, as often as before. Piglins can have trims.
+  # Only new mobs change, and none from spawners, commands or other plugins.
+  varied-gear: true
+  # Chance in percent that a piece of armor has a random trim.
+  trim-chance: 25
+  # Chance in percent that a skeleton has a sword or axe instead of a bow.
+  skeleton-melee-chance: 10
+  # Chance in percent that a mob drops a piece of its gear. Minecraft's is 8.5. 0 leaves it as it is.
+  drop-chance: 15
+
+xp:
+  # Every level needs the same amount of XP. Players keep the levels they have.
+  # Off: high levels need more XP than low ones, as in normal Minecraft.
+  same-for-every-level: true
+  per-level: 30
+  # XP from monsters that spawned outside at night: 2 is twice as much, 1 is normal.
+  night-mobs: 2
+  # Natural sculk always gives XP, also with Silk Touch. Sculk that a player placed gives none.
+  natural-sculk: true
+  # XP from copper, iron and gold ore.
+  more-ores: true
+  # Players drop XP for all their levels when they die. Off: at most 100 XP, as in normal Minecraft.
+  no-death-limit: true
+
+recipes:
+  # Bottles o' Enchanting: 8 sculk and a glass bottle, or brew sculk with Splash Awkward Potions.
+  xp-bottles: true
+  # A netherite ingot gives 4 netherite scrap.
+  netherite-scrap: true
+
 chest-loot:
   # Extra and enchanted gear in chests, and sometimes Gilded Books and Vitalis. Only chests nobody has opened yet change.
   enabled: true

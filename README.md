@@ -34,7 +34,12 @@ A plugin version of [Re-Indexed Enchanting](https://github.com/outpostlord46-lab
 - **Books in structures:** about half of them match the place, such as Frost Walker in igloos. Trail Ruins can have books too.
 - **New structures:** swamp huts get a chest, and stronghold libraries show an example enchanting setup.
 
-**Not included yet:** mobs, XP changes and Forgery. The [Fabric mod](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting) has all of these.
+- **Mobs:** zombies and skeletons wear mixed armor, sometimes with trims, and use more kinds of weapons. They wear armor as often as before. Mobs drop their gear more often.
+- **XP:** every level needs 30 XP, so high levels are easier to reach. Monsters that spawned outside at night give twice as much. Copper, iron and gold ore give XP too, and so does natural sculk, even with Silk Touch. When you die, you drop XP for all your levels.
+- **Bottles o' Enchanting:** craft one with 8 sculk and a glass bottle, or brew sculk with Splash Awkward Potions.
+- **Netherite scrap:** a netherite ingot gives 4 scrap, which can repair netherite gear.
+
+**Not included yet:** Forgery and some small extras, such as advancements. The [Fabric mod](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting) has all of these.
 
 ## How to install
 
@@ -49,12 +54,13 @@ Operators can use `/reindexed items` for test items and `/reindexed room` to bui
 
 ## Settings
 
-You can change the slots, prices, repairs, the Crystal Globe, fishing, librarians, chests and structures, or switch them off, in `plugins/Re-Indexed/config.yml`. Restart the server afterwards.
+You can change the slots, prices, repairs, the Crystal Globe, fishing, librarians, chests, structures, mobs, XP and recipes, or switch them off, in `plugins/Re-Indexed/config.yml`. Restart the server afterwards.
 
 ## Updating from 0.1.0
 
 - Items keep all their enchantments. Items over their slot limit become Overcharged, so they can't be repaired anymore. Set `enabled: false` under `slots` if you don't want this.
 - The new settings are added to your `config.yml`.
+- Players keep their levels. From then on, every level needs 30 XP. Set `same-for-every-level: false` under `xp` if you don't want this.
 - Villagers keep the trades they already have, and chests that were already opened don't change. New chests in swamp huts and the example in libraries only appear in newly generated parts of the world.
 
 ## Good to know

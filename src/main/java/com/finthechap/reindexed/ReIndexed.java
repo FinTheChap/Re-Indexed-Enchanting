@@ -61,7 +61,7 @@ public final class ReIndexed extends JavaPlugin implements Listener {
         }
         addRecipes();
         getServer().getPluginManager().registerEvents(this, this);
-        for (Listener listener : List.of(new Workstations(), new Loot(), new Fishing(), new BookTrades(), new Structures())) {
+        for (Listener listener : List.of(new Workstations(), new Loot(), new Fishing(), new BookTrades(), new Structures(), new Mobs(), new Experience())) {
             getServer().getPluginManager().registerEvents(listener, this);
         }
         getServer().getScheduler().runTaskTimer(this, () -> getServer().getOnlinePlayers().forEach(Globe::ambience), 20, 20);

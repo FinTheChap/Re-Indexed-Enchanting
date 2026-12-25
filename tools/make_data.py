@@ -17,7 +17,8 @@ def vanilla(path):
 
 # 121 is Minecraft 26.3, the oldest version the plugin supports
 version = json.loads(client.read('version.json'))['pack_version']['data_major']
-for pack, text in (('base', 'Loot tables and lists'), ('villagers', 'Books from librarians and fishermen'), ('trail_ruins', 'Books in Trail Ruins')):
+for pack, text in (('base', 'Loot tables and lists'), ('villagers', 'Books from librarians and fishermen'), ('trail_ruins', 'Books in Trail Ruins'),
+                   ('xp_bottles', "Bottles o' Enchanting from sculk"), ('netherite_scrap', 'Netherite ingots to scrap')):
     write(pack, 'pack.mcmeta', {'pack': {'min_format': 121, 'max_format': version, 'description': f'Re-Indexed Enchanting: {text}'}})
 
 # Lists, without enchantments the plugin doesn't have
@@ -78,3 +79,11 @@ for entry in rare['pools'][0]['entries']:
 for options, weight in (('#indexed:structure_books/trail_ruins', 65), ('#minecraft:on_random_loot', 35)):
     rare['pools'][0]['entries'].append({'type': 'minecraft:item', 'name': 'minecraft:book', 'weight': weight, 'modifier': {'type': 'minecraft:enchant_randomly', 'options': options}})
 write('trail_ruins', 'data/minecraft/loot_table/archaeology/trail_ruins_rare.json', rare)
+
+# Recipes, and the advancements that unlock them. The plugin leaves out a whole datapack instead of using the mod's conditions
+for pack, name in (('xp_bottles', 'experience_bottle'), ('xp_bottles', 'experience_bottle_brewing'), ('netherite_scrap', 'netherite_scrap')):
+    for path in (f'recipe/{name}.json', f'advancement/recipes/misc/{name}.json'):
+        if (mod / path).exists():
+            data = json.loads((mod / path).read_text())
+            data.pop('fabric:load_conditions', None)
+            write(pack, f'data/indexed/{path}', data)

@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /** The numbers must stay the same as in the mod. */
 class RulesTest {
@@ -55,5 +57,27 @@ class RulesTest {
         assertEquals("plains", Biomes.byTemperature(0.8));
         assertEquals("savanna", Biomes.byTemperature(1.2));
         assertEquals("desert", Biomes.byTemperature(2));
+    }
+
+    @Test
+    void sameXpForEveryLevel() {
+        assertEquals(1F, Experience.add(0, 30, 30));
+        assertEquals(2.5F, Experience.add(0.5F, 60, 30));
+        float bar = 0;
+        int levels = 0;
+        for (int i = 0; i < 900; i++) {
+            float next = Experience.add(bar, 1, 30);
+            levels += (int) next;
+            bar = next - (int) next;
+        }
+        assertEquals(30, levels);
+        assertEquals(0, bar, 0.001);
+    }
+
+    @Test
+    void night() {
+        assertFalse(Mobs.isNight(6000));
+        assertTrue(Mobs.isNight(18000));
+        assertFalse(Mobs.isNight(23500));
     }
 }
