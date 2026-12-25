@@ -57,3 +57,23 @@ grindstone:
   table-xp: 10
   # How much XP counts as one level here.
   xp-per-level: 30
+
+crystal-globe:
+  # Off: the Crystal Globe is only decoration.
+  enabled: true
+  # Chance in percent, for each recycled enchantment, to fill the globe by one of its 8 stages.
+  # One item never fills more than one stage.
+  fill-chance: 31
+  # What a full globe gives: XP, and the Enchanted effect. With it, the enchanting table gives an extra level for free, up to IV.
+  xp: 30
+  effect-seconds: 300
+  # Items you can use on the globe for XP, and how much each gives. 0 turns one off.
+  fuel:
+    lapis_lazuli: 2
+    amethyst_shard: 2
+    ender_pearl: 2
+    ender_eye: 5
+    echo_shard: 5
+    ghast_tear: 5
+    phantom_membrane: 5
+    vitalis: 10

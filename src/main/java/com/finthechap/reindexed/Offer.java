@@ -19,8 +19,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
-/** One button of the enchanting menu. Same rules as EnchantingTableOffer in the mod. */
-record Offer(Map<Enchantment, Integer> enchantments, List<Copy> copies) {
+/**
+ * One button of the enchanting menu. Same rules as EnchantingTableOffer in the mod.
+ *
+ * @param enchantments what you pay for
+ * @param given what you get: more with the Enchanted effect
+ */
+record Offer(Map<Enchantment, Integer> enchantments, Map<Enchantment, Integer> given, List<Copy> copies) {
     private static final int MAX_BOOKSHELVES = 15, MAX_LEVEL_WITHOUT_BOOK = 4, LEVEL_CHANCE = 10, WEAR_CHANCE = 35;
 
     record Copy(Block shelf, int slot, Enchantment enchantment) {
@@ -71,7 +76,7 @@ record Offer(Map<Enchantment, Integer> enchantments, List<Copy> copies) {
     }
 
     /** The same seed and surroundings always give the same offer, so the preview matches the result. */
-    static Offer roll(Block table, ItemStack stack, Random random) {
+    static Offer roll(Block table, ItemStack stack, Random random, boolean effect) {
         List<Block> chiseled = new ArrayList<>();
         int bookshelves = 0;
         for (int x = -3; x <= 3; x++) {
@@ -118,7 +123,14 @@ record Offer(Map<Enchantment, Integer> enchantments, List<Copy> copies) {
         if (book && Items.id(stack).isEmpty()) {
             picked.replaceAll((e, l) -> Math.ceilDiv(l, 2)); // plain books get half the level
         }
-        return new Offer(picked, copies);
+        Map<Enchantment, Integer> given = new LinkedHashMap<>(picked);
+        if (effect) { // one more level for free, but V still needs a book
+            given.replaceAll((e, l) -> Math.min(l + 1, Math.min(Math.max(l, MAX_LEVEL_WITHOUT_BOOK), e.getMaxLevel())));
+            if (given.containsKey(Enchantment.MENDING) && Slots.overcharged(stack, given)) {
+                replaceMending(stack, random, given, copies);
+            }
+        }
+        return new Offer(picked, given, copies);
     }
 
     /** Mending does nothing on Overcharged gear, so another enchantment takes its place. */
@@ -166,7 +178,7 @@ record Offer(Map<Enchantment, Integer> enchantments, List<Copy> copies) {
 
     ItemStack result(ItemStack stack) {
         ItemStack result = stack.getType() == Material.BOOK ? new ItemStack(Material.ENCHANTED_BOOK) : stack.clone();
-        Items.setEnchantments(result, enchantments);
+        Items.setEnchantments(result, given);
         if (stack.getType() == Material.BOOK && Items.id(stack).isEmpty()) {
             Items.markTableBook(result);
         }

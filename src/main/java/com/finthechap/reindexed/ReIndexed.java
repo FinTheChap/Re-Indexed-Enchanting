@@ -41,6 +41,7 @@ import java.util.List;
 
 public final class ReIndexed extends JavaPlugin implements Listener {
     private final ShelfText shelfText = new ShelfText();
+    private final EnchantedEffect effect = new EnchantedEffect();
     private PackServer pack;
 
     static ReIndexed get() {
@@ -50,7 +51,7 @@ public final class ReIndexed extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        if (!getConfig().contains("slots", true)) { // written by an older version: add the new settings
+        if (getConfig().getDefaults().getKeys(false).stream().anyMatch(key -> !getConfig().contains(key, true))) { // written by an older version: add the new settings
             getConfig().options().copyDefaults(true);
             saveConfig();
         }
@@ -62,6 +63,8 @@ public final class ReIndexed extends JavaPlugin implements Listener {
         addRecipes();
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new Workstations(), this);
+        getServer().getPluginManager().registerEvents(effect, this);
+        getServer().getScheduler().runTaskTimer(this, effect, 20, 20);
         getServer().getScheduler().runTaskTimer(this, shelfText, 1, 2);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> event.registrar().register("reindexed", "Test items and a test enchanting room", new TestCommand()));
     }
@@ -75,6 +78,7 @@ public final class ReIndexed extends JavaPlugin implements Listener {
             }
         }
         shelfText.clear();
+        effect.hideAll();
         if (pack != null) {
             pack.stop();
         }
@@ -137,7 +141,7 @@ public final class ReIndexed extends JavaPlugin implements Listener {
                 if (event.getAction() == Action.LEFT_CLICK_BLOCK) {
                     Globe.breakIt(block, globe, player);
                 } else if (event.getAction() == Action.RIGHT_CLICK_BLOCK) {
-                    Globe.use(block, globe, event.getItem());
+                    Globe.use(block, globe, player);
                 }
             }
             return;

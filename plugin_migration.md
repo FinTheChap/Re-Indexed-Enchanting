@@ -2,7 +2,7 @@
 
 Compares the Fabric mod (26.4.1) with the Paper plugin (for Minecraft 26.3 and 26.4.1). Written on 25 December 2026.
 
-Step 1 is built, as version 0.2.0 beta. It is not published yet. Nothing under "Missing" has been built or tested in the plugin yet. The notes on what is possible are expectations.
+Steps 1 and 2 are built, as version 0.2.0 beta. They are not published yet. Nothing under "Missing" has been built or tested in the plugin yet. The notes on what is possible are expectations.
 
 ## Already in the plugin
 
@@ -15,11 +15,8 @@ Step 1 is built, as version 0.2.0 beta. It is not published yet. Nothing under "
 - [x] Slots and Overcharged
 - [x] Anvil prices and repairs, Vitalis, and fixing anvils with iron blocks
 - [x] Grindstone
-- [x] Settings for all of these
-
-## Only for show
-
-- [ ] **Crystal Globe:** doesn't recycle enchantments, or give XP or the Enchanted effect
+- [x] Crystal Globe and the Enchanted effect
+- [x] Settings for slots, the anvil, the grindstone and the Crystal Globe
 
 ## Missing
 
@@ -33,7 +30,7 @@ Step 1 is built, as version 0.2.0 beta. It is not published yet. Nothing under "
 | XP | The same XP for every level, double XP from night mobs, and sculk XP |
 | Recipes | Bottles o' Enchanting from sculk, and netherite ingots back to scrap |
 | Extras | Advancements, coloured letters from shelves, chainmail bonus and other small combat changes |
-| Settings | Switches and numbers for almost everything. The plugin has them for its textures and for step 1. |
+| Settings | Switches and numbers for almost everything. The plugin has them for its textures and for steps 1 and 2. |
 
 Probably the hardest: Forgery, the same XP for every level, and changes to newly generated structures.
 
@@ -55,7 +52,15 @@ The grindstone counts 30 XP as one level, like the mod. This is a setting, becau
 
 ### Step 2: Crystal Globe
 
-- [ ] Recycling enchantments, XP and the Enchanted effect
+- [x] Recycling enchantments, XP and the Enchanted effect
+
+Different from the mod:
+
+- The Enchanted effect is a bar with a countdown at the top of the screen, because a server can't add an effect icon.
+- A full globe ignores enchanted items. In the mod they still lose a level, without filling anything.
+- The globe itself glows, but doesn't light up the blocks around it.
+- A comparator can't read how full the globe is.
+- Break and sparkle particles are normal Minecraft ones.
 
 ### Step 3: finding books and gear
 

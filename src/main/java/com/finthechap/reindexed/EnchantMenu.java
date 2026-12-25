@@ -63,7 +63,7 @@ final class EnchantMenu implements InventoryHolder {
             if (offer == null) {
                 continue;
             }
-            int max = Slots.max(item), used = Slots.used(offer.enchantments());
+            int max = Slots.max(item), used = Slots.used(offer.given());
             MenuText.Orb orb = max == 0 || used * 2 <= max ? MenuText.Orb.SMALL : used <= max ? MenuText.Orb.LARGE : MenuText.Orb.OVERCHARGED;
             text.offer(row, enabled, orb, names(offer), offer.requiredLevels());
             ItemStack preview = preview(item, lapis, offer);
@@ -130,7 +130,7 @@ final class EnchantMenu implements InventoryHolder {
 
     private void roll(ItemStack item) {
         for (int i = 0; i < 3; i++) {
-            offers[i] = Offer.canEnchant(item) ? Offer.roll(table, item, new Random(player.getEnchantmentSeed() * 31L + i)) : null;
+            offers[i] = Offer.canEnchant(item) ? Offer.roll(table, item, new Random(player.getEnchantmentSeed() * 31L + i), EnchantedEffect.has(player)) : null;
         }
     }
 
@@ -276,6 +276,6 @@ final class EnchantMenu implements InventoryHolder {
 
     /** For the enchanting table's letters, which are only a to z. */
     private static String names(Offer offer) {
-        return offer.enchantments().keySet().stream().map(e -> e.getKey().getKey().replaceAll("[^a-z]", " ").strip()).collect(Collectors.joining(" "));
+        return offer.given().keySet().stream().map(e -> e.getKey().getKey().replaceAll("[^a-z]", " ").strip()).collect(Collectors.joining(" "));
     }
 }

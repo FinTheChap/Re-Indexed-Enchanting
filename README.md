@@ -18,7 +18,11 @@ A plugin version of [Re-Indexed Enchanting](https://github.com/outpostlord46-lab
 - **Vitalis:** repairs any gear in an anvil without levels. Craft 4 with an amethyst shard, a copper ingot and lapis lazuli.
 - **Broken anvils:** use an iron block on a chipped or damaged anvil to fix it by one stage. A dispenser can do it too.
 - **Grindstone:** gives more XP for better enchantments, but takes a quarter of the item's durability. It never breaks the item.
-- **Crystal Globe:** you can craft it, but for now it is only for show.
+- **Crystal Globe:** turns enchantments you don't need into a bonus for the enchanting table. Craft it with 4 amethyst shards, 3 glass, a diamond and an iron ingot.
+  1. Use enchanted items or books on it. Every enchantment loses one level, and the globe may fill up a little.
+  2. When it is full, use it with an empty hand. You get XP and the **Enchanted** effect for 5 minutes, shown as a bar at the top of the screen.
+  3. While you have the effect, the enchanting table gives an extra level for free, up to IV.
+  - Lapis lazuli, ender pearls, Vitalis and a few other items give a little XP when you use them on the globe.
 
 **Not included yet:** fishing, loot, librarians, mobs, XP changes and Forgery. The [Fabric mod](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting) has all of these.
 
@@ -35,7 +39,7 @@ Operators can use `/reindexed items` for test items and `/reindexed room` to bui
 
 ## Settings
 
-You can change the slots, prices and repairs, or switch them off, in `plugins/Re-Indexed/config.yml`. Restart the server afterwards.
+You can change the slots, prices, repairs and the Crystal Globe, or switch them off, in `plugins/Re-Indexed/config.yml`. Restart the server afterwards.
 
 ## Updating from 0.1.0
 

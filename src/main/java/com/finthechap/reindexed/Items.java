@@ -13,6 +13,7 @@ import org.bukkit.persistence.PersistentDataType;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Normal Minecraft items that carry a hidden name and one of our models. */
 final class Items {
@@ -76,12 +77,14 @@ final class Items {
         return new LinkedHashMap<>(stack.getItemMeta() instanceof EnchantmentStorageMeta meta ? meta.getStoredEnchants() : stack.getEnchantments());
     }
 
-    /** Only adds or raises enchantments. */
+    /** Replaces all enchantments. */
     static void setEnchantments(ItemStack stack, Map<Enchantment, Integer> enchantments) {
         if (stack.getItemMeta() instanceof EnchantmentStorageMeta meta) {
+            Set.copyOf(meta.getStoredEnchants().keySet()).forEach(meta::removeStoredEnchant);
             enchantments.forEach((e, level) -> meta.addStoredEnchant(e, level, true));
             stack.setItemMeta(meta);
         } else {
+            stack.removeEnchantments();
             stack.addUnsafeEnchantments(enchantments);
         }
     }
