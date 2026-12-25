@@ -1,6 +1,6 @@
 # Re-Indexed Enchanting for Paper (beta)
 
-A plugin version of [Re-Indexed Enchanting](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting) for Paper servers on Minecraft 26.3 and 26.4.1. Players don't need to install anything. The server sends them the textures when they join.
+A plugin version of [Re-Indexed Enchanting](https://github.com/FinTheChap/Re-Indexed-Enchanting) for Paper servers on Minecraft 26.3 and 26.4.1. Players don't need to install anything. The server sends them the textures when they join.
 
 > **This is a beta.** It has almost everything from the mod, but some parts work a little differently. Try it on a copy of your world first.
 
