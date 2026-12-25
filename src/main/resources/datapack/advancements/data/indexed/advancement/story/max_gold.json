@@ -1,0 +1,28 @@
+{
+  "parent": "indexed:story/max_sharpness_and_smite",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:golden_sword"
+    },
+    "title": "True Midas Touch",
+    "description": "Use a maxxed or overcharged gold sword.",
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "max_gold": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "max_gold"
+    ]
+  ],
+  "rewards": {
+    "experience": 200
+  }
+}

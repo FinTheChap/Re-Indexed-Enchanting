@@ -1,0 +1,28 @@
+{
+  "parent": "indexed:story/root",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:enchanting_table"
+    },
+    "title": "Overcharged!",
+    "description": "Use the enchanting table to get an item with more slots than its max capacity.",
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "overcharge_item": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "overcharge_item"
+    ]
+  ],
+  "rewards": {
+    "experience": 200
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "parent": "indexed:story/copy_shelf_book",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:enchanting_table"
+    },
+    "title": "Straight From the Source",
+    "description": "Get a level V enchantment at the enchanting table. You need the level V book in a chiseled bookshelf.",
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "copy_level_five": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "copy_level_five"
+    ]
+  ],
+  "rewards": {
+    "experience": 200
+  }
+}

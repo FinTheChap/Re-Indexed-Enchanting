@@ -1,0 +1,27 @@
+{
+  "parent": "indexed:story/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:echo_shard",
+      "components": {
+        "minecraft:item_model": "indexed:vitalis"
+      }
+    },
+    "title": "Gloves Off",
+    "description": "Use an anvil without spending any experience, you can use Vitalis to repair items.",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "repair_item": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "repair_item"
+    ]
+  ]
+}

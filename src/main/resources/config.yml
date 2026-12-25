@@ -122,6 +122,18 @@ mobs:
   # Chance in percent that a mob drops a piece of its gear. Minecraft's is 8.5. 0 leaves it as it is.
   drop-chance: 15
 
+combat:
+  # Each worn piece of chainmail gives 1 more armor point.
+  chainmail-bonus: true
+  # Arrows and other projectiles don't protect the target from the next hit, so every arrow of a volley counts.
+  no-protection-after-projectiles: true
+
+# Colored letters fly from chiseled bookshelves with enchanted books to the enchanting table.
+coloured-letters: true
+
+# Our own advancements. If you turn them off, players lose their progress in them.
+advancements: true
+
 xp:
   # Every level needs the same amount of XP. Players keep the levels they have.
   # Off: high levels need more XP than low ones, as in normal Minecraft.

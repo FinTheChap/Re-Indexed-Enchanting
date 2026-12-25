@@ -1,0 +1,28 @@
+{
+  "parent": "indexed:story/max_sharpness_and_smite",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:stone_sword"
+    },
+    "title": "Begone!",
+    "description": "Use a Knockback V sword.",
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "max_knockback": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "max_knockback"
+    ]
+  ],
+  "rewards": {
+    "experience": 200
+  }
+}

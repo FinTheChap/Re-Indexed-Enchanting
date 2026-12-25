@@ -1,0 +1,27 @@
+{
+  "parent": "indexed:story/get_crystal",
+  "display": {
+    "icon": {
+      "id": "minecraft:echo_shard",
+      "components": {
+        "minecraft:item_model": "indexed:crystal_globe"
+      }
+    },
+    "title": "Arcane Recycling",
+    "description": "Use an empty hand on a full Crystal Globe to extract its contents.",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "use_crystal_globe": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "use_crystal_globe"
+    ]
+  ]
+}

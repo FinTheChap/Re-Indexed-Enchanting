@@ -1,0 +1,25 @@
+{
+  "parent": "indexed:story/copy_shelf_book",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:paper"
+    },
+    "title": "Read to Pieces",
+    "description": "Copy a shelf book until it wears out and disappears.",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "wear_out_book": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "wear_out_book"
+    ]
+  ]
+}

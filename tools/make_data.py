@@ -18,7 +18,7 @@ def vanilla(path):
 # 121 is Minecraft 26.3, the oldest version the plugin supports
 version = json.loads(client.read('version.json'))['pack_version']['data_major']
 for pack, text in (('base', 'Loot tables and lists'), ('villagers', 'Books from librarians and fishermen'), ('trail_ruins', 'Books in Trail Ruins'),
-                   ('xp_bottles', "Bottles o' Enchanting from sculk"), ('netherite_scrap', 'Netherite ingots to scrap'),
+                   ('xp_bottles', "Bottles o' Enchanting from sculk"), ('netherite_scrap', 'Netherite ingots to scrap'), ('advancements', 'Advancements'),
                    ('forgery', 'Where Forgery is found'), ('balance', 'Balanced enchantments'), ('higher_levels', 'Stronger high levels')):
     write(pack, 'pack.mcmeta', {'pack': {'min_format': 121, 'max_format': version, 'description': f'Re-Indexed Enchanting: {text}'}})
 
@@ -88,6 +88,32 @@ for pack, name in (('xp_bottles', 'experience_bottle'), ('xp_bottles', 'experien
             data = json.loads((mod / path).read_text())
             data.pop('fabric:load_conditions', None)
             write(pack, f'data/indexed/{path}', data)
+
+# Advancements. The plugin gives those that need the mod's own triggers
+lang = json.loads((mod.parent.parent / 'assets/indexed/lang/en_us.json').read_text(encoding='utf-8'))
+def is_ours(name):
+    return {'items': 'minecraft:echo_shard', 'predicates': {'minecraft:custom_data': '{PublicBukkitValues:{"indexed:id":"%s"}}' % name}}
+OUR_ITEMS = {'indexed:gold_bound_book': 'minecraft:book', 'indexed:vitalis': 'minecraft:echo_shard', 'indexed:crystal_globe': 'minecraft:echo_shard'}
+for file in (mod / 'advancement/story').glob('*.json'):
+    data = json.loads(file.read_text(encoding='utf-8'))
+    display = data['display']
+    for part in ('title', 'description'):
+        display[part] = lang[display[part]['translate']]
+    icon = display['icon']['id']
+    if icon in OUR_ITEMS:
+        display['icon'] = {'id': OUR_ITEMS[icon], 'components': {'minecraft:item_model': icon}}
+    if file.stem == 'full_bait_power': # Luck doesn't count here
+        display['description'] = 'Catch something at bait power 4: the best bait and a full moon.'
+    for name, criterion in data['criteria'].items():
+        if file.stem == 'get_crystal':
+            criterion['conditions'] = {'items': [is_ours('crystal_globe')]}
+        elif criterion['trigger'] != 'minecraft:inventory_changed':
+            data['criteria'][name] = {'trigger': 'minecraft:impossible'}
+    write('advancements', f'data/indexed/advancement/story/{file.name}', data)
+
+# The colors of the letters, from the book covers
+colors = (Path(sys.argv[1]) / 'fabric/src/client/java/com/astrazoey/indexed/fabric/client/EnchantmentColors.java').read_text(encoding='utf-8')
+(root.parent / 'colors.yml').write_text(''.join(f"'{name}': 0x{color}\n" for name, color in re.findall(r'Map\.entry\("([^"]+)", 0x(\w+)\)', colors)), encoding='utf-8', newline='\n')
 
 # Forgery itself is always there, so items keep it when it is switched off. The plugin's code does what it does
 forgery = json.loads((mod / 'enchantment/forgery.json').read_text())

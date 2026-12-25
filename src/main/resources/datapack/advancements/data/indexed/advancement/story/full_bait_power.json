@@ -1,0 +1,28 @@
+{
+  "parent": "indexed:story/use_bait",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:glow_ink_sac"
+    },
+    "title": "Once in a Full Moon",
+    "description": "Catch something at bait power 4: the best bait and a full moon.",
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "full_bait_power": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "full_bait_power"
+    ]
+  ],
+  "rewards": {
+    "experience": 200
+  }
+}

@@ -85,6 +85,7 @@ final class Globe {
                 block.getWorld().spawnParticle(Particle.ENCHANT, block.getLocation().toCenterLocation(), 60, 0.4, 0.4, 0.4);
                 xp(block, config().getInt("crystal-globe.xp"));
                 giveEffect(player);
+                Advancements.award(player, "use_crystal_globe");
             }
         } else if (!Items.enchantments(held).isEmpty()) {
             if (stage == FULL) {

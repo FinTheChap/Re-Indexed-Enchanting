@@ -1,0 +1,25 @@
+{
+  "parent": "indexed:story/root",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:chiseled_bookshelf"
+    },
+    "title": "Borrowed Knowledge",
+    "description": "Have the enchanting table copy a book from a chiseled bookshelf onto your gear.",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "copy_shelf_book": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "copy_shelf_book"
+    ]
+  ]
+}

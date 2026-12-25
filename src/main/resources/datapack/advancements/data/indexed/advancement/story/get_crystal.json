@@ -1,0 +1,37 @@
+{
+  "parent": "indexed:story/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:echo_shard",
+      "components": {
+        "minecraft:item_model": "indexed:crystal_globe"
+      }
+    },
+    "title": "The Descender",
+    "description": "Obtain a Crystal Globe.",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "get_crystal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:echo_shard",
+            "predicates": {
+              "minecraft:custom_data": "{PublicBukkitValues:{\"indexed:id\":\"crystal_globe\"}}"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "get_crystal"
+    ]
+  ]
+}

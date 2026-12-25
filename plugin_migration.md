@@ -23,6 +23,7 @@ Steps 1 to 3 and most of step 4 are built, as version 0.2.0 beta. They are not p
 - [x] Mob gear, night mobs and gear drops
 - [x] The same XP for every level, and XP from sculk, ores and dying
 - [x] Recipes for Bottles o' Enchanting and netherite scrap
+- [x] Advancements, coloured letters and combat changes
 - [x] Settings for all of these
 
 ## Missing
@@ -30,7 +31,6 @@ Steps 1 to 3 and most of step 4 are built, as version 0.2.0 beta. They are not p
 | Area | What the mod adds |
 |---|---|
 | Enchantments | Dungeons and Taverns support |
-| Extras | Advancements, coloured letters from shelves, chainmail bonus and other small combat changes |
 | Settings | Switches and numbers for almost everything. The plugin has them for its textures and for everything built so far. |
 
 ## Suggested order
@@ -82,7 +82,7 @@ Different from the mod:
 - [x] XP and recipes
 - [x] Forgery and balance changes
 - [ ] Dungeons and Taverns support
-- [ ] Advancements, coloured letters and combat changes
+- [x] Advancements, coloured letters and combat changes
 
 Different from the mod:
 
@@ -91,6 +91,10 @@ Different from the mod:
 - Forgery does nothing in the enchantment itself. The plugin's anvil looks for it.
 - If the plugin is removed, Forgery disappears from items. Everything else on them stays (tested).
 - Fortune is worked out again when a block drops its items. Plugins that change drops before that may not work with it.
+- The letters are small text displays, because a server can't color Minecraft's own letter particles. The player's particle setting doesn't hide them.
+- The chainmail bonus belongs to the player or mob that wears it. The armor bar shows it, but the item's description doesn't.
+- "Once in a Full Moon" needs bait power 4 instead of 6, because Luck doesn't count for bait here.
+- The names of the advancements are always in English.
 - Placed sculk is remembered in the chunk. If something other than a player or a piston moves or removes it, the mark can be wrong.
 
 ## How slots work

@@ -8,6 +8,7 @@ import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
+import org.bukkit.Statistic;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -243,11 +244,36 @@ final class EnchantMenu implements InventoryHolder {
             player.setLevel(player.getLevel() - shown.price());
             inventory.setItem(LAPIS, lapis.asQuantity(lapis.getAmount() - shown.price()));
         }
-        inventory.setItem(ITEM, shown.result(item));
-        shown.wearBooks(ThreadLocalRandom.current());
+        ItemStack result = shown.result(item);
+        inventory.setItem(ITEM, result);
+        boolean wornOut = !free() && shown.wearBooks(ThreadLocalRandom.current());
+        player.incrementStatistic(Statistic.ITEM_ENCHANTED);
+        awardAdvancements(item, result, shown, wornOut);
         player.setEnchantmentSeed(ThreadLocalRandom.current().nextInt());
         player.getWorld().playSound(table.getLocation().toCenterLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1, 1);
         return true;
+    }
+
+    private void awardAdvancements(ItemStack item, ItemStack result, Offer offer, boolean wornOut) {
+        Advancements.award(player, NamespacedKey.minecraft("story/enchant_item"));
+        if (Items.id(item).equals(Items.GILDED_BOOK)) {
+            Advancements.award(player, "enchant_gold_book");
+        }
+        if (Globe.hasEffect(player)) {
+            Advancements.award(player, "enchanted");
+        }
+        if (Slots.overcharged(result)) {
+            Advancements.award(player, "overcharge_item");
+        }
+        if (!offer.copies().isEmpty()) {
+            Advancements.award(player, "copy_shelf_book");
+        }
+        if (offer.copiedTopLevel()) {
+            Advancements.award(player, "copy_level_five");
+        }
+        if (wornOut) {
+            Advancements.award(player, "wear_out_book");
+        }
     }
 
     void closed() {

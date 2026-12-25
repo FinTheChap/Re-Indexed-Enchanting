@@ -43,6 +43,9 @@ public final class Bootstrap implements PluginBootstrap {
                     addPack(event.registrar(), setting.replace('-', '_'));
                 }
             }
+            if (config.getBoolean("advancements", true)) {
+                addPack(event.registrar(), "advancements");
+            }
             if (config.getBoolean("librarians.enabled", true)) {
                 addPack(event.registrar(), "villagers");
             }

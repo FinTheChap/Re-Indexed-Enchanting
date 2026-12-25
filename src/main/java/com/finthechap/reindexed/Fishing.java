@@ -26,7 +26,7 @@ import java.util.random.RandomGenerator;
 
 /** New catches: four groups, finds and books that fit the biome, bait, and better luck in rain or with Conduit Power. */
 final class Fishing implements Listener {
-    private static final int MAX_SEA_LUCK = 8, WEATHER_BOOST = 2;
+    private static final int MAX_SEA_LUCK = 8, WEATHER_BOOST = 2, MAX_POWER = 4;
     private static final NamespacedKey RAIN = new NamespacedKey("indexed", "rain");
     private static final RandomGenerator RANDOM = RandomGenerator.getDefault();
 
@@ -60,8 +60,17 @@ final class Fishing implements Listener {
             return;
         }
         caught.setItemStack(found);
-        if (enabled("bait") && bait(bait) > 0 && player.getGameMode() != GameMode.CREATIVE) {
-            bait.subtract();
+        if (found.getType() == Material.ENCHANTED_BOOK) {
+            Advancements.award(player, "fish_enchanted_book");
+        }
+        if (enabled("bait") && bait(bait) > 0) {
+            Advancements.award(player, "use_bait");
+            if (power >= MAX_POWER) {
+                Advancements.award(player, "full_bait_power");
+            }
+            if (player.getGameMode() != GameMode.CREATIVE) {
+                bait.subtract();
+            }
         }
     }
 

@@ -1,0 +1,25 @@
+{
+  "parent": "indexed:story/use_crystal_globe",
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:enchanting_table"
+    },
+    "title": "Arcane Mastery",
+    "description": "Use an enchanting table while under the Enchanted status effect.",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "enchanted_advancement": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "enchanted_advancement"
+    ]
+  ]
+}

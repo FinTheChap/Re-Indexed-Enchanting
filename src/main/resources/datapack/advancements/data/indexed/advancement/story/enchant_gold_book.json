@@ -1,0 +1,27 @@
+{
+  "parent": "indexed:story/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:book",
+      "components": {
+        "minecraft:item_model": "indexed:gold_bound_book"
+      }
+    },
+    "title": "Etruscan Gold Book",
+    "description": "Enchant a Gilded Book. Unlike plain books, it keeps the full level.",
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "enchant_gold_book": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "enchant_gold_book"
+    ]
+  ]
+}

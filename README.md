@@ -42,7 +42,11 @@ A plugin version of [Re-Indexed Enchanting](https://github.com/outpostlord46-lab
 - **Bottles o' Enchanting:** craft one with 8 sculk and a glass bottle, or brew sculk with Splash Awkward Potions.
 - **Netherite scrap:** a netherite ingot gives 4 scrap, which can repair netherite gear.
 
-**Not included yet:** Dungeons and Taverns support and some small extras, such as advancements. The [Fabric mod](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting) has all of these.
+- **Combat:** each worn piece of chainmail gives 1 more armor point. Every arrow of a volley hurts, because a projectile no longer protects its target from the next hit.
+- **Colored letters:** letters fly from chiseled bookshelves to the enchanting table, in the colors of the enchantments stored there.
+- **Advancements:** 18 new ones, on their own page.
+
+**Not included yet:** Dungeons and Taverns support. The [Fabric mod](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting) has it.
 
 ## How to install
 
@@ -57,7 +61,7 @@ Operators can use `/reindexed items` for test items and `/reindexed room` to bui
 
 ## Settings
 
-You can change the slots, enchantments, prices, repairs, the Crystal Globe, fishing, librarians, chests, structures, mobs, XP and recipes, or switch them off, in `plugins/Re-Indexed/config.yml`. Restart the server afterwards.
+You can change the slots, enchantments, prices, repairs, the Crystal Globe, fishing, librarians, chests, structures, mobs, combat, XP, recipes, letters and advancements, or switch them off, in `plugins/Re-Indexed/config.yml`. Restart the server afterwards.
 
 ## Updating from 0.1.0
 

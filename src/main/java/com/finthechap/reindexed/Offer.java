@@ -54,6 +54,11 @@ record Offer(Map<Enchantment, Integer> enchantments, Map<Enchantment, Integer> g
         return enchantment.equals(Enchantments.forgery()) ? 1 : enchantment.equals(Enchantment.UNBREAKING) ? 3 : enchantment.equals(Enchantment.MENDING) ? 2 : enchantment.getMaxLevel();
     }
 
+    /** If a copied book gave a level the table can't give by itself. */
+    boolean copiedTopLevel() {
+        return copies.stream().anyMatch(copy -> enchantments.get(copy.enchantment()) > MAX_LEVEL_WITHOUT_BOOK);
+    }
+
     static boolean canEnchant(ItemStack stack) {
         return !Items.isEmpty(stack) && stack.getEnchantments().isEmpty() && !pool(stack).isEmpty();
     }
@@ -75,9 +80,8 @@ record Offer(Map<Enchantment, Integer> enchantments, Map<Enchantment, Integer> g
         return pool;
     }
 
-    /** The same seed and surroundings always give the same offer, so the preview matches the result. */
-    static Offer roll(Block table, ItemStack stack, Random random, boolean effect) {
-        List<Block> chiseled = new ArrayList<>();
+    /** Adds the chiseled bookshelves that reach the table to the list, and returns the number of other bookshelves. */
+    static int findShelves(Block table, List<Block> chiseled) {
         int bookshelves = 0;
         for (int x = -3; x <= 3; x++) {
             for (int y = 0; y <= 2; y++) {
@@ -95,6 +99,13 @@ record Offer(Map<Enchantment, Integer> enchantments, Map<Enchantment, Integer> g
                 }
             }
         }
+        return bookshelves;
+    }
+
+    /** The same seed and surroundings always give the same offer, so the preview matches the result. */
+    static Offer roll(Block table, ItemStack stack, Random random, boolean effect) {
+        List<Block> chiseled = new ArrayList<>();
+        int bookshelves = findShelves(table, chiseled);
         int shelves = bookshelves + chiseled.size();
         bookshelves = Math.min(bookshelves, MAX_BOOKSHELVES);
 
@@ -187,8 +198,9 @@ record Offer(Map<Enchantment, Integer> enchantments, Map<Enchantment, Integer> g
         return result;
     }
 
-    /** Each copied book has a chance to lose a level of the copied enchantment, and disappears with its last one. */
-    void wearBooks(Random random) {
+    /** Each copied book has a chance to lose a level of the copied enchantment, and disappears with its last one. Returns if one did. */
+    boolean wearBooks(Random random) {
+        boolean wornOut = false;
         for (Copy copy : copies) {
             if (random.nextInt(100) >= WEAR_CHANCE || !(copy.shelf().getState(false) instanceof ChiseledBookshelf shelf)) {
                 continue;
@@ -205,6 +217,8 @@ record Offer(Map<Enchantment, Integer> enchantments, Map<Enchantment, Integer> g
             book = book.clone();
             book.setItemMeta((ItemMeta) meta);
             shelf.getInventory().setItem(copy.slot(), meta.hasStoredEnchants() ? book : null);
+            wornOut |= !meta.hasStoredEnchants();
         }
+        return wornOut;
     }
 }
