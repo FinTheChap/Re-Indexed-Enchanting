@@ -41,7 +41,6 @@ import java.util.List;
 
 public final class ReIndexed extends JavaPlugin implements Listener {
     private final ShelfText shelfText = new ShelfText();
-    private final EnchantedEffect effect = new EnchantedEffect();
     private PackServer pack;
 
     static ReIndexed get() {
@@ -63,8 +62,7 @@ public final class ReIndexed extends JavaPlugin implements Listener {
         addRecipes();
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(new Workstations(), this);
-        getServer().getPluginManager().registerEvents(effect, this);
-        getServer().getScheduler().runTaskTimer(this, effect, 20, 20);
+        getServer().getScheduler().runTaskTimer(this, () -> getServer().getOnlinePlayers().forEach(Globe::ambience), 20, 20);
         getServer().getScheduler().runTaskTimer(this, shelfText, 1, 2);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> event.registrar().register("reindexed", "Test items and a test enchanting room", new TestCommand()));
     }
@@ -78,7 +76,6 @@ public final class ReIndexed extends JavaPlugin implements Listener {
             }
         }
         shelfText.clear();
-        effect.hideAll();
         if (pack != null) {
             pack.stop();
         }

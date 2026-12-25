@@ -56,7 +56,8 @@ The grindstone counts 30 XP as one level, like the mod. This is a setting, becau
 
 Different from the mod:
 
-- The Enchanted effect is a bar with a countdown at the top of the screen, because a server can't add an effect icon.
+- The Enchanted effect is Minecraft's Luck effect with a new name and icon, because a server can't add its own effect. Its loot bonus is removed.
+- Luck from commands or other plugins also counts as Enchanted. Remember this for bait power in step 3, which uses Luck in the mod.
 - A full globe ignores enchanted items. In the mod they still lose a level, without filling anything.
 - The globe itself glows, but doesn't light up the blocks around it.
 - A comparator can't read how full the globe is.

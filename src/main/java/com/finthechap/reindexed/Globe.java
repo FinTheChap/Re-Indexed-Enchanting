@@ -6,6 +6,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.enchantments.Enchantment;
@@ -15,6 +16,8 @@ import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
@@ -23,6 +26,8 @@ import java.util.concurrent.ThreadLocalRandom;
 final class Globe {
     private static final NamespacedKey STAGE = new NamespacedKey("indexed", "globe_stage");
     private static final int FULL = 8;
+    /** Our textures rename Luck to "Enchanted": a server can't add its own effect, and Luck can't be found in survival. */
+    private static final PotionEffectType ENCHANTED = PotionEffectType.LUCK;
 
     private Globe() {
     }
@@ -52,8 +57,14 @@ final class Globe {
         return display.getPersistentDataContainer().getOrDefault(STAGE, PersistentDataType.INTEGER, 0);
     }
 
-    static int effectSeconds() {
-        return config().getInt("crystal-globe.effect-seconds");
+    private static void giveEffect(Player player) {
+        player.addPotionEffect(new PotionEffect(ENCHANTED, config().getInt("crystal-globe.effect-seconds") * 20, 0));
+        // Only the look and the timer of Luck are used, not its better loot
+        player.getAttribute(Attribute.LUCK).removeModifier(NamespacedKey.minecraft("effect.luck"));
+    }
+
+    static boolean hasEffect(Player player) {
+        return player.hasPotionEffect(ENCHANTED);
     }
 
     private static FileConfiguration config() {
@@ -73,7 +84,7 @@ final class Globe {
                 sound(block, "indexed:harvest_crystal_globe", 1);
                 block.getWorld().spawnParticle(Particle.ENCHANT, block.getLocation().toCenterLocation(), 60, 0.4, 0.4, 0.4);
                 xp(block, config().getInt("crystal-globe.xp"));
-                EnchantedEffect.give(player, effectSeconds());
+                giveEffect(player);
             }
         } else if (!Items.enchantments(held).isEmpty()) {
             if (stage == FULL) {

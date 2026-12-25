@@ -130,7 +130,7 @@ final class EnchantMenu implements InventoryHolder {
 
     private void roll(ItemStack item) {
         for (int i = 0; i < 3; i++) {
-            offers[i] = Offer.canEnchant(item) ? Offer.roll(table, item, new Random(player.getEnchantmentSeed() * 31L + i), EnchantedEffect.has(player)) : null;
+            offers[i] = Offer.canEnchant(item) ? Offer.roll(table, item, new Random(player.getEnchantmentSeed() * 31L + i), Globe.hasEffect(player)) : null;
         }
     }
 

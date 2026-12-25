@@ -20,8 +20,9 @@ A plugin version of [Re-Indexed Enchanting](https://github.com/outpostlord46-lab
 - **Grindstone:** gives more XP for better enchantments, but takes a quarter of the item's durability. It never breaks the item.
 - **Crystal Globe:** turns enchantments you don't need into a bonus for the enchanting table. Craft it with 4 amethyst shards, 3 glass, a diamond and an iron ingot.
   1. Use enchanted items or books on it. Every enchantment loses one level, and the globe may fill up a little.
-  2. When it is full, use it with an empty hand. You get XP and the **Enchanted** effect for 5 minutes, shown as a bar at the top of the screen.
+  2. When it is full, use it with an empty hand. You get XP and the **Enchanted** effect for 5 minutes.
   3. While you have the effect, the enchanting table gives an extra level for free, up to IV.
+  - Enchanted is Minecraft's Luck effect with a new name and icon, but without better loot. Luck from commands or other plugins looks and works like Enchanted too.
   - Lapis lazuli, ender pearls, Vitalis and a few other items give a little XP when you use them on the globe.
 
 **Not included yet:** fishing, loot, librarians, mobs, XP changes and Forgery. The [Fabric mod](https://github.com/outpostlord46-lab/Re-Indexed-Enchanting) has all of these.

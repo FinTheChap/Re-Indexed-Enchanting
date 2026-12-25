@@ -1,4 +1,4 @@
-"""Builds the resource pack in pack/ from the mod's textures. Run: python tools/make_pack.py <mod folder> <minecraft client jar>
+"""Builds the resource pack in pack/ from the mod's textures. Run: python tools/make_pack.py <mod folder> <minecraft client jar> <minecraft assets index json>
 Prints the letter widths MenuText needs."""
 import io, json, shutil, sys, zipfile
 from pathlib import Path
@@ -24,6 +24,15 @@ def write(path, data):
 write(pack / 'pack.mcmeta', {'pack': {'min_format': 97, 'max_format': version, 'description': 'Re-Indexed Enchanting for Paper. Book covers based on Enchanted Books: Re-covered by carl_classic'}})
 for stage in range(9):
     write(own / f'items/crystal_globe_{stage}.json', {'model': {'type': 'minecraft:model', 'model': f'indexed:block/crystal_globe_{stage}'}})
+# The plugin uses the Luck effect as Enchanted. Every language has its own word for Luck, so each needs the new name
+effects = pack / 'assets/minecraft/textures/mob_effect'
+effects.mkdir(parents=True)
+for end in ('png', 'png.mcmeta'):
+    shutil.copy(source / f'textures/mob_effect/enchanted.{end}', effects / f'luck.{end}')
+languages = [Path(n).stem for n in json.loads(Path(sys.argv[3]).read_text())['objects'] if n.startswith('minecraft/lang/')]
+for language in {'en_us', *languages}:
+    path = pack / f'assets/minecraft/lang/{language}.json'
+    write(path, (json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}) | {'effect.minecraft.luck': 'Enchanted'})
 write(own / 'items/blank.json', {'model': {'type': 'minecraft:empty'}})
 
 # The menu shows Minecraft's own enchanting table artwork, which the font takes from the player's game (or resource pack).
