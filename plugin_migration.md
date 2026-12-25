@@ -2,7 +2,7 @@
 
 Compares the Fabric mod (26.4.1) with the Paper plugin (for Minecraft 26.3 and 26.4.1). Written on 25 December 2026.
 
-All four steps are built, as version 0.2.0 beta. It is not published yet.
+All four steps are built, as version 0.2.0 beta.
 
 ## Already in the plugin
 
