@@ -28,3 +28,7 @@ The test server only accepts players on this computer.
 
 - **finthechap** makes this version. **Astrazoey** made the original mod, [Indexed](https://github.com/Astrazoey/Indexed).
 - The book covers are based on [Enchanted Books: Re-covered](https://modrinth.com/resourcepack/enchanted-books-re-covered) by **carl_classic** and have their own license, see `pack/CREDITS.txt`.
+
+## Resource packs
+
+The enchanting menu is built from the player's own enchanting table picture, so it follows their resource pack. Tested with Recolourful Containers 3.1.4, light and dark. Version 3.1.4 doesn't load on Minecraft 26.4.1 by itself, so the test used private copies with that repaired. Nothing from those packs is included here.

@@ -16,13 +16,26 @@ final class MenuText {
     /** The title starts 8 pixels into the menu. */
     private int x = 8;
 
+    private final boolean lapisHint;
+
+    /** Built from pieces of the player's own enchanting table picture: see tools/make_pack.py. */
     MenuText(boolean lapisHint) {
-        image(0, '\uE000', 176); // Minecraft's enchanting table
-        image(0, '\uE001', 176); // top edge
-        image(0, '\uE002', 176); // bottom edge
-        image(7, '\uE003', 52); // book and slots
-        if (lapisHint) {
-            image(26, '\uE004', 14);
+        this.lapisHint = lapisHint;
+        for (char c = '\uE200'; c <= '\uE205'; c++) {
+            image(0, c, c == '\uE204' ? 175 : 176); // the bottom edge has round corners
+        }
+        column(0, '\uE210', 2, 51);
+        column(48, '\uE212', 2, 4);
+        column(6, '\uE220', 4, 13); // item slot
+        column(19, '\uE224', 4, 13);
+        column(25, '\uE228', 4, 17); // lapis slot
+        column(42, '\uE22C', 4, 3);
+        image(7, '\uE003', 36); // book
+    }
+
+    private void column(int at, char first, int count, int width) {
+        for (int i = 0; i < count; i++) {
+            image(at, (char) (first + i), width);
         }
     }
 
@@ -85,9 +98,14 @@ final class MenuText {
         x = target;
     }
 
-    /** Minecraft's own "Enchant" title goes last, because its width depends on the language. */
+    /** These go last: their width depends on the player's resource pack and language. */
     Component build() {
+        if (lapisHint) {
+            for (int strip = 0; strip < 6; strip++) {
+                image(28 + 2 * strip, (char) (0xE300 + strip), 2);
+            }
+        }
         moveTo(8);
-        return title.append(Component.translatable("container.enchant", TextColor.color(0x404040))).build();
+        return title.append(Component.translatable("container.enchant", TextColor.color(0x404040)).font(Key.key("indexed", "title"))).build();
     }
 }
